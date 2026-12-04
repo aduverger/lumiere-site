@@ -203,12 +203,15 @@ export function filterSearchEntries(query: string): readonly SearchEntry[] {
 	);
 }
 
+export function normalizeDocPath(pathname: string): string {
+	return pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+}
+
 export function findAdjacentDocs(pathname: string): {
 	readonly prev: DocNavItem | null;
 	readonly next: DocNavItem | null;
 } {
-	const cleanPath =
-		pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+	const cleanPath = normalizeDocPath(pathname);
 	const available = getAvailableDocItems();
 	const index = available.findIndex((item) => item.href === cleanPath);
 	if (index === -1) {

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { DocNavSection } from "#lib/docs/nav.ts";
+import { type DocNavSection, normalizeDocPath } from "#lib/docs/nav.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
@@ -11,9 +11,7 @@ interface Props {
 
 const { sections, currentPath, open, onToggle }: Props = $props();
 
-const normalizedPath = $derived(
-	currentPath.endsWith("/") && currentPath.length > 1 ? currentPath.slice(0, -1) : currentPath,
-);
+const normalizedPath = $derived(normalizeDocPath(currentPath));
 </script>
 
 {#if open}

@@ -103,6 +103,9 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 						type="search"
 						placeholder="Jump to page or section..."
 						aria-label="Search documentation"
+						oninput={() => {
+							selectedIndex = 0;
+						}}
 						onkeydown={handleSearchKeydown}
 					/>
 				</div>
