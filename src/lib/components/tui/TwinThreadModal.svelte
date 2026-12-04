@@ -20,7 +20,7 @@ let frameEl = $state<HTMLDivElement | undefined>(undefined);
 
 $effect(() => {
 	void agentPhase;
-	frameEl?.focus();
+	frameEl?.focus({ preventScroll: true });
 });
 
 const previewLines = $derived(isPatched ? thread.patchedAnchorPreview : thread.anchorPreview);

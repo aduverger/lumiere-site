@@ -38,7 +38,7 @@ onMount(() => {
 	theme.syncFromDocument();
 });
 
-let lastPath = $state<string | undefined>(undefined);
+let lastPath: string | undefined;
 
 $effect(() => {
 	if (lastPath !== undefined && lastPath !== currentPath && shell.modal !== "none") {
