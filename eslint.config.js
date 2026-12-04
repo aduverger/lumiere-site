@@ -5,6 +5,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import svelteConfig from "./svelte.config.js";
 
+const strictTypeCheckedRules = {
+	"@typescript-eslint/await-thenable": "error",
+	"@typescript-eslint/no-floating-promises": "error",
+	"@typescript-eslint/no-misused-promises": "error",
+	"@typescript-eslint/no-unnecessary-condition": "error",
+	"@typescript-eslint/only-throw-error": "error",
+	"@typescript-eslint/switch-exhaustiveness-check": "error",
+};
+
 export default defineConfig(
 	{
 		ignores: ["build/", ".svelte-kit/", "lumiere-brand/", "static/", "node_modules/"],
@@ -29,14 +38,7 @@ export default defineConfig(
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
-		rules: {
-			"@typescript-eslint/await-thenable": "error",
-			"@typescript-eslint/no-floating-promises": "error",
-			"@typescript-eslint/no-misused-promises": "error",
-			"@typescript-eslint/no-unnecessary-condition": "error",
-			"@typescript-eslint/only-throw-error": "error",
-			"@typescript-eslint/switch-exhaustiveness-check": "error",
-		},
+		rules: strictTypeCheckedRules,
 	},
 	{
 		files: ["src/**/*.svelte", "src/**/*.svelte.ts"],
@@ -49,12 +51,7 @@ export default defineConfig(
 			},
 		},
 		rules: {
-			"@typescript-eslint/await-thenable": "error",
-			"@typescript-eslint/no-floating-promises": "error",
-			"@typescript-eslint/no-misused-promises": "error",
-			"@typescript-eslint/no-unnecessary-condition": "error",
-			"@typescript-eslint/only-throw-error": "error",
-			"@typescript-eslint/switch-exhaustiveness-check": "error",
+			...strictTypeCheckedRules,
 			"svelte/no-navigation-without-resolve": "off",
 		},
 	},

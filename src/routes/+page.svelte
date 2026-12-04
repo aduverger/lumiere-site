@@ -1,8 +1,8 @@
 <script lang="ts">
-import { LUMIERE_PALETTES } from "$lib/theme/palette";
+import { THEME_PROFILES } from "$lib/theme/palette";
 import { theme } from "$lib/theme/theme.svelte";
 
-const currentPalette = $derived(LUMIERE_PALETTES[theme.mode]);
+const currentProfile = $derived(THEME_PROFILES[theme.mode]);
 const wordmarkSrc = $derived(
 	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
 );
@@ -43,7 +43,7 @@ function handleKeydown(event: KeyboardEvent): void {
 		</a>
 		<button class="theme-toggle" type="button" onclick={() => theme.toggle()}>
 			<span class="dot" aria-hidden="true"></span>
-			<span>{currentPalette.label}</span>
+			<span>{currentProfile.label}</span>
 			<kbd>t</kbd>
 		</button>
 	</header>
@@ -51,7 +51,7 @@ function handleKeydown(event: KeyboardEvent): void {
 	<section class="frame">
 		<div class="frame-header">
 			<span class="label">PHASE 01 / FOUNDATION</span>
-			<span class="meta">{currentPalette.mode} · {currentPalette.ui.bg}</span>
+			<span class="meta">{currentProfile.mode} · {currentProfile.canvasHex}</span>
 		</div>
 		<div class="frame-body">
 			<h1>Review diffs in the terminal and discuss them live with your coding agent.</h1>
@@ -60,36 +60,13 @@ function handleKeydown(event: KeyboardEvent): void {
 				toolchain are wired and ready for Phase 2 primitives and the Mini Lumiere TUI twin.
 			</p>
 			<div class="swatches">
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.bg}></span>
-					<span class="swatch-name">Canvas</span>
-					<code>{currentPalette.ui.bg}</code>
-				</div>
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.surfaceCode}></span>
-					<span class="swatch-name">Code</span>
-					<code>{currentPalette.ui.surfaceCode}</code>
-				</div>
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.textPrimary}></span>
-					<span class="swatch-name">Ink</span>
-					<code>{currentPalette.ui.textPrimary}</code>
-				</div>
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.accentBrand}></span>
-					<span class="swatch-name">Amber</span>
-					<code>{currentPalette.ui.accentBrand}</code>
-				</div>
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.added}></span>
-					<span class="swatch-name">Added</span>
-					<code>{currentPalette.ui.added}</code>
-				</div>
-				<div class="swatch">
-					<span class="chip" style:background={currentPalette.ui.deleted}></span>
-					<span class="swatch-name">Deleted</span>
-					<code>{currentPalette.ui.deleted}</code>
-				</div>
+				{#each currentProfile.swatches as swatch (swatch.name)}
+					<div class="swatch">
+						<span class="chip" style:background={`var(${swatch.token})`}></span>
+						<span class="swatch-name">{swatch.name}</span>
+						<code>{swatch.hex}</code>
+					</div>
+				{/each}
 			</div>
 		</div>
 	</section>
