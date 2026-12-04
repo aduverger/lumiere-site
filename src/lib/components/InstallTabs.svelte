@@ -33,6 +33,7 @@ const INSTALL_METHODS: readonly InstallMethod[] = [
 	},
 ];
 
+const uid = $props.id();
 let activeIndex = $state(0);
 let copied = $state(false);
 let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -106,9 +107,9 @@ $effect(() => {
 					type="button"
 					class="tab"
 					role="tab"
-					id={`install-tab-${method.id}`}
+					id={`${uid}-tab-${method.id}`}
 					aria-selected={index === activeIndex}
-					aria-controls="install-command-panel"
+					aria-controls={`${uid}-panel`}
 					tabindex={index === activeIndex ? 0 : -1}
 					onclick={() => selectTab(index)}
 					onkeydown={(event) => handleTabKeydown(event, index)}
@@ -119,10 +120,10 @@ $effect(() => {
 		</div>
 
 		<div
-			id="install-command-panel"
+			id={`${uid}-panel`}
 			class="body"
 			role="tabpanel"
-			aria-labelledby={`install-tab-${activeMethod.id}`}
+			aria-labelledby={`${uid}-tab-${activeMethod.id}`}
 		>
 			<span class="prompt" aria-hidden="true">$</span>
 			<code class="cmd">{activeMethod.command}</code>

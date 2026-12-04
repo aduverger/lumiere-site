@@ -26,8 +26,9 @@ const SHORTCUTS = [
 	{ keys: ["/"], description: "Open quick jump & docs search" },
 	{ keys: ["?"], description: "Show keyboard shortcuts" },
 	{ keys: ["t"], description: "Toggle Carbon (dark) / Warm Paper (light)" },
-	{ keys: ["Tab"], description: "Toggle file tree sidebar on docs pages" },
-	{ keys: ["[", "]"], description: "Previous / next documentation page" },
+	{ keys: ["Tab"], description: "Toggle file tree (docs & interactive TUI)" },
+	{ keys: ["[", "]"], description: "Step hunks/threads in TUI or prev/next doc" },
+	{ keys: ["z"], description: "Toggle hunks-only / full-file inside TUI" },
 	{ keys: ["Esc"], description: "Close active modal" },
 ] as const;
 
