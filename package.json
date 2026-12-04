@@ -1,0 +1,42 @@
+{
+	"name": "lumiere-site",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"packageManager": "pnpm@12.25.1",
+	"scripts": {
+		"dev": "vite dev --port 4173 --strictPort",
+		"build": "vite build",
+		"preview": "vite preview --port 4173 --strictPort",
+		"prepare": "svelte-kit sync || true",
+		"lint": "biome check && eslint . --max-warnings 0",
+		"format": "biome check --write",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"knip": "knip",
+		"test": "vitest run",
+		"check": "pnpm run lint && pnpm run typecheck && pnpm run knip && pnpm run test"
+	},
+	"dependencies": {
+		"@fontsource-variable/ibm-plex-sans": "^5.2.8"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.10",
+		"@eslint/js": "^10.0.1",
+		"@sveltejs/adapter-static": "^3.0.10",
+		"@sveltejs/kit": "^2.57.1",
+		"@sveltejs/vite-plugin-svelte": "^6.2.4",
+		"@vitest/browser-playwright": "^5.1.2",
+		"eslint": "^10.0.3",
+		"eslint-plugin-svelte": "^3.16.0",
+		"globals": "^17.4.0",
+		"knip": "^6.3.1",
+		"playwright": "^1.65.2",
+		"svelte": "^5.55.1",
+		"svelte-check": "^4.4.6",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.57.1",
+		"vite": "^7.3.1",
+		"vitest": "^5.1.2",
+		"vitest-browser-svelte": "^3.1.0"
+	}
+}
