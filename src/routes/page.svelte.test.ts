@@ -148,6 +148,7 @@ describe("Lumiere app shell and primitives", () => {
 	});
 
 	it("drives the interactive Lumiere TUI twin: files, hunks/full toggle, thread modal, and live agent patch", async () => {
+		await page.viewport(414, 896);
 		await renderApp();
 
 		const twin = page.getByRole("region", { name: "Interactive Lumiere terminal preview" });

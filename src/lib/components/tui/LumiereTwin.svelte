@@ -15,6 +15,7 @@ interface Props {
 const { twin = new TwinController(), agentDelayMs = 850 }: Props = $props();
 
 let agentTimer: ReturnType<typeof setTimeout> | undefined;
+let shellEl = $state<HTMLElement | undefined>(undefined);
 let terminalEl = $state<HTMLDivElement | undefined>(undefined);
 let previousModalFocus: HTMLElement | null = null;
 
@@ -26,7 +27,11 @@ function clearAgentTimer(): void {
 }
 
 function openThreadModal(threadId?: string): void {
-	if (!twin.modalThread && document.activeElement instanceof HTMLElement) {
+	if (
+		!twin.modalThread &&
+		document.activeElement instanceof HTMLElement &&
+		shellEl?.contains(document.activeElement)
+	) {
 		previousModalFocus = document.activeElement;
 	}
 	twin.openThreadModal(threadId);
@@ -134,6 +139,7 @@ $effect(() => {
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
+	bind:this={shellEl}
 	class="twin-shell"
 	aria-label="Interactive Lumiere terminal preview"
 	onkeydown={handleStageKeydown}
