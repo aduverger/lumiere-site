@@ -153,6 +153,9 @@ describe("Lumiere app shell and primitives", () => {
 		const twin = page.getByRole("region", { name: "Interactive Lumiere terminal preview" });
 		await expect.element(twin.getByText("·· 3 unchanged lines")).toBeVisible();
 		await expect.element(twin.getByText("(4/4 · thread)")).toBeVisible();
+		const cartClassLines = twin.getByText("export class Cart {");
+		await expect.element(cartClassLines.first()).not.toBeVisible();
+		await expect.element(cartClassLines.nth(1)).toBeVisible();
 
 		await twin.getByRole("button", { name: /Full file/i }).click();
 		await expect.element(twin.getByText("full file")).toBeVisible();
@@ -168,6 +171,10 @@ describe("Lumiere app shell and primitives", () => {
 		await twin.getByRole("button", { name: "A coupon.ts" }).click();
 		await expect.element(twin.getByText("[2] New File")).toBeVisible();
 
+		await twin.getByRole("button", { name: "M cart.ts" }).click();
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("hunks only")).toBeVisible();
+
 		await twin.getByRole("button", { name: "Enter Thread" }).click();
 		const threadDialog = page.getByRole("dialog", { name: /Thread view src\/cart\.ts/i });
 		await expect.element(threadDialog).toBeVisible();
@@ -179,10 +186,11 @@ describe("Lumiere app shell and primitives", () => {
 		await expect.element(threadDialog).not.toBeInTheDocument();
 		await expect.element(twin.getByText("diff updated live")).toBeVisible();
 
-		const canvas = twin.getByRole("region", { name: "Lumiere TUI canvas" });
-		(canvas.element() as HTMLElement).focus();
 		await userEvent.keyboard("]");
 		await expect.element(twin.getByText("(1/4 · hunk)")).toBeVisible();
+
+		const canvas = twin.getByRole("region", { name: "Lumiere TUI canvas" });
+		(canvas.element() as HTMLElement).focus();
 		await userEvent.keyboard("{Tab}");
 		await expect
 			.element(twin.getByRole("complementary", { name: "Changed files" }))

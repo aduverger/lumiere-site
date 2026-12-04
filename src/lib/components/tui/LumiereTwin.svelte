@@ -1,5 +1,6 @@
 <script lang="ts">
 import Kbd from "#lib/components/Kbd.svelte";
+import { isEditableElement, isInteractiveElement } from "#lib/keyboard/shortcuts.ts";
 import { TwinController } from "#lib/tui/state.svelte.ts";
 import TwinDiffPane from "./TwinDiffPane.svelte";
 import TwinFooter from "./TwinFooter.svelte";
@@ -14,12 +15,30 @@ interface Props {
 const { twin = new TwinController(), agentDelayMs = 850 }: Props = $props();
 
 let agentTimer: ReturnType<typeof setTimeout> | undefined;
+let terminalEl = $state<HTMLDivElement | undefined>(undefined);
+let previousModalFocus: HTMLElement | null = null;
 
 function clearAgentTimer(): void {
 	if (agentTimer !== undefined) {
 		clearTimeout(agentTimer);
 		agentTimer = undefined;
 	}
+}
+
+function openThreadModal(threadId?: string): void {
+	if (!twin.modalThread && document.activeElement instanceof HTMLElement) {
+		previousModalFocus = document.activeElement;
+	}
+	twin.openThreadModal(threadId);
+}
+
+function closeThreadModal(): void {
+	twin.closeThreadModal();
+	const returnTarget = previousModalFocus?.isConnected ? previousModalFocus : terminalEl;
+	previousModalFocus = null;
+	queueMicrotask(() => {
+		returnTarget?.focus({ preventScroll: true });
+	});
 }
 
 function triggerAgentPatch(): void {
@@ -39,6 +58,7 @@ function triggerAgentPatch(): void {
 
 function resetDemo(): void {
 	clearAgentTimer();
+	previousModalFocus = null;
 	twin.reset();
 }
 
@@ -46,24 +66,21 @@ function handleStageKeydown(event: KeyboardEvent): void {
 	if (event.metaKey || event.ctrlKey || event.altKey) {
 		return;
 	}
-	const target = event.target;
-	const onControl =
-		target instanceof HTMLButtonElement ||
-		target instanceof HTMLAnchorElement ||
-		target instanceof HTMLInputElement ||
-		target instanceof HTMLTextAreaElement;
+	const editable = isEditableElement(event.target);
+	const interactive = isInteractiveElement(event.target);
 
 	if (twin.modalThread) {
 		if (event.key === "Escape") {
 			event.preventDefault();
 			event.stopPropagation();
-			twin.closeThreadModal();
-		} else if (event.key === "x" && !onControl) {
+			closeThreadModal();
+		} else if (editable) {
+			return;
+		} else if (event.key === "x") {
 			event.preventDefault();
 			twin.toggleResolveThread();
 		} else if (
-			(event.key === "i" || event.key === "Enter") &&
-			!onControl &&
+			(event.key === "i" || (event.key === "Enter" && !interactive)) &&
 			twin.agentPhase === "idle"
 		) {
 			event.preventDefault();
@@ -72,13 +89,13 @@ function handleStageKeydown(event: KeyboardEvent): void {
 		return;
 	}
 
-	if (onControl) {
+	if (editable) {
 		return;
 	}
 
 	switch (event.key) {
 		case "Tab":
-			if (!event.shiftKey) {
+			if (!event.shiftKey && !interactive) {
 				event.preventDefault();
 				twin.toggleSidebar();
 			}
@@ -100,8 +117,10 @@ function handleStageKeydown(event: KeyboardEvent): void {
 			twin.toggleViewed();
 			break;
 		case "Enter":
-			event.preventDefault();
-			twin.openThreadModal();
+			if (!interactive) {
+				event.preventDefault();
+				openThreadModal();
+			}
 			break;
 	}
 }
@@ -113,7 +132,12 @@ $effect(() => {
 });
 </script>
 
-<section class="twin-shell" aria-label="Interactive Lumiere terminal preview">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section
+	class="twin-shell"
+	aria-label="Interactive Lumiere terminal preview"
+	onkeydown={handleStageKeydown}
+>
 	<div class="twin-bar">
 		<div class="bar-left">
 			<span class="bar-dot" aria-hidden="true"></span>
@@ -162,7 +186,7 @@ $effect(() => {
 			<button
 				type="button"
 				class="ctrl"
-				onclick={() => twin.openThreadModal()}
+				onclick={() => openThreadModal()}
 			>
 				<Kbd>Enter</Kbd>
 				<span>Thread</span>
@@ -182,13 +206,12 @@ $effect(() => {
 	</div>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
+		bind:this={terminalEl}
 		class="terminal"
 		role="region"
 		aria-label="Lumiere TUI canvas"
 		tabindex="0"
-		onkeydown={handleStageKeydown}
 	>
 		<div class="workspace">
 			{#if twin.showSidebar}
@@ -211,7 +234,7 @@ $effect(() => {
 					focusedHunkIndex={twin.focusedHunkIndex}
 					focusedThreadId={twin.focusedThreadId}
 					onToggleViewMode={() => twin.toggleViewMode()}
-					onOpenThreadModal={(threadId) => twin.openThreadModal(threadId)}
+					onOpenThreadModal={(threadId) => openThreadModal(threadId)}
 				/>
 			{/if}
 		</div>
@@ -234,7 +257,7 @@ $effect(() => {
 				thread={twin.modalThread}
 				isPatched={twin.isPatched}
 				agentPhase={twin.agentPhase}
-				onClose={() => twin.closeThreadModal()}
+				onClose={closeThreadModal}
 				onToggleResolve={() => twin.toggleResolveThread()}
 				onTriggerAgentPatch={triggerAgentPatch}
 			/>

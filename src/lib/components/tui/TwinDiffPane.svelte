@@ -44,7 +44,10 @@ function threadsAfterRow(rowId: string): readonly TwinThread[] {
 			{/each}
 		</div>
 	{:else}
-		<div class="pane-title-left">[2] Old</div>
+		<div class="pane-title-left">
+			<span class="title-desktop">[2] Old</span>
+			<span class="title-mobile">[2] Diff</span>
+		</div>
 		<div class="pane-title-right">New</div>
 		<div class="rows">
 			{#each rows as row (row.id)}
@@ -295,9 +298,18 @@ function threadsAfterRow(rowId: string): readonly TwinThread[] {
 		min-width: 0;
 	}
 
+	.title-mobile {
+		display: none;
+	}
+
 	@media (max-width: 820px) {
+		.title-desktop,
 		.pane-title-right {
 			display: none;
+		}
+
+		.title-mobile {
+			display: inline;
 		}
 
 		.sbs-row,
@@ -306,7 +318,8 @@ function threadsAfterRow(rowId: string): readonly TwinThread[] {
 			grid-template-columns: minmax(0, 1fr);
 		}
 
-		.old-cell.is-empty,
+		.old-cell:not(.is-deleted),
+		.new-cell.is-empty,
 		.thread-spacer,
 		.fold-right {
 			display: none;
