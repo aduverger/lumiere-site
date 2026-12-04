@@ -13,12 +13,21 @@ let proseEl = $state<HTMLDivElement | undefined>(undefined);
 let activeHeadingId = $state("");
 const copyTimers: Array<{ button: HTMLButtonElement; timer: ReturnType<typeof setTimeout> }> = [];
 
+function clearCopyTimers(): void {
+	for (const entry of copyTimers) {
+		clearTimeout(entry.timer);
+	}
+	copyTimers.length = 0;
+}
+
 $effect(() => {
 	const headings = doc.toc;
 	activeHeadingId = headings[0]?.id ?? "";
 
 	if (!proseEl || headings.length === 0 || typeof IntersectionObserver === "undefined") {
-		return;
+		return () => {
+			clearCopyTimers();
+		};
 	}
 
 	const targets = headings
@@ -26,7 +35,9 @@ $effect(() => {
 		.filter((el): el is HTMLElement => el !== null && el !== undefined);
 
 	if (targets.length === 0) {
-		return;
+		return () => {
+			clearCopyTimers();
+		};
 	}
 
 	const visibleIds: Record<string, boolean> = {};
@@ -53,34 +64,21 @@ $effect(() => {
 
 	return () => {
 		observer.disconnect();
+		clearCopyTimers();
 	};
 });
 
-$effect(() => {
-	return () => {
-		for (const entry of copyTimers) {
-			clearTimeout(entry.timer);
-		}
-		copyTimers.length = 0;
-	};
-});
-
-function handleProseClick(event: MouseEvent): void {
-	const target = event.target;
-	if (!(target instanceof Element)) {
+async function copyCodeBlock(copyButton: HTMLButtonElement, codeText: string): Promise<void> {
+	if (typeof navigator === "undefined" || !("clipboard" in navigator)) {
 		return;
 	}
-	const copyButton = target.closest<HTMLButtonElement>("button[data-copy-code]");
-	if (!copyButton) {
+	try {
+		await navigator.clipboard.writeText(codeText);
+	} catch {
 		return;
 	}
-	const codeText =
-		copyButton.closest(".doc-codeblock")?.querySelector("pre code")?.textContent ?? "";
-	if (!codeText) {
+	if (!copyButton.isConnected) {
 		return;
-	}
-	if (typeof navigator !== "undefined" && "clipboard" in navigator) {
-		void navigator.clipboard.writeText(codeText).catch(() => {});
 	}
 	copyButton.textContent = "Copied";
 	copyButton.classList.add("is-copied");
@@ -101,6 +99,23 @@ function handleProseClick(event: MouseEvent): void {
 		}
 	}, 1600);
 	copyTimers.push({ button: copyButton, timer });
+}
+
+function handleProseClick(event: MouseEvent): void {
+	const target = event.target;
+	if (!(target instanceof Element)) {
+		return;
+	}
+	const copyButton = target.closest<HTMLButtonElement>("button[data-copy-code]");
+	if (!copyButton) {
+		return;
+	}
+	const codeText =
+		copyButton.closest(".doc-codeblock")?.querySelector("pre code")?.textContent ?? "";
+	if (!codeText) {
+		return;
+	}
+	void copyCodeBlock(copyButton, codeText);
 }
 </script>
 

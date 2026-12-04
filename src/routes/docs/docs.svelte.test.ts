@@ -111,6 +111,7 @@ function renderDocsApp(onNavigate: (href: string) => void = () => {}) {
 }
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	document.documentElement.dataset.theme = "dark";
 	theme.syncFromDocument();
 	shell.reset();
@@ -134,8 +135,10 @@ describe("Documentation page experience", () => {
 			.element(page.getByRole("link", { name: /Next · Reference/i }))
 			.toHaveAttribute("href", "/docs/reference/keybindings");
 
+		const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
 		const copyBtn = page.getByRole("button", { name: "Copy code" });
 		await copyBtn.click();
+		expect(writeText).toHaveBeenCalledWith('"theme"');
 		await expect.element(copyBtn).toHaveTextContent("Copied");
 
 		(document.activeElement as HTMLElement | null)?.blur();
