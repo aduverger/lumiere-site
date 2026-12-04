@@ -8,13 +8,7 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter({
-				pages: "build",
-				assets: "build",
-				fallback: undefined,
-				precompress: false,
-				strict: true,
-			}),
+			adapter: adapter(),
 		}),
 	],
 	test: {
