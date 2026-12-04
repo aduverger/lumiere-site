@@ -14,16 +14,16 @@ describe("docs markdown and Shiki pipeline", () => {
 
 	it("rewrites internal markdown and asset links and rejects broken doc links", () => {
 		expect(resolveDocHref("introduction.md", "getting-started/installation.md")).toBe(
-			"/docs/getting-started/installation",
+			"/docs/getting-started/installation/",
 		);
 		expect(resolveDocHref("guide/navigating-diffs.md", "../reference/configuration.md")).toBe(
-			"/docs/reference/configuration",
+			"/docs/reference/configuration/",
 		);
 		expect(
 			resolveDocHref("architecture/performance.md", "../comparison.md#performance-comparison"),
-		).toBe("/docs/comparison#performance-comparison");
+		).toBe("/docs/comparison/#performance-comparison");
 		expect(resolveDocHref("reference/cli.md", "configuration.md")).toBe(
-			"/docs/reference/configuration",
+			"/docs/reference/configuration/",
 		);
 		expect(resolveDocHref("reference/configuration.md", "#built-in-themes")).toBe(
 			"#built-in-themes",
@@ -83,7 +83,7 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 			.map((b) => b.html)
 			.join("\n");
 
-		expect(allHtml).toContain('href="/docs/reference/configuration#built-in-themes"');
+		expect(allHtml).toContain('href="/docs/reference/configuration/#built-in-themes"');
 		expect(allHtml).toContain('target="_blank" rel="noreferrer"');
 		expect(allHtml).toContain("doc-callout-tip");
 		expect(allHtml).toContain("--shiki-dark:");
@@ -135,8 +135,21 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 
 		const searchIndex = await loadSearchIndex();
 		expect(searchIndex).toHaveLength(ALL_DOCS.length + 1);
-		const perfEntry = searchIndex.find((entry) => entry.href === "/docs/architecture/performance");
+		const perfEntry = searchIndex.find((entry) => entry.href === "/docs/architecture/performance/");
 		expect(perfEntry?.headings?.some((h) => h.id === "measured-results")).toBe(true);
 		expect(perfEntry?.body).toContain("GATHERING_TIME");
+
+		const installDoc = loadedDocs.get("/docs/getting-started/installation/");
+		expect(installDoc?.description).toBe(
+			"Lumiere runs on Linux and macOS. Building from source requires Rust 1.97.1 or later.",
+		);
+		const configEntry = searchIndex.find(
+			(entry) => entry.href === "/docs/reference/configuration/",
+		);
+		expect(configEntry?.body).toContain("~/.config/lumiere/lumiere.config.json");
+		const cliEntry = searchIndex.find((entry) => entry.href === "/docs/reference/cli/");
+		expect(cliEntry?.body).toContain("--config <PATH>");
+		const targetsEntry = searchIndex.find((entry) => entry.href === "/docs/guide/review-targets/");
+		expect(targetsEntry?.body).toContain("HEAD~2");
 	});
 });

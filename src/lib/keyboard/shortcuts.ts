@@ -47,6 +47,7 @@ export function isInteractiveElement(target: EventTarget | null): boolean {
 	return (
 		target instanceof HTMLButtonElement ||
 		target instanceof HTMLAnchorElement ||
+		target instanceof HTMLPreElement ||
 		target.getAttribute("role") === "tab" ||
 		target.getAttribute("role") === "button"
 	);

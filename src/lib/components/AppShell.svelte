@@ -101,7 +101,7 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 					<img src={wordmarkSrc} alt="lumiere" height="22" />
 				</a>
 				<nav class="nav" aria-label="Primary">
-					<a class="nav-link" class:is-active={isDocsRoute} href="/docs">Docs</a>
+					<a class="nav-link" class:is-active={isDocsRoute} href="/docs/">Docs</a>
 					<a
 						class="nav-link"
 						href="https://github.com/aduverger/lumiere"

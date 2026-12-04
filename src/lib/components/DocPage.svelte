@@ -419,10 +419,12 @@ function handleProseClick(event: MouseEvent): void {
 
 	.doc-prose :global(.shiki span) {
 		color: var(--shiki-dark);
+		font-style: var(--shiki-dark-font-style, normal);
 	}
 
 	:global(:root[data-theme="light"]) .doc-prose :global(.shiki span) {
 		color: var(--shiki-light);
+		font-style: var(--shiki-light-font-style, normal);
 	}
 
 	/* Lumiere ThreadNote-styled callouts */

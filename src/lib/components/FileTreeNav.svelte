@@ -34,7 +34,7 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 					<div class="group-title">{section.title}</div>
 					<ul class="group-list">
 						{#each section.items as item (item.href)}
-							{@const active = item.href === normalizedPath}
+							{@const active = normalizeDocPath(item.href) === normalizedPath}
 							<li>
 								<a
 									class="item"

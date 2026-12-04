@@ -59,25 +59,25 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 		items: [
 			{
 				title: "Introduction",
-				href: "/docs",
+				href: "/docs/",
 				file: "introduction.md",
 				section: "Getting Started",
 			},
 			{
 				title: "Installation",
-				href: "/docs/getting-started/installation",
+				href: "/docs/getting-started/installation/",
 				file: "getting-started/installation.md",
 				section: "Getting Started",
 			},
 			{
 				title: "Quick Start",
-				href: "/docs/getting-started/quick-start",
+				href: "/docs/getting-started/quick-start/",
 				file: "getting-started/quick-start.md",
 				section: "Getting Started",
 			},
 			{
 				title: "Comparison",
-				href: "/docs/comparison",
+				href: "/docs/comparison/",
 				file: "comparison.md",
 				section: "Getting Started",
 			},
@@ -89,31 +89,31 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 		items: [
 			{
 				title: "Review Targets & References",
-				href: "/docs/guide/review-targets",
+				href: "/docs/guide/review-targets/",
 				file: "guide/review-targets.md",
 				section: "User Guide",
 			},
 			{
 				title: "Navigating Diffs",
-				href: "/docs/guide/navigating-diffs",
+				href: "/docs/guide/navigating-diffs/",
 				file: "guide/navigating-diffs.md",
 				section: "User Guide",
 			},
 			{
 				title: "Review Threads",
-				href: "/docs/guide/review-threads",
+				href: "/docs/guide/review-threads/",
 				file: "guide/review-threads.md",
 				section: "User Guide",
 			},
 			{
 				title: "Coding Agents & Multiplexers",
-				href: "/docs/guide/coding-agents",
+				href: "/docs/guide/coding-agents/",
 				file: "guide/coding-agents.md",
 				section: "User Guide",
 			},
 			{
 				title: "Multi-Repository Workspaces",
-				href: "/docs/guide/workspaces",
+				href: "/docs/guide/workspaces/",
 				file: "guide/workspaces.md",
 				section: "User Guide",
 			},
@@ -125,19 +125,19 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 		items: [
 			{
 				title: "CLI Reference",
-				href: "/docs/reference/cli",
+				href: "/docs/reference/cli/",
 				file: "reference/cli.md",
 				section: "Reference",
 			},
 			{
 				title: "Configuration & Themes",
-				href: "/docs/reference/configuration",
+				href: "/docs/reference/configuration/",
 				file: "reference/configuration.md",
 				section: "Reference",
 			},
 			{
 				title: "Keybindings",
-				href: "/docs/reference/keybindings",
+				href: "/docs/reference/keybindings/",
 				file: "reference/keybindings.md",
 				section: "Reference",
 			},
@@ -149,31 +149,31 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 		items: [
 			{
 				title: "Architecture & Core Primitives",
-				href: "/docs/architecture/overview",
+				href: "/docs/architecture/overview/",
 				file: "architecture/overview.md",
 				section: "Architecture & Internals",
 			},
 			{
 				title: "Diff Engine, Syntax & Rendering",
-				href: "/docs/architecture/diff-and-rendering",
+				href: "/docs/architecture/diff-and-rendering/",
 				file: "architecture/diff-and-rendering.md",
 				section: "Architecture & Internals",
 			},
 			{
 				title: "Threads, Storage & Agent Protocol",
-				href: "/docs/architecture/threads-and-agents",
+				href: "/docs/architecture/threads-and-agents/",
 				file: "architecture/threads-and-agents.md",
 				section: "Architecture & Internals",
 			},
 			{
 				title: "Performance & Benchmarks",
-				href: "/docs/architecture/performance",
+				href: "/docs/architecture/performance/",
 				file: "architecture/performance.md",
 				section: "Architecture & Internals",
 			},
 			{
 				title: "Contributing & Testing",
-				href: "/docs/architecture/contributing",
+				href: "/docs/architecture/contributing/",
 				file: "architecture/contributing.md",
 				section: "Architecture & Internals",
 			},
@@ -184,7 +184,9 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 export const ALL_DOCS: readonly DocNavItem[] = DOCS_NAV.flatMap((section) => section.items);
 
 const DOCS_BY_FILE = new Map<string, DocNavItem>(ALL_DOCS.map((item) => [item.file, item]));
-const DOCS_BY_HREF = new Map<string, DocNavItem>(ALL_DOCS.map((item) => [item.href, item]));
+const DOCS_BY_HREF = new Map<string, DocNavItem>(
+	ALL_DOCS.map((item) => [normalizeDocPath(item.href), item]),
+);
 
 export const HOME_SEARCH_ENTRY: SearchEntry = {
 	title: "Home",
@@ -216,9 +218,9 @@ export function findDocByHref(pathname: string): DocNavItem | null {
 }
 
 export function getDocSlugs(): readonly string[] {
-	return ALL_DOCS.filter((item) => item.href !== "/docs").map((item) =>
-		item.href.slice("/docs/".length),
-	);
+	return ALL_DOCS.map((item) => normalizeDocPath(item.href))
+		.filter((href) => href !== "/docs")
+		.map((href) => href.slice("/docs/".length));
 }
 
 export function findAdjacentDocs(pathname: string): {
@@ -226,7 +228,7 @@ export function findAdjacentDocs(pathname: string): {
 	readonly next: DocNavItem | null;
 } {
 	const cleanPath = normalizeDocPath(pathname);
-	const index = ALL_DOCS.findIndex((item) => item.href === cleanPath);
+	const index = ALL_DOCS.findIndex((item) => normalizeDocPath(item.href) === cleanPath);
 	if (index === -1) {
 		return { prev: null, next: null };
 	}

@@ -94,7 +94,7 @@ const AGENT_BINDINGS = [
 				<InstallTabs />
 			</div>
 			<div class="hero-actions">
-				<a class="action-primary" href="/docs">Read the docs</a>
+				<a class="action-primary" href="/docs/">Read the docs</a>
 				<a
 					class="action-secondary"
 					href="https://github.com/aduverger/lumiere"
@@ -284,7 +284,7 @@ const AGENT_BINDINGS = [
 					</p>
 				</div>
 				<div class="handoff-actions">
-					<a class="action-primary" href="/docs">Open documentation</a>
+					<a class="action-primary" href="/docs/">Open documentation</a>
 					<a
 						class="action-secondary"
 						href="https://github.com/aduverger/lumiere/releases"

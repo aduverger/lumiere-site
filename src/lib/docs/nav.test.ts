@@ -15,12 +15,12 @@ describe("docs navigation and search", () => {
 
 		const introAdjacent = findAdjacentDocs("/docs");
 		expect(introAdjacent.prev).toBeNull();
-		expect(introAdjacent.next?.href).toBe("/docs/getting-started/installation");
+		expect(introAdjacent.next?.href).toBe("/docs/getting-started/installation/");
 
 		const lastDoc = ALL_DOCS[ALL_DOCS.length - 1];
-		expect(lastDoc?.href).toBe("/docs/architecture/contributing");
-		const lastAdjacent = findAdjacentDocs("/docs/architecture/contributing");
-		expect(lastAdjacent.prev?.href).toBe("/docs/architecture/performance");
+		expect(lastDoc?.href).toBe("/docs/architecture/contributing/");
+		const lastAdjacent = findAdjacentDocs("/docs/architecture/contributing/");
+		expect(lastAdjacent.prev?.href).toBe("/docs/architecture/performance/");
 		expect(lastAdjacent.next).toBeNull();
 	});
 

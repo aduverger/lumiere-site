@@ -50,14 +50,30 @@ function escapeHtml(value: string): string {
 		.replaceAll('"', "&quot;");
 }
 
-function stripHtmlTags(html: string): string {
-	return html
-		.replaceAll(/<[^>]+>/g, "")
-		.replaceAll("&amp;", "&")
+function decodeHtmlEntities(text: string): string {
+	return text
 		.replaceAll("&lt;", "<")
 		.replaceAll("&gt;", ">")
 		.replaceAll("&quot;", '"')
 		.replaceAll("&#39;", "'")
+		.replaceAll("&#x27;", "'")
+		.replaceAll("&amp;", "&");
+}
+
+function stripHtmlTags(html: string): string {
+	return decodeHtmlEntities(html.replaceAll(/<[^>]+>/g, "")).trim();
+}
+
+function htmlToPlainText(html: string): string {
+	return decodeHtmlEntities(
+		html
+			.replaceAll(/<!--[\s\S]*?-->/g, " ")
+			.replaceAll(/<div class="doc-codeblock(?:\s+is-diagram)?">[\s\S]*?<\/pre>\s*<\/div>/g, " ")
+			.replaceAll(/<a class="doc-heading-anchor"[^>]*>#<\/a>/g, "")
+			.replaceAll(/<(?:\/(?:p|li|h[1-6]|tr|td|th|figcaption|div|aside)|br\s*\/?)>/gi, " ")
+			.replaceAll(/<[^>]+>/g, ""),
+	)
+		.replaceAll(/\s+/g, " ")
 		.trim();
 }
 
@@ -131,45 +147,26 @@ function stripLeadingTitle(markdown: string): string {
 	return markdown.replace(/^\uFEFF?\s*#\s+[^\n]+\n+/, "");
 }
 
-function stripMarkdownToPlainText(markdown: string): string {
-	return markdown
-		.replaceAll(/<!--[\s\S]*?-->/g, " ")
-		.replaceAll(/```[\s\S]*?```/g, " ")
-		.replaceAll(/<[^>]+>/g, " ")
-		.replaceAll(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
-		.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-		.replaceAll(/`([^`]+)`/g, "$1")
-		.replaceAll(/^#{1,6}\s+/gm, "")
-		.replaceAll(/^>\s*(?:\[![A-Z]+\])?\s*/gm, "")
-		.replaceAll(/(?:^|\s)_{1,2}|_{1,2}(?=\s|$)/g, " ")
-		.replaceAll(/[*~|]/g, " ")
-		.replaceAll(/\s+/g, " ")
-		.trim();
-}
-
-function extractDescription(markdownWithoutTitle: string): string {
-	const paragraphs = markdownWithoutTitle
-		.split(/\n{2,}/)
-		.map((chunk) => chunk.trim())
-		.filter(
-			(chunk) =>
-				chunk.length > 0 &&
-				!chunk.startsWith("#") &&
-				!chunk.startsWith("```") &&
-				!chunk.startsWith("<") &&
-				!chunk.startsWith("|") &&
-				!chunk.startsWith("<!--"),
-		);
-	const first = paragraphs[0];
-	if (!first) {
-		return "Lumiere documentation.";
+function extractDescriptionFromHtml(renderedHtml: string): string {
+	const stripped = renderedHtml
+		.replaceAll(/<aside[\s\S]*?<\/aside>/g, "")
+		.replaceAll(/<figure[\s\S]*?<\/figure>/g, "");
+	for (const match of stripped.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+		const inner = match[1];
+		if (!inner) {
+			continue;
+		}
+		const plain = htmlToPlainText(inner);
+		if (!plain) {
+			continue;
+		}
+		if (plain.length <= 160) {
+			return plain;
+		}
+		const cut = plain.lastIndexOf(" ", 157);
+		return `${plain.slice(0, cut > 80 ? cut : 157).trim()}…`;
 	}
-	const plain = stripMarkdownToPlainText(first);
-	if (plain.length <= 160) {
-		return plain;
-	}
-	const cut = plain.lastIndexOf(" ", 157);
-	return `${plain.slice(0, cut > 80 ? cut : 157).trim()}…`;
+	return "Lumiere documentation.";
 }
 
 function splitBlocks(html: string): readonly DocBlock[] {
@@ -318,9 +315,9 @@ export async function renderDocMarkdown(
 
 	const renderedHtml = await marked.parse(bodyMarkdown);
 	return {
-		description: extractDescription(bodyMarkdown),
+		description: extractDescriptionFromHtml(renderedHtml),
 		blocks: splitBlocks(renderedHtml),
 		toc,
-		plainText: stripMarkdownToPlainText(bodyMarkdown),
+		plainText: htmlToPlainText(renderedHtml),
 	};
 }

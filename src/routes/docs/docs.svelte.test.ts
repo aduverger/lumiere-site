@@ -12,7 +12,7 @@ import { theme } from "#lib/theme/theme.svelte.ts";
 const SAMPLE_DOC: LoadedDoc = {
 	item: {
 		title: "Configuration & Themes",
-		href: "/docs/reference/configuration",
+		href: "/docs/reference/configuration/",
 		file: "reference/configuration.md",
 		section: "Reference",
 	},
@@ -28,7 +28,7 @@ const SAMPLE_DOC: LoadedDoc = {
 		<span class="doc-codeblock-lang">json</span>
 		<button type="button" class="doc-codeblock-copy" data-copy-code aria-label="Copy code">Copy</button>
 	</div>
-	<pre class="shiki"><code><span class="line"><span style="--shiki-dark:#94C6F5;--shiki-light:#0E57A6">"theme"</span></span></code></pre>
+	<pre class="shiki" tabindex="0"><code><span class="line"><span style="--shiki-dark:#94C6F5;--shiki-light:#0E57A6">"theme"</span></span></code></pre>
 </div>
 <img class="bench-chart bench-chart-dark" src="/assets/benchmarks-dark.svg" alt="Benchmark dark" />
 <img class="bench-chart bench-chart-light" src="/assets/benchmarks-light.svg" alt="Benchmark light" />
@@ -39,13 +39,13 @@ const SAMPLE_DOC: LoadedDoc = {
 	toc: [{ id: "built-in-themes", text: "Built-in themes", level: 2 }],
 	prev: {
 		title: "CLI Reference",
-		href: "/docs/reference/cli",
+		href: "/docs/reference/cli/",
 		file: "reference/cli.md",
 		section: "Reference",
 	},
 	next: {
 		title: "Keybindings",
-		href: "/docs/reference/keybindings",
+		href: "/docs/reference/keybindings/",
 		file: "reference/keybindings.md",
 		section: "Reference",
 	},
@@ -60,7 +60,7 @@ const SAMPLE_SEARCH_ENTRIES: readonly SearchEntry[] = [
 	},
 	{
 		title: "Configuration & Themes",
-		href: "/docs/reference/configuration",
+		href: "/docs/reference/configuration/",
 		section: "Reference",
 		subtitle: "reference/configuration.md",
 		headings: [{ id: "built-in-themes", text: "Built-in themes" }],
@@ -68,7 +68,7 @@ const SAMPLE_SEARCH_ENTRIES: readonly SearchEntry[] = [
 	},
 	{
 		title: "Keybindings",
-		href: "/docs/reference/keybindings",
+		href: "/docs/reference/keybindings/",
 		section: "Reference",
 		subtitle: "reference/keybindings.md",
 		headings: [{ id: "review-threads", text: "Review threads" }],
@@ -130,10 +130,10 @@ describe("Documentation page experience", () => {
 		await expect.element(page.getByRole("complementary", { name: "On this page" })).toBeVisible();
 		await expect
 			.element(page.getByRole("link", { name: /Previous · Reference/i }))
-			.toHaveAttribute("href", "/docs/reference/cli");
+			.toHaveAttribute("href", "/docs/reference/cli/");
 		await expect
 			.element(page.getByRole("link", { name: /Next · Reference/i }))
-			.toHaveAttribute("href", "/docs/reference/keybindings");
+			.toHaveAttribute("href", "/docs/reference/keybindings/");
 
 		const writeText = vi
 			.spyOn(navigator.clipboard, "writeText")
@@ -147,12 +147,20 @@ describe("Documentation page experience", () => {
 		expect(writeText).toHaveBeenCalledWith('"theme"');
 		await expect.element(copyBtn).toHaveTextContent("Copied");
 
+		const codePre = document.querySelector<HTMLPreElement>("pre.shiki[tabindex='0']");
+		expect(codePre).not.toBeNull();
+		codePre?.focus();
+		await userEvent.keyboard("{Tab}");
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.toBeVisible();
+
 		(document.activeElement as HTMLElement | null)?.blur();
 		await userEvent.keyboard("]");
-		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/keybindings");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/keybindings/");
 
 		await userEvent.keyboard("[[");
-		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli/");
 	});
 
 	it("searches doc headings and body snippets with / and re-themes Shiki and benchmark charts on t", async () => {
@@ -175,6 +183,6 @@ describe("Documentation page experience", () => {
 		await expect.element(page.getByText("§ Built-in themes")).toBeVisible();
 		await userEvent.keyboard("{Enter}");
 
-		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/configuration#built-in-themes");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/configuration/#built-in-themes");
 	});
 });

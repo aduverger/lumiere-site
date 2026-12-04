@@ -108,7 +108,7 @@ describe("Lumiere app shell and primitives", () => {
 		await expect.element(page.getByRole("option", { name: /Introduction/i })).toBeVisible();
 		await userEvent.keyboard("{Enter}");
 
-		expect(onNavigate).toHaveBeenCalledWith("/docs");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
 		const helpTrigger = page.getByRole("button", { name: "Show keyboard shortcuts" });
