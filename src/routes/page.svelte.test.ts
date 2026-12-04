@@ -178,6 +178,15 @@ describe("Lumiere app shell and primitives", () => {
 		await userEvent.keyboard("{Escape}");
 		await expect.element(threadDialog).not.toBeInTheDocument();
 		await expect.element(twin.getByText("diff updated live")).toBeVisible();
+
+		const canvas = twin.getByRole("region", { name: "Lumiere TUI canvas" });
+		(canvas.element() as HTMLElement).focus();
+		await userEvent.keyboard("]");
+		await expect.element(twin.getByText("(1/4 · hunk)")).toBeVisible();
+		await userEvent.keyboard("{Tab}");
+		await expect
+			.element(twin.getByRole("complementary", { name: "Changed files" }))
+			.not.toBeInTheDocument();
 	});
 
 	it("switches the benchmark comparison chart between dark and light SVGs on theme toggle", async () => {
