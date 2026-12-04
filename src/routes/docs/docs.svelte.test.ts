@@ -135,8 +135,14 @@ describe("Documentation page experience", () => {
 			.element(page.getByRole("link", { name: /Next · Reference/i }))
 			.toHaveAttribute("href", "/docs/reference/keybindings");
 
-		const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+		const writeText = vi
+			.spyOn(navigator.clipboard, "writeText")
+			.mockRejectedValueOnce(new Error("denied"))
+			.mockResolvedValueOnce();
 		const copyBtn = page.getByRole("button", { name: "Copy code" });
+		await copyBtn.click();
+		await expect.element(copyBtn).toHaveTextContent("Copy");
+
 		await copyBtn.click();
 		expect(writeText).toHaveBeenCalledWith('"theme"');
 		await expect.element(copyBtn).toHaveTextContent("Copied");

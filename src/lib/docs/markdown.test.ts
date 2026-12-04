@@ -94,12 +94,43 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 	});
 
 	it("compiles all 17 repository documentation pages and builds the search index cleanly", async () => {
+		const loadedDocs = new Map<string, NonNullable<Awaited<ReturnType<typeof loadDocByHref>>>>();
 		for (const docItem of ALL_DOCS) {
 			const loaded = await loadDocByHref(docItem.href);
 			expect(loaded).not.toBeNull();
 			expect(loaded?.item.file).toBe(docItem.file);
 			expect(loaded?.blocks.length).toBeGreaterThan(0);
 			expect(loaded?.description.length).toBeGreaterThan(10);
+			if (loaded) {
+				loadedDocs.set(docItem.href, loaded);
+			}
+		}
+
+		const htmlByHref = new Map<string, string>();
+		for (const [docHref, loaded] of loadedDocs) {
+			htmlByHref.set(
+				docHref,
+				loaded.blocks
+					.filter((block) => block.kind === "html")
+					.map((block) => block.html)
+					.join("\n"),
+			);
+		}
+
+		for (const [docHref, html] of htmlByHref) {
+			for (const match of html.matchAll(/href="((?:\/docs[^"#]*)?#([^"]+))"/g)) {
+				const fullHref = match[1] ?? "";
+				const hashId = match[2] ?? "";
+				const targetHref = fullHref.startsWith("#")
+					? docHref
+					: fullHref.slice(0, fullHref.indexOf("#"));
+				const targetHtml = htmlByHref.get(targetHref);
+				expect(targetHtml, `Missing target doc ${targetHref} linked from ${docHref}`).toBeDefined();
+				expect(
+					targetHtml?.includes(`id="${hashId}"`),
+					`Missing heading #${hashId} on ${targetHref} (linked from ${docHref})`,
+				).toBe(true);
+			}
 		}
 
 		const searchIndex = await loadSearchIndex();
