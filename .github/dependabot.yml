@@ -13,12 +13,20 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+    ignore:
+      # TypeScript 7 is incompatible with current typescript-eslint / svelte-check peer ranges.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
     groups:
       svelte:
         applies-to: version-updates
         patterns:
           - "svelte*"
           - "@sveltejs/*"
+        update-types:
+          - minor
+          - patch
       tooling:
         applies-to: version-updates
         patterns:
@@ -30,6 +38,9 @@ updates:
           - "@vitest/*"
           - "playwright*"
           - "knip"
+        update-types:
+          - minor
+          - patch
       minor-and-patch:
         applies-to: version-updates
         patterns:
