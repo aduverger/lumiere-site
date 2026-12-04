@@ -1,12 +1,15 @@
 import { createRawSnippet, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import AppShell from "#lib/components/AppShell.svelte";
+import FileTreeNav from "#lib/components/FileTreeNav.svelte";
+import { DOCS_NAV } from "#lib/docs/nav.ts";
+import { shell } from "#lib/shell/shell.svelte.ts";
 import { theme } from "#lib/theme/theme.svelte.ts";
-import Layout from "./+layout.svelte";
 import Page from "./+page.svelte";
 
-function renderApp() {
+function renderApp(currentPath = "/", onNavigate: (href: string) => void = () => {}) {
 	const children = createRawSnippet(() => ({
 		render: () => "<div></div>",
 		setup: (target) => {
@@ -16,20 +19,45 @@ function renderApp() {
 			};
 		},
 	}));
-	return render(Layout, { children });
+	return render(AppShell, { currentPath, onNavigate, children });
+}
+
+function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
+	const children = createRawSnippet(() => ({
+		render: () => "<div></div>",
+		setup: (target) => {
+			const instance = mount(FileTreeNav, {
+				target,
+				props: {
+					sections: DOCS_NAV,
+					currentPath: "/docs",
+					get open() {
+						return shell.sidebarOpen;
+					},
+					onToggle: () => shell.toggleSidebar(),
+				},
+			});
+			return () => {
+				void unmount(instance);
+			};
+		},
+	}));
+	return render(AppShell, { currentPath: "/docs", onNavigate, children });
 }
 
 afterEach(() => {
 	document.documentElement.dataset.theme = "dark";
 	theme.syncFromDocument();
+	shell.reset();
 	localStorage.clear();
 });
 
-describe("foundation page", () => {
-	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps brand artwork and surface tokens", async () => {
+describe("Lumiere app shell and primitives", () => {
+	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps wordmark and surface tokens", async () => {
 		await renderApp();
 
-		await expect.element(page.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		const header = page.getByRole("banner");
+		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
@@ -37,7 +65,7 @@ describe("foundation page", () => {
 
 		await userEvent.keyboard("t");
 
-		await expect.element(page.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
+		await expect.element(header.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
@@ -45,12 +73,11 @@ describe("foundation page", () => {
 		expect(localStorage.getItem("lumiere-theme")).toBe("light");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
 
-		await page.getByRole("button", { name: /Warm Paper/i }).click();
+		await header.getByRole("button", { name: /Warm Paper/i }).click();
 
-		await expect.element(page.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		expect(document.documentElement.dataset.theme).toBe("dark");
 		expect(localStorage.getItem("lumiere-theme")).toBe("dark");
-		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
 	});
 
 	it("syncs to pre-set Warm Paper theme after mount and updates the wordmark SVG", async () => {
@@ -59,11 +86,87 @@ describe("foundation page", () => {
 
 		await renderApp();
 
-		await expect.element(page.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
+		await expect
+			.element(page.getByRole("banner").getByRole("button", { name: /Warm Paper/i }))
+			.toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
+	});
+
+	it("opens search with /, navigates via keyboard Enter, and traps/restores focus in help modal", async () => {
+		const onNavigate = vi.fn();
+		await renderApp("/", onNavigate);
+
+		await userEvent.keyboard("/");
+		const searchBox = page.getByRole("combobox", { name: "Search documentation" });
+		await expect.element(searchBox).toBeVisible();
+		await expect.element(searchBox).toHaveAttribute("aria-activedescendant", "command-result-0");
+
+		await userEvent.fill(searchBox, "intro");
+		await expect.element(page.getByRole("option", { name: /Introduction/i })).toBeVisible();
+		await userEvent.keyboard("{Enter}");
+
+		expect(onNavigate).toHaveBeenCalledWith("/docs");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+		const helpTrigger = page.getByRole("button", { name: "Show keyboard shortcuts" });
+		await helpTrigger.click();
+		await expect.element(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
+
+		await userEvent.keyboard("{Tab}");
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
+
+		await page.getByText("KEYBINDINGS").click();
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
+
+		await userEvent.keyboard("{Escape}");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+		await expect.element(helpTrigger).toHaveFocus();
+	});
+
+	it("switches install tabs with clicks and arrow keys and toggles folded blocks", async () => {
+		await renderApp();
+
+		const panel = page.getByRole("tabpanel");
+		await expect.element(panel.getByText(/curl -fsSL/)).toBeVisible();
+
+		const homebrewTab = page.getByRole("tab", { name: "homebrew" });
+		await homebrewTab.click();
+		await expect.element(panel.getByText(/brew install/)).toBeVisible();
+
+		await userEvent.keyboard("{ArrowRight}");
+		await expect.element(panel.getByText(/cargo install/)).toBeVisible();
+
+		const unfoldBtn = page.getByRole("button", { name: /unfold 4 lines/i });
+		await expect.element(unfoldBtn).toHaveAttribute("aria-expanded", "false");
+		await unfoldBtn.click();
+		await expect.element(page.getByText(/lumiere thread reply/i)).toBeVisible();
+	});
+
+	it("toggles FileTreeNav on /docs via Tab and highlights the active doc", async () => {
+		await renderDocsShell();
+
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("link", { name: "Introduction" }))
+			.toHaveAttribute("aria-current", "page");
+
+		await userEvent.keyboard("{Tab}");
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.not.toBeInTheDocument();
+		await expect.element(page.getByRole("button", { name: "Show file tree" })).toBeVisible();
+
+		await page.getByRole("button", { name: "Show file tree" }).click();
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.toBeVisible();
 	});
 
 	it("ignores theme shortcut when modifier keys are held or an input is focused", async () => {

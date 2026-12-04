@@ -1,0 +1,243 @@
+<script lang="ts">
+interface InstallMethod {
+	readonly id: string;
+	readonly label: string;
+	readonly command: string;
+}
+
+const INSTALL_METHODS: readonly InstallMethod[] = [
+	{
+		id: "curl",
+		label: "curl",
+		command: "curl -fsSL https://lumiere.computer/install.sh | sh",
+	},
+	{
+		id: "homebrew",
+		label: "homebrew",
+		command: "brew install aduverger/tap/lumiere",
+	},
+	{
+		id: "cargo",
+		label: "cargo",
+		command: "cargo install lumiere-cli --locked",
+	},
+	{
+		id: "mise",
+		label: "mise",
+		command: "mise use -g github:aduverger/lumiere",
+	},
+	{
+		id: "nix",
+		label: "nix",
+		command: "nix profile install github:aduverger/lumiere",
+	},
+];
+
+let activeIndex = $state(0);
+let copied = $state(false);
+let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
+let tabButtons = $state<Array<HTMLButtonElement | undefined>>([]);
+
+const activeMethod = $derived(INSTALL_METHODS[activeIndex] ?? INSTALL_METHODS[0]);
+
+function selectTab(index: number, focus = false): void {
+	const wrapped = (index + INSTALL_METHODS.length) % INSTALL_METHODS.length;
+	activeIndex = wrapped;
+	copied = false;
+	if (copyResetTimer !== undefined) {
+		clearTimeout(copyResetTimer);
+		copyResetTimer = undefined;
+	}
+	if (focus) {
+		tabButtons[wrapped]?.focus();
+	}
+}
+
+function handleTabKeydown(event: KeyboardEvent, index: number): void {
+	if (event.key === "ArrowRight") {
+		event.preventDefault();
+		selectTab(index + 1, true);
+	} else if (event.key === "ArrowLeft") {
+		event.preventDefault();
+		selectTab(index - 1, true);
+	} else if (event.key === "Home") {
+		event.preventDefault();
+		selectTab(0, true);
+	} else if (event.key === "End") {
+		event.preventDefault();
+		selectTab(INSTALL_METHODS.length - 1, true);
+	}
+}
+
+async function copyCommand(): Promise<void> {
+	if (!activeMethod) {
+		return;
+	}
+	try {
+		await navigator.clipboard.writeText(activeMethod.command);
+		copied = true;
+		if (copyResetTimer !== undefined) {
+			clearTimeout(copyResetTimer);
+		}
+		copyResetTimer = setTimeout(() => {
+			copied = false;
+			copyResetTimer = undefined;
+		}, 1800);
+	} catch {
+		copied = false;
+	}
+}
+
+$effect(() => {
+	return () => {
+		if (copyResetTimer !== undefined) {
+			clearTimeout(copyResetTimer);
+		}
+	};
+});
+</script>
+
+{#if activeMethod}
+	<div class="install">
+		<div class="tabbar" role="tablist" aria-label="Install method">
+			{#each INSTALL_METHODS as method, index (method.id)}
+				<button
+					bind:this={tabButtons[index]}
+					type="button"
+					class="tab"
+					role="tab"
+					id={`install-tab-${method.id}`}
+					aria-selected={index === activeIndex}
+					aria-controls="install-command-panel"
+					tabindex={index === activeIndex ? 0 : -1}
+					onclick={() => selectTab(index)}
+					onkeydown={(event) => handleTabKeydown(event, index)}
+				>
+					{method.label}
+				</button>
+			{/each}
+		</div>
+
+		<div
+			id="install-command-panel"
+			class="body"
+			role="tabpanel"
+			aria-labelledby={`install-tab-${activeMethod.id}`}
+		>
+			<span class="prompt" aria-hidden="true">$</span>
+			<code class="cmd">{activeMethod.command}</code>
+			<button
+				type="button"
+				class="copy"
+				class:is-copied={copied}
+				aria-label={copied ? "Copied install command" : "Copy install command"}
+				onclick={() => {
+					void copyCommand();
+				}}
+			>
+				{#if copied}
+					<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M3 8.5 6.5 12 13 4.5" />
+					</svg>
+				{:else}
+					<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<rect x="5" y="5" width="9" height="9" rx="1.5" />
+						<path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" />
+					</svg>
+				{/if}
+			</button>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.install {
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--bg);
+		overflow: hidden;
+	}
+
+	.tabbar {
+		display: flex;
+		overflow-x: auto;
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--surface-code);
+	}
+
+	.tab {
+		appearance: none;
+		border: 0;
+		border-right: 1px solid var(--border-subtle);
+		border-bottom: 2px solid transparent;
+		padding: 0.55rem 0.95rem;
+		background: transparent;
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.tab:hover {
+		color: var(--text-primary);
+		background: var(--accent-soft);
+	}
+
+	.tab[aria-selected="true"] {
+		color: var(--text-primary);
+		border-bottom-color: var(--accent-brand);
+		background: var(--selection-bg);
+	}
+
+	.body {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.85rem 1rem;
+	}
+
+	.prompt {
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-size: 0.9rem;
+		user-select: none;
+		flex-shrink: 0;
+	}
+
+	.cmd {
+		flex: 1;
+		min-width: 0;
+		overflow-x: auto;
+		white-space: nowrap;
+		color: var(--text-primary);
+		font-size: 0.88rem;
+	}
+
+	.copy {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		flex-shrink: 0;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-sm);
+		background: var(--surface-code);
+		color: var(--text-secondary);
+		cursor: pointer;
+	}
+
+	.copy:hover {
+		border-color: var(--border-focused);
+		color: var(--accent);
+	}
+
+	.copy.is-copied {
+		border-color: var(--added);
+		color: var(--added);
+	}
+</style>
