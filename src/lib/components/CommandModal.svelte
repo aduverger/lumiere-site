@@ -13,9 +13,14 @@ const { mode, onClose, onNavigate }: Props = $props();
 
 let query = $state("");
 let selectedIndex = $state(0);
+let dialogEl = $state<HTMLDivElement | undefined>(undefined);
+let closeButton = $state<HTMLButtonElement | undefined>(undefined);
 let searchInput = $state<HTMLInputElement | undefined>(undefined);
+let previousFocus: HTMLElement | null = null;
+let shouldRestoreFocus = true;
 
 const results = $derived(filterSearchEntries(query));
+const activeOptionId = $derived(results.length > 0 ? `command-result-${selectedIndex}` : undefined);
 
 const SHORTCUTS = [
 	{ keys: ["/"], description: "Open quick jump & docs search" },
@@ -27,11 +32,29 @@ const SHORTCUTS = [
 ] as const;
 
 $effect(() => {
+	if (mode === "none") {
+		if (shouldRestoreFocus && previousFocus?.isConnected) {
+			previousFocus.focus();
+		}
+		previousFocus = null;
+		shouldRestoreFocus = true;
+		return;
+	}
+
+	if (previousFocus === null && document.activeElement instanceof HTMLElement) {
+		previousFocus = document.activeElement;
+	}
+	shouldRestoreFocus = true;
+
 	if (mode === "search") {
 		query = "";
 		selectedIndex = 0;
 		queueMicrotask(() => {
 			searchInput?.focus();
+		});
+	} else {
+		queueMicrotask(() => {
+			closeButton?.focus();
 		});
 	}
 });
@@ -43,8 +66,32 @@ $effect(() => {
 });
 
 function selectEntry(entry: SearchEntry): void {
+	shouldRestoreFocus = false;
 	onClose();
 	onNavigate(entry.href);
+}
+
+function handleDialogKeydown(event: KeyboardEvent): void {
+	if (event.key !== "Tab" || !dialogEl) {
+		return;
+	}
+	const focusables = Array.from(
+		dialogEl.querySelectorAll<HTMLElement>(
+			'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+		),
+	);
+	const first = focusables[0];
+	const last = focusables[focusables.length - 1];
+	if (!first || !last) {
+		return;
+	}
+	if (event.shiftKey && document.activeElement === first) {
+		event.preventDefault();
+		last.focus();
+	} else if (!event.shiftKey && document.activeElement === last) {
+		event.preventDefault();
+		first.focus();
+	}
 }
 
 function handleSearchKeydown(event: KeyboardEvent): void {
@@ -79,16 +126,25 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 		}}
 	>
 		<div
+			bind:this={dialogEl}
 			class="dialog"
 			role="dialog"
 			aria-modal="true"
+			tabindex="-1"
 			aria-label={mode === "search" ? "Quick jump and search" : "Keyboard shortcuts"}
+			onkeydown={handleDialogKeydown}
 		>
 			<div class="dialog-header">
 				<span class="dialog-title">
 					{mode === "search" ? "SEARCH / QUICK JUMP" : "KEYBINDINGS"}
 				</span>
-				<button type="button" class="close" aria-label="Close modal" onclick={onClose}>
+				<button
+					bind:this={closeButton}
+					type="button"
+					class="close"
+					aria-label="Close modal"
+					onclick={onClose}
+				>
 					<Kbd>Esc</Kbd>
 				</button>
 			</div>
@@ -101,6 +157,10 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 						bind:value={query}
 						class="search-input"
 						type="search"
+						role="combobox"
+						aria-expanded={results.length > 0}
+						aria-controls="command-search-results"
+						aria-activedescendant={activeOptionId}
 						placeholder="Jump to page or section..."
 						aria-label="Search documentation"
 						oninput={() => {
@@ -110,15 +170,23 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 					/>
 				</div>
 
-				<ul class="results" role="listbox" aria-label="Search results">
-					{#if results.length === 0}
-						<li class="empty">No matching pages for “{query}”.</li>
-					{:else}
+				{#if results.length === 0}
+					<p class="empty" role="status">No matching pages for “{query}”.</p>
+				{:else}
+					<ul
+						id="command-search-results"
+						class="results"
+						role="listbox"
+						aria-label="Search results"
+					>
 						{#each results as entry, index (entry.href)}
 							{@const selected = index === selectedIndex}
-							<li role="option" aria-selected={selected}>
+							<li role="none">
 								<button
+									id={`command-result-${index}`}
 									type="button"
+									role="option"
+									aria-selected={selected}
 									class="result"
 									class:is-selected={selected}
 									onmouseenter={() => {
@@ -134,8 +202,8 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 								</button>
 							</li>
 						{/each}
-					{/if}
-				</ul>
+					</ul>
+				{/if}
 			{:else}
 				<div class="shortcuts">
 					{#each SHORTCUTS as item (item.description)}

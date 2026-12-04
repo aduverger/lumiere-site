@@ -32,7 +32,12 @@ const {
 
 	<div class="status-right">
 		{#if hasSidebar}
-			<button type="button" class="hint" onclick={onToggleSidebar}>
+			<button
+				type="button"
+				class="hint"
+				aria-label="Toggle file tree"
+				onclick={onToggleSidebar}
+			>
 				<Kbd>Tab</Kbd>
 				<span>files</span>
 			</button>
@@ -43,15 +48,20 @@ const {
 				<span>pages</span>
 			</span>
 		{/if}
-		<button type="button" class="hint" onclick={onOpenSearch}>
+		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
 			<span>search</span>
 		</button>
-		<button type="button" class="hint" onclick={onToggleTheme}>
+		<button
+			type="button"
+			class="hint"
+			aria-label={`Theme: ${themeLabel}`}
+			onclick={onToggleTheme}
+		>
 			<Kbd>t</Kbd>
 			<span>{themeLabel}</span>
 		</button>
-		<button type="button" class="hint" onclick={onOpenHelp}>
+		<button type="button" class="hint" aria-label="Show keyboard shortcuts" onclick={onOpenHelp}>
 			<Kbd>?</Kbd>
 			<span>keys</span>
 		</button>

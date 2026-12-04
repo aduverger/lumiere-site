@@ -95,25 +95,33 @@ describe("Lumiere app shell and primitives", () => {
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
 	});
 
-	it("opens search with /, navigates via keyboard Enter, and opens/closes help with ? and Esc", async () => {
+	it("opens search with /, navigates via keyboard Enter, and traps/restores focus in help modal", async () => {
 		const onNavigate = vi.fn();
 		await renderApp("/", onNavigate);
 
 		await userEvent.keyboard("/");
-		const searchBox = page.getByRole("searchbox", { name: "Search documentation" });
+		const searchBox = page.getByRole("combobox", { name: "Search documentation" });
 		await expect.element(searchBox).toBeVisible();
+		await expect.element(searchBox).toHaveAttribute("aria-activedescendant", "command-result-0");
 
 		await userEvent.fill(searchBox, "intro");
+		await expect.element(page.getByRole("option", { name: /Introduction/i })).toBeVisible();
 		await userEvent.keyboard("{Enter}");
 
 		expect(onNavigate).toHaveBeenCalledWith("/docs");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
-		await userEvent.keyboard("?");
+		const helpTrigger = page.getByRole("button", { name: "Show keyboard shortcuts" });
+		await helpTrigger.click();
 		await expect.element(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
+
+		await userEvent.keyboard("{Tab}");
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
 
 		await userEvent.keyboard("{Escape}");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+		await expect.element(helpTrigger).toHaveFocus();
 	});
 
 	it("switches install tabs with clicks and arrow keys and toggles folded blocks", async () => {
