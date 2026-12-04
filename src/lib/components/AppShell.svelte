@@ -38,6 +38,15 @@ onMount(() => {
 	theme.syncFromDocument();
 });
 
+let lastPath = $state<string | undefined>(undefined);
+
+$effect(() => {
+	if (lastPath !== undefined && lastPath !== currentPath && shell.modal !== "none") {
+		shell.closeModal();
+	}
+	lastPath = currentPath;
+});
+
 function handleWindowKeydown(event: KeyboardEvent): void {
 	const action = classifyShortcut(event, {
 		modalOpen: shell.modal !== "none",

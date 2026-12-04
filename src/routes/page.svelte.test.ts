@@ -144,7 +144,50 @@ describe("Lumiere app shell and primitives", () => {
 		const unfoldBtn = page.getByRole("button", { name: /unfold 4 lines/i });
 		await expect.element(unfoldBtn).toHaveAttribute("aria-expanded", "false");
 		await unfoldBtn.click();
-		await expect.element(page.getByText(/lumiere thread reply/i)).toBeVisible();
+		await expect.element(page.getByText(/lumiere thread list/i)).toBeVisible();
+	});
+
+	it("drives the interactive Lumiere TUI twin: files, hunks/full toggle, thread modal, and live agent patch", async () => {
+		await renderApp();
+
+		const twin = page.getByRole("region", { name: "Interactive Lumiere terminal preview" });
+		await expect.element(twin.getByText("·· 3 unchanged lines")).toBeVisible();
+		await expect.element(twin.getByText("(4/4 · thread)")).toBeVisible();
+
+		await twin.getByRole("button", { name: /Full file/i }).click();
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		await expect.element(twin.getByText("·· 3 unchanged lines")).not.toBeInTheDocument();
+
+		await twin.getByRole("button", { name: /Files/i }).click();
+		await expect
+			.element(twin.getByRole("complementary", { name: "Changed files" }))
+			.not.toBeInTheDocument();
+		await twin.getByRole("button", { name: /Files/i }).click();
+		await expect.element(twin.getByRole("complementary", { name: "Changed files" })).toBeVisible();
+
+		await twin.getByRole("button", { name: "A coupon.ts" }).click();
+		await expect.element(twin.getByText("[2] New File")).toBeVisible();
+
+		await twin.getByRole("button", { name: "Enter Thread" }).click();
+		const threadDialog = page.getByRole("dialog", { name: /Thread view src\/cart\.ts/i });
+		await expect.element(threadDialog).toBeVisible();
+
+		await threadDialog.getByRole("button", { name: /Send to pi/i }).click();
+		await expect.element(twin.getByText(/Patch applied live/i), { timeout: 3000 }).toBeVisible();
+
+		await userEvent.keyboard("{Escape}");
+		await expect.element(threadDialog).not.toBeInTheDocument();
+		await expect.element(twin.getByText("diff updated live")).toBeVisible();
+	});
+
+	it("switches the benchmark comparison chart between dark and light SVGs on theme toggle", async () => {
+		await renderApp();
+
+		const chart = page.getByRole("img", { name: /End-to-end PTY benchmark comparison/i });
+		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-dark.svg");
+
+		await userEvent.keyboard("t");
+		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-light.svg");
 	});
 
 	it("toggles FileTreeNav on /docs via Tab and highlights the active doc", async () => {
