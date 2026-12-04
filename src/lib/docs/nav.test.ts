@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterSearchEntries, findAdjacentDocs } from "./nav.ts";
+import { filterSearchEntries, normalizeDocPath } from "./nav.ts";
 
 describe("docs navigation and search", () => {
 	it("filters search entries by title, section, or file path", () => {
@@ -13,8 +13,9 @@ describe("docs navigation and search", () => {
 		expect(filterSearchEntries("no-such-page-xyz")).toEqual([]);
 	});
 
-	it("normalizes trailing slashes when looking up adjacent docs", () => {
-		expect(findAdjacentDocs("/docs/")).toEqual({ prev: null, next: null });
-		expect(findAdjacentDocs("/unknown")).toEqual({ prev: null, next: null });
+	it("normalizes trailing slashes while preserving the root path", () => {
+		expect(normalizeDocPath("/")).toBe("/");
+		expect(normalizeDocPath("/docs/")).toBe("/docs");
+		expect(normalizeDocPath("/docs/guide/review-threads/")).toBe("/docs/guide/review-threads");
 	});
 });
