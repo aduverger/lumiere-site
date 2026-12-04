@@ -1,32 +1,11 @@
 <script lang="ts">
-import { THEME_PROFILES } from "#lib/theme/palette.ts";
-import { theme } from "#lib/theme/theme.svelte.ts";
-
-const currentProfile = $derived(THEME_PROFILES[theme.mode]);
-const wordmarkSrc = $derived(
-	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
-);
-
-function handleKeydown(event: KeyboardEvent): void {
-	if (event.metaKey || event.ctrlKey || event.altKey) {
-		return;
-	}
-	const target = event.target;
-	if (
-		target instanceof HTMLInputElement ||
-		target instanceof HTMLTextAreaElement ||
-		(target instanceof HTMLElement && target.isContentEditable)
-	) {
-		return;
-	}
-	if (event.key === "t") {
-		event.preventDefault();
-		theme.toggle();
-	}
-}
+import FoldedBlock from "#lib/components/FoldedBlock.svelte";
+import HunkSection from "#lib/components/HunkSection.svelte";
+import InstallTabs from "#lib/components/InstallTabs.svelte";
+import Kbd from "#lib/components/Kbd.svelte";
+import SplitPane from "#lib/components/SplitPane.svelte";
+import ThreadNote from "#lib/components/ThreadNote.svelte";
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
 	<title>Lumiere — Review diffs in the terminal</title>
@@ -36,80 +15,137 @@ function handleKeydown(event: KeyboardEvent): void {
 	/>
 </svelte:head>
 
-<main class="shell">
-	<header class="topbar">
-		<a class="brand" href="/" aria-label="Lumiere home">
-			<img src={wordmarkSrc} alt="lumiere" height="24" />
-		</a>
-		<button class="theme-toggle" type="button" onclick={() => theme.toggle()}>
+<main class="page">
+	<section class="hero">
+		<div class="hero-eyebrow">
 			<span class="dot" aria-hidden="true"></span>
-			<span>{currentProfile.label}</span>
-			<kbd>t</kbd>
-		</button>
-	</header>
-
-	<section class="frame">
-		<div class="frame-header">
-			<span class="label">PHASE 01 / FOUNDATION</span>
-			<span class="meta">{currentProfile.mode} · {currentProfile.canvasHex}</span>
+			<span>SIDE-BY-SIDE TERMINAL DIFF & AGENT REVIEW</span>
 		</div>
-		<div class="frame-body">
-			<h1>Review diffs in the terminal and discuss them live with your coding agent.</h1>
-			<p class="subtitle">
-				Design tokens, Ioskeley Mono + IBM Plex Sans typography, brand SVGs, and Svelte 5 static
-				toolchain are wired and ready for Phase 2 primitives and the Mini Lumiere TUI twin.
-			</p>
-			<div class="swatches">
-				{#each currentProfile.swatches as swatch (swatch.name)}
-					<div class="swatch">
-						<span class="chip" style:background={`var(${swatch.token})`}></span>
-						<span class="swatch-name">{swatch.name}</span>
-						<code>{swatch.hex}</code>
-					</div>
-				{/each}
-			</div>
+		<h1>Review diffs in the terminal and discuss them live with your coding agent.</h1>
+		<p class="lead">
+			Open uncommitted work, a branch, a GitHub pull request, or a multi-repo workspace. Leave
+			inline comments on hunks or line selections and read your agent’s replies right inside the
+			diff.
+		</p>
+		<div class="hero-install">
+			<InstallTabs />
+		</div>
+		<div class="hero-actions">
+			<a class="action-primary" href="/docs">Read the docs</a>
+			<span class="hero-hint">
+				Press <Kbd>/</Kbd> to search or <Kbd>?</Kbd> for keyboard shortcuts
+			</span>
 		</div>
 	</section>
+
+	<div class="stack">
+		<HunkSection
+			index="01"
+			eyebrow="REVIEW LOOP"
+			title="Two-way threads anchored directly to the code"
+			meta="you ↔ agent"
+		>
+			<SplitPane
+				leftTitle="Before · copy-pasting diffs into chat"
+				rightTitle="Lumiere · inline threads in the terminal"
+				leftMeta="context lost"
+				rightMeta="live reply"
+			>
+				{#snippet left()}
+					<p class="pane-copy">
+						Switch out of your diff, paste file paths and line numbers into an agent prompt, wait
+						for edits, then re-open <code>git diff</code> to remember which hunks you already
+						checked.
+					</p>
+				{/snippet}
+				{#snippet right()}
+					<p class="pane-copy">
+						Comment directly on a hunk or line range, queue several notes with
+						<Kbd>Alt+Enter</Kbd> or send immediately with <Kbd>Enter</Kbd>, and watch your agent
+						reply in the same thread.
+					</p>
+				{/snippet}
+			</SplitPane>
+
+			<div class="section-note">
+				<ThreadNote author="you" status="resolved" anchor="src/ui/input.rs:412">
+					<p>
+						Keep <Kbd>Enter</Kbd> focused on sending right away, and use <Kbd>Alt+Enter</Kbd> to
+						batch notes.
+					</p>
+					{#snippet reply()}
+						<p>
+							Updated <code>AnnotationEditor</code>: <Kbd>Enter</Kbd> dispatches to the attached
+							agent, <Kbd>Alt+Enter</Kbd> queues, and <Kbd>s</Kbd> sends the whole workspace batch
+							together.
+						</p>
+					{/snippet}
+				</ThreadNote>
+			</div>
+
+			<FoldedBlock label="unfold 4 lines · how agent replies stay in sync">
+				<p>
+					Your coding agent reads open threads through <code>lumiere thread list</code> and posts
+					Markdown answers via <code>lumiere thread reply</code>. Lumiere watches the review store
+					with 0% idle CPU and updates the diff live.
+				</p>
+			</FoldedBlock>
+		</HunkSection>
+
+		<HunkSection
+			index="02"
+			eyebrow="ARCHITECTURE"
+			title="Fast enough to stay in your terminal"
+			meta="Rust · ~25 ms · Git + jj"
+		>
+			<div class="pillars">
+				<div class="pillar">
+					<h3>Hunks-only by default</h3>
+					<p>
+						Folds unchanged code with three lines of context around each change, while keeping
+						anchored review threads visible. Press <Kbd>z</Kbd> for full-file mode.
+					</p>
+				</div>
+				<div class="pillar">
+					<h3>Git, Jujutsu, and GitHub PRs</h3>
+					<p>
+						Reads repositories natively via <code>libgit2</code> and <code>jj-lib</code>, with
+						bidirectional viewed-file sync for GitHub pull requests.
+					</p>
+				</div>
+				<div class="pillar">
+					<h3>Multi-repository workspaces</h3>
+					<p>
+						Open a folder holding several repositories and switch with <Kbd>R</Kbd> without losing
+						scroll positions, threads, or viewed markers.
+					</p>
+				</div>
+			</div>
+		</HunkSection>
+	</div>
 </main>
 
 <style>
-	.shell {
+	.page {
 		max-width: var(--max-content-width);
+		width: 100%;
 		margin: 0 auto;
-		padding: 0 1.5rem 4rem;
+		padding: 3.25rem 1.5rem 4.5rem;
 	}
 
-	.topbar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		height: var(--header-height);
-		border-bottom: 1px solid var(--border-subtle);
+	.hero {
 		margin-bottom: 3rem;
 	}
 
-	.brand {
-		display: inline-flex;
-		align-items: center;
-	}
-
-	.theme-toggle {
+	.hero-eyebrow {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.65rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-sm);
-		background: var(--surface-code);
-		color: var(--text-secondary);
+		margin-bottom: 1rem;
 		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		cursor: pointer;
-	}
-
-	.theme-toggle:hover {
-		border-color: var(--border-focused);
-		color: var(--text-primary);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		color: var(--text-muted);
 	}
 
 	.dot {
@@ -118,81 +154,115 @@ function handleKeydown(event: KeyboardEvent): void {
 		background: var(--accent-brand);
 	}
 
-	kbd {
-		padding: 0.05rem 0.35rem;
-		border: 1px solid var(--border);
-		border-radius: 3px;
-		color: var(--text-muted);
-		font-size: 0.72rem;
-	}
-
-	.frame {
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-lg);
-		overflow: hidden;
-		background: var(--surface-code);
-	}
-
-	.frame-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.75rem 1.25rem;
-		border-bottom: 1px solid var(--border-subtle);
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		letter-spacing: 0.06em;
-		color: var(--text-muted);
-	}
-
-	.frame-body {
-		padding: 2rem 1.5rem;
-	}
-
 	h1 {
-		max-width: 26ch;
-		font-size: clamp(1.75rem, 3vw, 2.5rem);
+		max-width: 24ch;
+		font-size: clamp(2rem, 3.8vw, 3rem);
 		font-weight: 600;
-		line-height: 1.15;
-		letter-spacing: -0.02em;
-		margin-bottom: 1rem;
+		line-height: 1.12;
+		letter-spacing: -0.025em;
+		margin-bottom: 1.1rem;
 	}
 
-	.subtitle {
-		max-width: 62ch;
+	.lead {
+		max-width: 60ch;
+		font-size: 1.05rem;
 		color: var(--text-secondary);
-		margin-bottom: 2rem;
+		margin-bottom: 1.75rem;
 	}
 
-	.swatches {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-		gap: 0.75rem;
+	.hero-install {
+		max-width: 680px;
+		margin-bottom: 1.25rem;
 	}
 
-	.swatch {
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1.1rem;
+	}
+
+	.action-primary {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.5rem 0.95rem;
+		border: 1px solid var(--border-focused);
+		border-radius: var(--radius-sm);
+		background: var(--selection-bg);
+		color: var(--text-primary);
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.action-primary:hover {
+		border-color: var(--accent-brand);
+		text-decoration: none;
+	}
+
+	.hero-hint {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--text-muted);
+	}
+
+	.stack {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
-		padding: 0.75rem;
+		gap: 1.75rem;
+	}
+
+	.pane-copy {
+		color: var(--text-secondary);
+		font-size: 0.94rem;
+		line-height: 1.65;
+	}
+
+	.section-note {
+		margin-top: 1.1rem;
+	}
+
+	.pillars {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.pillar {
+		padding: 1rem 1.05rem;
 		border: 1px solid var(--border-subtle);
 		border-radius: var(--radius-md);
 		background: var(--bg);
 	}
 
-	.chip {
-		height: 36px;
-		border-radius: var(--radius-sm);
-		border: 1px solid var(--border-subtle);
+	.pillar h3 {
+		font-size: 0.96rem;
+		font-weight: 600;
+		margin-bottom: 0.45rem;
 	}
 
-	.swatch-name {
-		font-size: 0.85rem;
-		font-weight: 500;
+	.pillar p {
+		color: var(--text-secondary);
+		font-size: 0.9rem;
+		line-height: 1.6;
 	}
 
-	.swatch code {
-		font-size: 0.75rem;
-		color: var(--text-muted);
+	code {
+		color: var(--inline-code-fg);
+		font-size: 0.88em;
+	}
+
+	@media (max-width: 820px) {
+		.page {
+			padding: 2.25rem 1rem 3.5rem;
+		}
+
+		.pillars {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 </style>
