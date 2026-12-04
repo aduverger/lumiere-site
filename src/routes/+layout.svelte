@@ -3,13 +3,18 @@ import "@fontsource-variable/ibm-plex-sans";
 import "$lib/styles/fonts.css";
 import "$lib/styles/tokens.css";
 import "$lib/styles/base.css";
-import type { Snippet } from "svelte";
+import { onMount, type Snippet } from "svelte";
+import { theme } from "$lib/theme/theme.svelte";
 
 interface Props {
 	children: Snippet;
 }
 
 const { children }: Props = $props();
+
+onMount(() => {
+	theme.syncFromDocument();
+});
 </script>
 
 {@render children()}

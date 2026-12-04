@@ -1,19 +1,33 @@
+import { createRawSnippet, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { theme } from "$lib/theme/theme.svelte";
+import Layout from "./+layout.svelte";
 import Page from "./+page.svelte";
 
+function renderApp() {
+	const children = createRawSnippet(() => ({
+		render: () => "<div></div>",
+		setup: (target) => {
+			const instance = mount(Page, { target });
+			return () => {
+				void unmount(instance);
+			};
+		},
+	}));
+	return render(Layout, { children });
+}
+
 afterEach(() => {
-	if (theme.mode !== "dark") {
-		theme.toggle();
-	}
+	document.documentElement.dataset.theme = "dark";
+	theme.syncFromDocument();
 	localStorage.clear();
 });
 
 describe("foundation page", () => {
 	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps brand artwork and surface tokens", async () => {
-		await render(Page);
+		await renderApp();
 
 		await expect.element(page.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		await expect
@@ -39,8 +53,21 @@ describe("foundation page", () => {
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
 	});
 
+	it("syncs to pre-set Warm Paper theme after mount and updates the wordmark SVG", async () => {
+		document.documentElement.dataset.theme = "light";
+		expect(theme.mode).toBe("dark");
+
+		await renderApp();
+
+		await expect.element(page.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
+		await expect
+			.element(page.getByRole("img", { name: "lumiere" }))
+			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
+		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
+	});
+
 	it("ignores theme shortcut when modifier keys are held or an input is focused", async () => {
-		await render(Page);
+		await renderApp();
 
 		await userEvent.keyboard("{Control>}t{/Control}");
 		expect(theme.mode).toBe("dark");

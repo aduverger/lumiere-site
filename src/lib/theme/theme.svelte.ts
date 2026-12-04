@@ -2,7 +2,7 @@ import { type ThemeMode, toggleThemeMode } from "./palette";
 
 const THEME_STORAGE_KEY = "lumiere-theme";
 
-function readInitialTheme(): ThemeMode {
+function readDocumentTheme(): ThemeMode {
 	if (typeof document === "undefined") {
 		return "dark";
 	}
@@ -22,7 +22,15 @@ function applyThemeToDocument(mode: ThemeMode): void {
 }
 
 class ThemeController {
-	mode = $state<ThemeMode>(readInitialTheme());
+	// Start in dark mode to match prerendered HTML during Svelte 5 hydration; sync post-mount.
+	mode = $state<ThemeMode>("dark");
+
+	syncFromDocument(): void {
+		const documentTheme = readDocumentTheme();
+		if (this.mode !== documentTheme) {
+			this.mode = documentTheme;
+		}
+	}
 
 	toggle(): void {
 		this.mode = toggleThemeMode(this.mode);
