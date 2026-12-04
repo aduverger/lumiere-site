@@ -12,21 +12,48 @@ afterEach(() => {
 });
 
 describe("foundation page", () => {
-	it("renders in Carbon dark mode by default and toggles to Warm Paper via keyboard and button", async () => {
+	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps brand artwork and surface tokens", async () => {
 		await render(Page);
 
-		const toggleButton = page.getByRole("button", { name: /Carbon/i });
-		await expect.element(toggleButton).toBeVisible();
-		expect(document.documentElement.dataset.theme).not.toBe("light");
+		await expect.element(page.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		await expect
+			.element(page.getByRole("img", { name: "lumiere" }))
+			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
+		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
 
 		await userEvent.keyboard("t");
 
 		await expect.element(page.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
+		await expect
+			.element(page.getByRole("img", { name: "lumiere" }))
+			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
 		expect(document.documentElement.dataset.theme).toBe("light");
+		expect(localStorage.getItem("lumiere-theme")).toBe("light");
+		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
 
 		await page.getByRole("button", { name: /Warm Paper/i }).click();
 
 		await expect.element(page.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		expect(document.documentElement.dataset.theme).toBe("dark");
+		expect(localStorage.getItem("lumiere-theme")).toBe("dark");
+		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
+	});
+
+	it("ignores theme shortcut when modifier keys are held or an input is focused", async () => {
+		await render(Page);
+
+		await userEvent.keyboard("{Control>}t{/Control}");
+		expect(theme.mode).toBe("dark");
+
+		const input = document.createElement("input");
+		document.body.append(input);
+		try {
+			input.focus();
+			await userEvent.keyboard("t");
+			expect(theme.mode).toBe("dark");
+			expect(input.value).toBe("t");
+		} finally {
+			input.remove();
+		}
 	});
 });
