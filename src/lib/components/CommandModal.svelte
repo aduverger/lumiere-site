@@ -85,10 +85,12 @@ function handleDialogKeydown(event: KeyboardEvent): void {
 	if (!first || !last) {
 		return;
 	}
-	if (event.shiftKey && document.activeElement === first) {
+	const active = document.activeElement;
+	const onDialogRoot = active === dialogEl;
+	if (event.shiftKey && (active === first || onDialogRoot)) {
 		event.preventDefault();
 		last.focus();
-	} else if (!event.shiftKey && document.activeElement === last) {
+	} else if (!event.shiftKey && (active === last || onDialogRoot)) {
 		event.preventDefault();
 		first.focus();
 	}

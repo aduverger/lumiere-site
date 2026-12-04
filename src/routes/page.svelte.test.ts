@@ -119,6 +119,10 @@ describe("Lumiere app shell and primitives", () => {
 		await userEvent.keyboard("{Tab}");
 		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
 
+		await page.getByText("KEYBINDINGS").click();
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
+
 		await userEvent.keyboard("{Escape}");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 		await expect.element(helpTrigger).toHaveFocus();
