@@ -36,23 +36,15 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 						{#each section.items as item (item.href)}
 							{@const active = item.href === normalizedPath}
 							<li>
-								{#if item.available}
-									<a
-										class="item"
-										class:is-active={active}
-										href={item.href}
-										aria-current={active ? "page" : undefined}
-									>
-										<span class="marker" class:is-active={active} aria-hidden="true"></span>
-										<span class="item-label">{item.title}</span>
-									</a>
-								{:else}
-									<span class="item is-pending" aria-disabled="true">
-										<span class="marker" aria-hidden="true"></span>
-										<span class="item-label">{item.title}</span>
-										<span class="badge">soon</span>
-									</span>
-								{/if}
+								<a
+									class="item"
+									class:is-active={active}
+									href={item.href}
+									aria-current={active ? "page" : undefined}
+								>
+									<span class="marker" class:is-active={active} aria-hidden="true"></span>
+									<span class="item-label">{item.title}</span>
+								</a>
 							</li>
 						{/each}
 					</ul>
@@ -79,7 +71,7 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		position: sticky;
 		top: var(--header-height);
 		max-height: calc(100dvh - var(--header-height) - var(--statusbar-height));
-		width: 268px;
+		width: 256px;
 		flex-shrink: 0;
 		border-right: 1px solid var(--border-subtle);
 		background: var(--bg);
@@ -158,12 +150,6 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		font-weight: 500;
 	}
 
-	.item.is-pending {
-		color: var(--text-muted);
-		opacity: 0.68;
-		cursor: default;
-	}
-
 	.marker {
 		width: 6px;
 		height: 6px;
@@ -181,15 +167,6 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	.badge {
-		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		color: var(--line-number);
-		border: 1px solid var(--border-subtle);
-		border-radius: 3px;
-		padding: 0.02rem 0.3rem;
 	}
 
 	.collapsed-rail {

@@ -1,25 +1,27 @@
 <script lang="ts">
-import { filterSearchEntries, type SearchEntry } from "#lib/docs/nav.ts";
+import { filterSearchEntries, type SearchEntry, type SearchResult } from "#lib/docs/nav.ts";
 import type { ModalMode } from "#lib/shell/shell.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
 	mode: ModalMode;
+	searchEntries?: readonly SearchEntry[];
 	onClose: () => void;
 	onNavigate: (href: string) => void;
 }
 
-const { mode, onClose, onNavigate }: Props = $props();
+const { mode, searchEntries, onClose, onNavigate }: Props = $props();
 
 let query = $state("");
 let selectedIndex = $state(0);
 let dialogEl = $state<HTMLDivElement | undefined>(undefined);
 let closeButton = $state<HTMLButtonElement | undefined>(undefined);
 let searchInput = $state<HTMLInputElement | undefined>(undefined);
+let resultsListEl = $state<HTMLUListElement | undefined>(undefined);
 let previousFocus: HTMLElement | null = null;
 let shouldRestoreFocus = true;
 
-const results = $derived(filterSearchEntries(query));
+const results = $derived(filterSearchEntries(query, searchEntries));
 const activeOptionId = $derived(results.length > 0 ? `command-result-${selectedIndex}` : undefined);
 
 const SHORTCUTS = [
@@ -66,7 +68,15 @@ $effect(() => {
 	}
 });
 
-function selectEntry(entry: SearchEntry): void {
+$effect(() => {
+	if (mode !== "search" || !resultsListEl || !activeOptionId) {
+		return;
+	}
+	const activeEl = resultsListEl.querySelector<HTMLElement>(`#${CSS.escape(activeOptionId)}`);
+	activeEl?.scrollIntoView({ block: "nearest" });
+});
+
+function selectEntry(entry: SearchResult): void {
 	shouldRestoreFocus = false;
 	onClose();
 	onNavigate(entry.href);
@@ -164,7 +174,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 						aria-expanded={results.length > 0}
 						aria-controls="command-search-results"
 						aria-activedescendant={activeOptionId}
-						placeholder="Jump to page or section..."
+						placeholder="Search docs, headings, flags, or keybindings..."
 						aria-label="Search documentation"
 						oninput={() => {
 							selectedIndex = 0;
@@ -177,6 +187,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 					<p class="empty" role="status">No matching pages for “{query}”.</p>
 				{:else}
 					<ul
+						bind:this={resultsListEl}
 						id="command-search-results"
 						class="results"
 						role="listbox"
@@ -197,11 +208,16 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 									}}
 									onclick={() => selectEntry(entry)}
 								>
-									<span class="result-main">
-										<span class="result-dot" class:is-selected={selected} aria-hidden="true"></span>
-										<span class="result-title">{entry.title}</span>
+									<span class="result-top">
+										<span class="result-main">
+											<span class="result-dot" class:is-selected={selected} aria-hidden="true"></span>
+											<span class="result-title">{entry.title}</span>
+										</span>
+										<span class="result-meta">{entry.section} · {entry.subtitle}</span>
 									</span>
-									<span class="result-meta">{entry.section} · {entry.subtitle}</span>
+									{#if entry.snippet}
+										<span class="result-snippet">{entry.snippet}</span>
+									{/if}
 								</button>
 							</li>
 						{/each}
@@ -238,7 +254,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 	}
 
 	.dialog {
-		width: min(560px, 100%);
+		width: min(600px, 100%);
 		border: 1px solid var(--border-focused);
 		border-radius: var(--radius-md);
 		background: var(--bg);
@@ -299,15 +315,14 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 		list-style: none;
 		margin: 0;
 		padding: 0.4rem;
-		max-height: 320px;
+		max-height: 360px;
 		overflow-y: auto;
 	}
 
 	.result {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
+		flex-direction: column;
+		gap: 0.25rem;
 		width: 100%;
 		padding: 0.55rem 0.65rem;
 		border: 0;
@@ -319,6 +334,14 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 
 	.result.is-selected {
 		background: var(--selection-bg);
+	}
+
+	.result-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		width: 100%;
 	}
 
 	.result-main {
@@ -352,6 +375,16 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.result-snippet {
+		padding-left: 0.9rem;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		color: var(--text-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.empty {

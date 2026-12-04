@@ -21,9 +21,7 @@ const { children }: Props = $props();
 	/>
 
 	<main class="docs-content">
-		<div class="docs-article">
-			{@render children()}
-		</div>
+		{@render children()}
 	</main>
 </div>
 
@@ -39,11 +37,7 @@ const { children }: Props = $props();
 	.docs-content {
 		flex: 1;
 		min-width: 0;
-		padding: 2.25rem 2.25rem 4rem;
-	}
-
-	.docs-article {
-		max-width: 760px;
+		padding: 2.15rem 1.75rem 4rem 2.25rem;
 	}
 
 	@media (max-width: 860px) {

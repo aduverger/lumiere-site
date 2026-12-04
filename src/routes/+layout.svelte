@@ -7,16 +7,19 @@ import type { Snippet } from "svelte";
 import AppShell from "#lib/components/AppShell.svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import type { LayoutData } from "./$types";
 
 interface Props {
+	data: LayoutData;
 	children: Snippet;
 }
 
-const { children }: Props = $props();
+const { data, children }: Props = $props();
 </script>
 
 <AppShell
 	currentPath={page.url.pathname}
+	searchEntries={data.searchIndex}
 	onNavigate={(href) => {
 		void goto(href);
 	}}

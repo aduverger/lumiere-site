@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, type Snippet } from "svelte";
-import { findAdjacentDocs } from "#lib/docs/nav.ts";
+import { findAdjacentDocs, type SearchEntry } from "#lib/docs/nav.ts";
 import {
 	classifyShortcut,
 	isEditableElement,
@@ -15,11 +15,12 @@ import StatusBar from "./StatusBar.svelte";
 
 interface Props {
 	currentPath: string;
+	searchEntries?: readonly SearchEntry[];
 	onNavigate: (href: string) => void;
 	children: Snippet;
 }
 
-const { currentPath, onNavigate, children }: Props = $props();
+const { currentPath, searchEntries, onNavigate, children }: Props = $props();
 
 const currentProfile = $derived(THEME_PROFILES[theme.mode]);
 const wordmarkSrc = $derived(
@@ -153,6 +154,7 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 
 	<CommandModal
 		mode={shell.modal}
+		{searchEntries}
 		onClose={() => shell.closeModal()}
 		{onNavigate}
 	/>

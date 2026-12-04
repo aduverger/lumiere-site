@@ -3,7 +3,6 @@ export interface DocNavItem {
 	readonly href: string;
 	readonly file: string;
 	readonly section: string;
-	readonly available: boolean;
 }
 
 export interface DocNavSection {
@@ -12,7 +11,47 @@ export interface DocNavSection {
 	readonly items: readonly DocNavItem[];
 }
 
-// Mirrors lumiere/docs/src/SUMMARY.md; pages marked available: false land in Phase 4.
+export interface DocHeading {
+	readonly id: string;
+	readonly text: string;
+	readonly level: 2 | 3;
+}
+
+export type DocBlock =
+	| { readonly kind: "html"; readonly html: string }
+	| { readonly kind: "install-tabs" };
+
+export interface LoadedDoc {
+	readonly item: DocNavItem;
+	readonly description: string;
+	readonly blocks: readonly DocBlock[];
+	readonly toc: readonly DocHeading[];
+	readonly prev: DocNavItem | null;
+	readonly next: DocNavItem | null;
+}
+
+interface SearchHeading {
+	readonly id: string;
+	readonly text: string;
+}
+
+export interface SearchEntry {
+	readonly title: string;
+	readonly href: string;
+	readonly section: string;
+	readonly subtitle: string;
+	readonly headings?: readonly SearchHeading[];
+	readonly body?: string;
+}
+
+export interface SearchResult {
+	readonly title: string;
+	readonly href: string;
+	readonly section: string;
+	readonly subtitle: string;
+	readonly snippet?: string;
+}
+
 export const DOCS_NAV: readonly DocNavSection[] = [
 	{
 		id: "getting-started",
@@ -23,28 +62,24 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 				href: "/docs",
 				file: "introduction.md",
 				section: "Getting Started",
-				available: true,
 			},
 			{
 				title: "Installation",
 				href: "/docs/getting-started/installation",
 				file: "getting-started/installation.md",
 				section: "Getting Started",
-				available: false,
 			},
 			{
 				title: "Quick Start",
 				href: "/docs/getting-started/quick-start",
 				file: "getting-started/quick-start.md",
 				section: "Getting Started",
-				available: false,
 			},
 			{
 				title: "Comparison",
 				href: "/docs/comparison",
 				file: "comparison.md",
 				section: "Getting Started",
-				available: false,
 			},
 		],
 	},
@@ -57,35 +92,30 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 				href: "/docs/guide/review-targets",
 				file: "guide/review-targets.md",
 				section: "User Guide",
-				available: false,
 			},
 			{
 				title: "Navigating Diffs",
 				href: "/docs/guide/navigating-diffs",
 				file: "guide/navigating-diffs.md",
 				section: "User Guide",
-				available: false,
 			},
 			{
 				title: "Review Threads",
 				href: "/docs/guide/review-threads",
 				file: "guide/review-threads.md",
 				section: "User Guide",
-				available: false,
 			},
 			{
 				title: "Coding Agents & Multiplexers",
 				href: "/docs/guide/coding-agents",
 				file: "guide/coding-agents.md",
 				section: "User Guide",
-				available: false,
 			},
 			{
 				title: "Multi-Repository Workspaces",
 				href: "/docs/guide/workspaces",
 				file: "guide/workspaces.md",
 				section: "User Guide",
-				available: false,
 			},
 		],
 	},
@@ -98,21 +128,18 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 				href: "/docs/reference/cli",
 				file: "reference/cli.md",
 				section: "Reference",
-				available: false,
 			},
 			{
 				title: "Configuration & Themes",
 				href: "/docs/reference/configuration",
 				file: "reference/configuration.md",
 				section: "Reference",
-				available: false,
 			},
 			{
 				title: "Keybindings",
 				href: "/docs/reference/keybindings",
 				file: "reference/keybindings.md",
 				section: "Reference",
-				available: false,
 			},
 		],
 	},
@@ -125,86 +152,73 @@ export const DOCS_NAV: readonly DocNavSection[] = [
 				href: "/docs/architecture/overview",
 				file: "architecture/overview.md",
 				section: "Architecture & Internals",
-				available: false,
 			},
 			{
 				title: "Diff Engine, Syntax & Rendering",
 				href: "/docs/architecture/diff-and-rendering",
 				file: "architecture/diff-and-rendering.md",
 				section: "Architecture & Internals",
-				available: false,
 			},
 			{
 				title: "Threads, Storage & Agent Protocol",
 				href: "/docs/architecture/threads-and-agents",
 				file: "architecture/threads-and-agents.md",
 				section: "Architecture & Internals",
-				available: false,
 			},
 			{
 				title: "Performance & Benchmarks",
 				href: "/docs/architecture/performance",
 				file: "architecture/performance.md",
 				section: "Architecture & Internals",
-				available: false,
 			},
 			{
 				title: "Contributing & Testing",
 				href: "/docs/architecture/contributing",
 				file: "architecture/contributing.md",
 				section: "Architecture & Internals",
-				available: false,
 			},
 		],
 	},
 ];
 
-export interface SearchEntry {
-	readonly title: string;
-	readonly href: string;
-	readonly section: string;
-	readonly subtitle: string;
-}
+export const ALL_DOCS: readonly DocNavItem[] = DOCS_NAV.flatMap((section) => section.items);
 
-const ALL_NAV_ITEMS: readonly DocNavItem[] = DOCS_NAV.flatMap((section) => section.items);
+const DOCS_BY_FILE = new Map<string, DocNavItem>(ALL_DOCS.map((item) => [item.file, item]));
+const DOCS_BY_HREF = new Map<string, DocNavItem>(ALL_DOCS.map((item) => [item.href, item]));
 
-function getAvailableDocItems(): readonly DocNavItem[] {
-	return ALL_NAV_ITEMS.filter((item) => item.available);
-}
+export const HOME_SEARCH_ENTRY: SearchEntry = {
+	title: "Home",
+	href: "/",
+	section: "Site",
+	subtitle: "Overview, install, and interactive TUI",
+};
 
-function getSearchEntries(): readonly SearchEntry[] {
-	return [
-		{
-			title: "Home",
-			href: "/",
-			section: "Site",
-			subtitle: "Overview, install, and Lumiere primitives",
-		},
-		...getAvailableDocItems().map((item) => ({
-			title: item.title,
-			href: item.href,
-			section: item.section,
-			subtitle: item.file,
-		})),
-	];
-}
-
-export function filterSearchEntries(query: string): readonly SearchEntry[] {
-	const normalized = query.trim().toLowerCase();
-	const entries = getSearchEntries();
-	if (!normalized) {
-		return entries;
-	}
-	return entries.filter(
-		(entry) =>
-			entry.title.toLowerCase().includes(normalized) ||
-			entry.section.toLowerCase().includes(normalized) ||
-			entry.subtitle.toLowerCase().includes(normalized),
-	);
-}
+const DEFAULT_SEARCH_ENTRIES: readonly SearchEntry[] = [
+	HOME_SEARCH_ENTRY,
+	...ALL_DOCS.map((item) => ({
+		title: item.title,
+		href: item.href,
+		section: item.section,
+		subtitle: item.file,
+	})),
+];
 
 export function normalizeDocPath(pathname: string): string {
 	return pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+}
+
+export function findDocByFile(file: string): DocNavItem | null {
+	return DOCS_BY_FILE.get(file) ?? null;
+}
+
+export function findDocByHref(pathname: string): DocNavItem | null {
+	return DOCS_BY_HREF.get(normalizeDocPath(pathname)) ?? null;
+}
+
+export function getDocSlugs(): readonly string[] {
+	return ALL_DOCS.filter((item) => item.href !== "/docs").map((item) =>
+		item.href.slice("/docs/".length),
+	);
 }
 
 export function findAdjacentDocs(pathname: string): {
@@ -212,13 +226,121 @@ export function findAdjacentDocs(pathname: string): {
 	readonly next: DocNavItem | null;
 } {
 	const cleanPath = normalizeDocPath(pathname);
-	const available = getAvailableDocItems();
-	const index = available.findIndex((item) => item.href === cleanPath);
+	const index = ALL_DOCS.findIndex((item) => item.href === cleanPath);
 	if (index === -1) {
 		return { prev: null, next: null };
 	}
 	return {
-		prev: available[index - 1] ?? null,
-		next: available[index + 1] ?? null,
+		prev: ALL_DOCS[index - 1] ?? null,
+		next: ALL_DOCS[index + 1] ?? null,
 	};
+}
+
+function extractBodySnippet(body: string, matchIndex: number, matchLength: number): string {
+	const radius = 38;
+	const rawStart = Math.max(0, matchIndex - radius);
+	const rawEnd = Math.min(body.length, matchIndex + matchLength + radius);
+	const start = rawStart > 0 ? body.indexOf(" ", rawStart) + 1 : 0;
+	const safeStart = start > 0 && start < matchIndex ? start : rawStart;
+	const endSpace = rawEnd < body.length ? body.lastIndexOf(" ", rawEnd) : body.length;
+	const safeEnd = endSpace > matchIndex + matchLength ? endSpace : rawEnd;
+	const prefix = safeStart > 0 ? "…" : "";
+	const suffix = safeEnd < body.length ? "…" : "";
+	return `${prefix}${body.slice(safeStart, safeEnd).trim()}${suffix}`;
+}
+
+interface ScoredSearchResult {
+	readonly score: number;
+	readonly order: number;
+	readonly result: SearchResult;
+}
+
+function scoreSearchEntry(
+	entry: SearchEntry,
+	normalized: string,
+	order: number,
+): ScoredSearchResult | null {
+	const titleLower = entry.title.toLowerCase();
+	if (titleLower === normalized) {
+		return { score: 100, order, result: toSearchResult(entry) };
+	}
+	if (titleLower.startsWith(normalized)) {
+		return { score: 90, order, result: toSearchResult(entry) };
+	}
+	if (titleLower.includes(normalized)) {
+		return { score: 80, order, result: toSearchResult(entry) };
+	}
+
+	const matchedHeading = entry.headings?.find((heading) =>
+		heading.text.toLowerCase().includes(normalized),
+	);
+	if (matchedHeading) {
+		return {
+			score: 70,
+			order,
+			result: {
+				title: entry.title,
+				href: `${entry.href}#${matchedHeading.id}`,
+				section: entry.section,
+				subtitle: entry.subtitle,
+				snippet: `§ ${matchedHeading.text}`,
+			},
+		};
+	}
+
+	if (
+		entry.section.toLowerCase().includes(normalized) ||
+		entry.subtitle.toLowerCase().includes(normalized)
+	) {
+		return { score: 60, order, result: toSearchResult(entry) };
+	}
+
+	if (entry.body) {
+		const bodyLower = entry.body.toLowerCase();
+		const bodyIndex = bodyLower.indexOf(normalized);
+		if (bodyIndex !== -1) {
+			return {
+				score: 50,
+				order,
+				result: {
+					title: entry.title,
+					href: entry.href,
+					section: entry.section,
+					subtitle: entry.subtitle,
+					snippet: extractBodySnippet(entry.body, bodyIndex, normalized.length),
+				},
+			};
+		}
+	}
+
+	return null;
+}
+
+function toSearchResult(entry: SearchEntry): SearchResult {
+	return {
+		title: entry.title,
+		href: entry.href,
+		section: entry.section,
+		subtitle: entry.subtitle,
+	};
+}
+
+export function filterSearchEntries(
+	query: string,
+	entries: readonly SearchEntry[] = DEFAULT_SEARCH_ENTRIES,
+): readonly SearchResult[] {
+	const normalized = query.trim().toLowerCase();
+	if (!normalized) {
+		return entries.map(toSearchResult);
+	}
+
+	const scored: ScoredSearchResult[] = [];
+	for (const [order, entry] of entries.entries()) {
+		const match = scoreSearchEntry(entry, normalized, order);
+		if (match) {
+			scored.push(match);
+		}
+	}
+	scored.sort((a, b) => b.score - a.score || a.order - b.order);
+	return scored.map((item) => item.result);
 }
