@@ -3,7 +3,6 @@ import { defineConfig } from "eslint/config";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 import tseslint from "typescript-eslint";
-import svelteConfig from "./svelte.config.js";
 
 const strictTypeCheckedRules = {
 	"@typescript-eslint/await-thenable": "error",
@@ -49,7 +48,6 @@ export default defineConfig(
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: [".svelte"],
 				parser: tseslint.parser,
-				svelteConfig,
 			},
 		},
 		rules: {

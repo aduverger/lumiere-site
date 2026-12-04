@@ -2,7 +2,7 @@ import { createRawSnippet, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { theme } from "$lib/theme/theme.svelte";
+import { theme } from "#lib/theme/theme.svelte.ts";
 import Layout from "./+layout.svelte";
 import Page from "./+page.svelte";
 

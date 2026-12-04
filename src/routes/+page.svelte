@@ -1,6 +1,6 @@
 <script lang="ts">
-import { THEME_PROFILES } from "$lib/theme/palette";
-import { theme } from "$lib/theme/theme.svelte";
+import { THEME_PROFILES } from "#lib/theme/palette.ts";
+import { theme } from "#lib/theme/theme.svelte.ts";
 
 const currentProfile = $derived(THEME_PROFILES[theme.mode]);
 const wordmarkSrc = $derived(
