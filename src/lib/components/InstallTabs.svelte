@@ -132,6 +132,7 @@ $effect(() => {
 				class="copy"
 				class:is-copied={copied}
 				aria-label={copied ? "Copied install command" : "Copy install command"}
+				title={copied ? "Copied" : "Copy install command"}
 				onclick={() => {
 					void copyCommand();
 				}}

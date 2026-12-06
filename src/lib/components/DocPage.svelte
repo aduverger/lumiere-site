@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { LoadedDoc } from "#lib/docs/nav.ts";
 import InstallTabs from "./InstallTabs.svelte";
-import Kbd from "./Kbd.svelte";
 
 interface Props {
 	doc: LoadedDoc;
@@ -80,8 +79,9 @@ async function copyCodeBlock(copyButton: HTMLButtonElement, codeText: string): P
 	if (!copyButton.isConnected) {
 		return;
 	}
-	copyButton.textContent = "Copied";
 	copyButton.classList.add("is-copied");
+	copyButton.setAttribute("aria-label", "Copied code");
+	copyButton.setAttribute("title", "Copied");
 	const existingIndex = copyTimers.findIndex((entry) => entry.button === copyButton);
 	if (existingIndex !== -1) {
 		const existing = copyTimers[existingIndex];
@@ -91,8 +91,9 @@ async function copyCodeBlock(copyButton: HTMLButtonElement, codeText: string): P
 		copyTimers.splice(existingIndex, 1);
 	}
 	const timer = setTimeout(() => {
-		copyButton.textContent = "Copy";
 		copyButton.classList.remove("is-copied");
+		copyButton.setAttribute("aria-label", "Copy code");
+		copyButton.setAttribute("title", "Copy code");
 		const idx = copyTimers.findIndex((entry) => entry.button === copyButton);
 		if (idx !== -1) {
 			copyTimers.splice(idx, 1);
@@ -133,7 +134,7 @@ function handleProseClick(event: MouseEvent): void {
 
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div bind:this={proseEl} class="doc-body" onclick={handleProseClick}>
+		<div bind:this={proseEl} onclick={handleProseClick}>
 			{#each doc.blocks as block, index (index)}
 				{#if block.kind === "install-tabs"}
 					<div class="doc-install-embed">
@@ -153,10 +154,7 @@ function handleProseClick(event: MouseEvent): void {
 			<nav class="doc-pager" aria-label="Adjacent documentation pages">
 				{#if doc.prev}
 					<a class="pager-card pager-prev" href={doc.prev.href}>
-						<span class="pager-meta">
-							<Kbd>[</Kbd>
-							<span>Previous · {doc.prev.section}</span>
-						</span>
+						<span class="pager-meta">Previous · {doc.prev.section}</span>
 						<span class="pager-title">{doc.prev.title}</span>
 					</a>
 				{:else}
@@ -165,10 +163,7 @@ function handleProseClick(event: MouseEvent): void {
 
 				{#if doc.next}
 					<a class="pager-card pager-next" href={doc.next.href}>
-						<span class="pager-meta">
-							<span>Next · {doc.next.section}</span>
-							<Kbd>]</Kbd>
-						</span>
+						<span class="pager-meta">Next · {doc.next.section}</span>
 						<span class="pager-title">{doc.next.title}</span>
 					</a>
 				{/if}
@@ -370,7 +365,7 @@ function handleProseClick(event: MouseEvent): void {
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.38rem 0.85rem;
+		padding: 0.3rem 0.65rem 0.3rem 0.85rem;
 		border-bottom: 1px solid var(--border-subtle);
 		background: var(--surface-raised);
 		font-family: var(--font-mono);
@@ -382,20 +377,31 @@ function handleProseClick(event: MouseEvent): void {
 
 	.doc-prose :global(.doc-codeblock-copy) {
 		appearance: none;
-		padding: 0.14rem 0.48rem;
-		border: 1px solid var(--border);
-		border-radius: 3px;
-		background: var(--bg);
-		color: var(--text-secondary);
-		font-family: var(--font-mono);
-		font-size: 0.68rem;
-		letter-spacing: 0.03em;
-		text-transform: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 1px solid transparent;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--text-muted);
 		cursor: pointer;
 	}
 
+	.doc-prose :global(.doc-codeblock-copy .icon-check),
+	.doc-prose :global(.doc-codeblock-copy.is-copied .icon-copy) {
+		display: none;
+	}
+
+	.doc-prose :global(.doc-codeblock-copy.is-copied .icon-check) {
+		display: block;
+	}
+
 	.doc-prose :global(.doc-codeblock-copy:hover) {
-		border-color: var(--border-focused);
+		border-color: var(--border-subtle);
+		background: var(--bg);
 		color: var(--text-primary);
 	}
 
@@ -605,9 +611,6 @@ function handleProseClick(event: MouseEvent): void {
 	}
 
 	.pager-meta {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
 		color: var(--text-muted);

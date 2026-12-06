@@ -60,13 +60,13 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 			shell.toggleSidebar();
 			break;
 		case "prev-item":
-			if (adjacentDocs.prev) {
-				onNavigate(adjacentDocs.prev.href);
+			if (prevDocHref) {
+				onNavigate(prevDocHref);
 			}
 			break;
 		case "next-item":
-			if (adjacentDocs.next) {
-				onNavigate(adjacentDocs.next.href);
+			if (nextDocHref) {
+				onNavigate(nextDocHref);
 			}
 			break;
 	}

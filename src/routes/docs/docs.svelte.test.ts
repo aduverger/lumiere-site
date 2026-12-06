@@ -25,7 +25,7 @@ const SAMPLE_DOC: LoadedDoc = {
 <div class="doc-codeblock">
 	<div class="doc-codeblock-header">
 		<span class="doc-codeblock-lang">json</span>
-		<button type="button" class="doc-codeblock-copy" data-copy-code aria-label="Copy code">Copy</button>
+		<button type="button" class="doc-codeblock-copy" data-copy-code aria-label="Copy code" title="Copy code"><svg class="icon-copy" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"></svg><svg class="icon-check" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"></svg></button>
 	</div>
 	<pre class="shiki lumiere-dark" tabindex="0"><code><span class="line"><span style="color:#94C6F5">"theme"</span></span></code></pre>
 </div>
@@ -147,11 +147,13 @@ describe("Documentation page experience", () => {
 			.mockResolvedValueOnce();
 		const copyBtn = page.getByRole("button", { name: "Copy code" });
 		await copyBtn.click();
-		await expect.element(copyBtn).toHaveTextContent("Copy");
+		await expect.element(copyBtn).toHaveAttribute("aria-label", "Copy code");
 
 		await copyBtn.click();
 		expect(writeText).toHaveBeenCalledWith('"theme"');
-		await expect.element(copyBtn).toHaveTextContent("Copied");
+		await expect
+			.element(page.getByRole("button", { name: "Copied code" }))
+			.toHaveClass(/is-copied/);
 
 		const codePre = document.querySelector<HTMLPreElement>("pre.shiki[tabindex='0']");
 		expect(codePre).not.toBeNull();
