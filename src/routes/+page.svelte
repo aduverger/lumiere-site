@@ -1157,7 +1157,7 @@ const CODE_SOURCES = [
 	}
 
 	.title-muted {
-		color: var(--text-muted);
+		color: var(--text-primary);
 	}
 
 	.hero-tagline {
