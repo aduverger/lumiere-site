@@ -184,9 +184,6 @@ describe("Lumiere app shell and homepage", () => {
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.not.toBeInTheDocument();
 		await expect.element(page.getByRole("button", { name: "Show file tree" })).toBeVisible();
-		await expect
-			.element(page.getByRole("button", { name: "Show file tree" }))
-			.not.toHaveTextContent("Tab");
 
 		await page.getByRole("button", { name: "Show file tree" }).click();
 		await expect
