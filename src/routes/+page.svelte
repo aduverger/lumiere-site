@@ -122,10 +122,19 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 	{
 		id: "r1",
 		kind: "code",
-		old: { kind: "hatch" },
+		old: {
+			num: 36,
+			kind: "context",
+			spans: [
+				{ text: "discount", kind: "fn" },
+				{ text: "(): ", kind: "punct" },
+				{ text: "Money", kind: "type" },
+				{ text: " {", kind: "punct" },
+			],
+		},
 		next: {
 			num: 49,
-			kind: "add",
+			kind: "context",
 			spans: [
 				{ text: "discount", kind: "fn" },
 				{ text: "(): ", kind: "punct" },
@@ -137,7 +146,23 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 	{
 		id: "r2",
 		kind: "code",
-		old: { kind: "hatch" },
+		old: {
+			num: 37,
+			kind: "del",
+			indent: 1,
+			spans: [
+				{ text: "return", kind: "kw" },
+				{ text: " { ", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: "0", kind: "num", emphasis: true },
+				{ text: ", ", kind: "punct" },
+				{ text: "currency", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: '"EUR"', kind: "str" },
+				{ text: " };", kind: "punct" },
+			],
+		},
 		next: {
 			num: 50,
 			kind: "add",
@@ -177,8 +202,8 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 	{
 		id: "r4",
 		kind: "code",
-		old: { kind: "hatch" },
-		next: { num: 52, kind: "add", spans: [{ text: "}", kind: "punct" }] },
+		old: { num: 38, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+		next: { num: 52, kind: "context", spans: [{ text: "}", kind: "punct" }] },
 	},
 	{
 		id: "r5",
@@ -208,23 +233,7 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 		id: "r6",
 		kind: "code",
 		activeHunk: true,
-		old: {
-			num: 41,
-			kind: "del",
-			indent: 1,
-			spans: [
-				{ text: "return", kind: "kw" },
-				{ text: " { ", kind: "punct" },
-				{ text: "amount", kind: "member" },
-				{ text: ": ", kind: "punct" },
-				{ text: "490", kind: "num", emphasis: true },
-				{ text: ", ", kind: "punct" },
-				{ text: "currency", kind: "member" },
-				{ text: ": ", kind: "punct" },
-				{ text: '"EUR"', kind: "str" },
-				{ text: " };", kind: "punct" },
-			],
-		},
+		old: { kind: "hatch" },
 		next: {
 			num: 57,
 			kind: "add",
@@ -811,23 +820,23 @@ const CODE_SOURCES = [
 		background: linear-gradient(
 			113deg,
 			transparent 0%,
-			transparent 45%,
-			color-mix(in srgb, var(--accent-brand) 2.5%, transparent) 49%,
-			color-mix(in srgb, var(--accent-brand) 6.5%, transparent) 56%,
-			color-mix(in srgb, var(--accent-brand) 4.5%, transparent) 70%,
-			color-mix(in srgb, var(--accent-brand) 1.5%, transparent) 85%,
-			transparent 98%
+			transparent 34%,
+			color-mix(in srgb, var(--accent-brand) 2%, transparent) 40%,
+			color-mix(in srgb, var(--accent-brand) 6.8%, transparent) 49%,
+			color-mix(in srgb, var(--accent-brand) 4.6%, transparent) 64%,
+			color-mix(in srgb, var(--accent-brand) 1.6%, transparent) 80%,
+			transparent 94%
 		);
 		-webkit-mask-image: radial-gradient(
-			ellipse 48% 64% at 70% 48%,
+			ellipse 54% 66% at 60% 50%,
 			rgba(0, 0, 0, 1) 0%,
-			rgba(0, 0, 0, 0.65) 55%,
+			rgba(0, 0, 0, 0.7) 52%,
 			transparent 100%
 		);
 		mask-image: radial-gradient(
-			ellipse 48% 64% at 70% 48%,
+			ellipse 54% 66% at 60% 50%,
 			rgba(0, 0, 0, 1) 0%,
-			rgba(0, 0, 0, 0.65) 55%,
+			rgba(0, 0, 0, 0.7) 52%,
 			transparent 100%
 		);
 	}
@@ -904,7 +913,7 @@ const CODE_SOURCES = [
 		grid-template-columns: 44px minmax(0, 1fr);
 		align-items: baseline;
 		white-space: pre;
-		border-left: 3px solid transparent;
+		border-left: 2px solid transparent;
 	}
 
 	.diff-cell.is-old.is-line {
@@ -914,7 +923,7 @@ const CODE_SOURCES = [
 	}
 
 	.diff-cell.is-new.is-active-hunk {
-		border-left-color: var(--accent-brand);
+		border-left-color: color-mix(in srgb, var(--accent-brand) 62%, transparent);
 	}
 
 	.diff-cell.is-add {
@@ -966,7 +975,7 @@ const CODE_SOURCES = [
 		margin: 0.22rem 2rem 0.26rem 0;
 		padding: 0.2rem 0.65rem 0.2rem 14px;
 		max-width: 540px;
-		border-left: 3px solid color-mix(in srgb, var(--added) 48%, transparent);
+		border-left: 2px solid color-mix(in srgb, var(--added) 45%, transparent);
 		background: linear-gradient(
 			90deg,
 			color-mix(in srgb, var(--surface-code) 46%, transparent) 0%,
@@ -1002,7 +1011,7 @@ const CODE_SOURCES = [
 
 	/* Faithful Lumiere inline thread: continuous left amber rail (hunk + thread) + sharp mono box near gutter */
 	.inline-thread-row {
-		border-left: 3px solid var(--accent-brand);
+		border-left: 2px solid color-mix(in srgb, var(--accent-brand) 62%, transparent);
 		padding: 0.34rem 2rem 0.42rem 10px;
 	}
 
