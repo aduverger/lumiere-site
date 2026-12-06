@@ -218,6 +218,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 
 	.dialog {
 		width: min(600px, 100%);
+		padding-bottom: 0.4rem;
 		border: 1px solid var(--border-focused);
 		border-radius: var(--radius-md);
 		background: var(--bg);
@@ -277,8 +278,8 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 	.results {
 		list-style: none;
 		margin: 0;
-		padding: 0.4rem;
-		max-height: 360px;
+		padding: 0.4rem 0.4rem 0;
+		max-height: 332px;
 		overflow-y: auto;
 	}
 

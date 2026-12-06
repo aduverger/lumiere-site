@@ -100,38 +100,32 @@ $effect(() => {
 
 {#if activeMethod}
 	<div class="install">
-		<div class="tabbar" role="tablist" aria-label="Install method">
-			{#each INSTALL_METHODS as method, index (method.id)}
-				<button
-					bind:this={tabButtons[index]}
-					type="button"
-					class="tab"
-					role="tab"
-					id={`${uid}-tab-${method.id}`}
-					aria-selected={index === activeIndex}
-					aria-controls={`${uid}-panel`}
-					tabindex={index === activeIndex ? 0 : -1}
-					onclick={() => selectTab(index)}
-					onkeydown={(event) => handleTabKeydown(event, index)}
-				>
-					{method.label}
-				</button>
-			{/each}
-		</div>
+		<div class="header">
+			<div class="tabbar" role="tablist" aria-label="Install method">
+				{#each INSTALL_METHODS as method, index (method.id)}
+					<button
+						bind:this={tabButtons[index]}
+						type="button"
+						class="tab"
+						role="tab"
+						id={`${uid}-tab-${method.id}`}
+						aria-selected={index === activeIndex}
+						aria-controls={`${uid}-panel`}
+						tabindex={index === activeIndex ? 0 : -1}
+						onclick={() => selectTab(index)}
+						onkeydown={(event) => handleTabKeydown(event, index)}
+					>
+						{method.label}
+					</button>
+				{/each}
+			</div>
 
-		<div
-			id={`${uid}-panel`}
-			class="body"
-			role="tabpanel"
-			aria-labelledby={`${uid}-tab-${activeMethod.id}`}
-		>
-			<span class="prompt" aria-hidden="true">$</span>
-			<code class="cmd">{activeMethod.command}</code>
 			<button
 				type="button"
 				class="copy"
 				class:is-copied={copied}
 				aria-label={copied ? "Copied install command" : "Copy install command"}
+				title={copied ? "Copied" : "Copy install command"}
 				onclick={() => {
 					void copyCommand();
 				}}
@@ -148,34 +142,53 @@ $effect(() => {
 				{/if}
 			</button>
 		</div>
+
+		<div
+			id={`${uid}-panel`}
+			class="body"
+			role="tabpanel"
+			aria-labelledby={`${uid}-tab-${activeMethod.id}`}
+		>
+			<span class="prompt" aria-hidden="true">$</span>
+			<code class="cmd">{activeMethod.command}</code>
+		</div>
 	</div>
 {/if}
 
 <style>
 	.install {
-		border: 1px solid var(--border);
+		border: 1px solid var(--border-subtle);
 		border-radius: var(--radius-md);
-		background: var(--bg);
+		background: var(--surface-code);
 		overflow: hidden;
+	}
+
+	.header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0 0.65rem 0 0.5rem;
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--surface-raised);
 	}
 
 	.tabbar {
 		display: flex;
+		gap: 0.25rem;
+		min-width: 0;
 		overflow-x: auto;
-		border-bottom: 1px solid var(--border-subtle);
-		background: var(--surface-code);
 	}
 
 	.tab {
 		appearance: none;
 		border: 0;
-		border-right: 1px solid var(--border-subtle);
 		border-bottom: 2px solid transparent;
-		padding: 0.55rem 0.95rem;
+		padding: 0.5rem 0.65rem;
 		background: transparent;
 		color: var(--text-muted);
 		font-family: var(--font-mono);
-		font-size: 0.76rem;
+		font-size: 0.74rem;
 		font-weight: 500;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -185,26 +198,24 @@ $effect(() => {
 
 	.tab:hover {
 		color: var(--text-primary);
-		background: var(--accent-soft);
 	}
 
 	.tab[aria-selected="true"] {
 		color: var(--text-primary);
 		border-bottom-color: var(--accent-brand);
-		background: var(--selection-bg);
 	}
 
 	.body {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.7rem;
 		padding: 0.85rem 1rem;
 	}
 
 	.prompt {
 		color: var(--accent);
 		font-family: var(--font-mono);
-		font-size: 0.9rem;
+		font-size: 0.88rem;
 		user-select: none;
 		flex-shrink: 0;
 	}
@@ -215,26 +226,27 @@ $effect(() => {
 		overflow-x: auto;
 		white-space: nowrap;
 		color: var(--text-primary);
-		font-size: 0.88rem;
+		font-size: 0.86rem;
 	}
 
 	.copy {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		width: 28px;
+		height: 28px;
 		flex-shrink: 0;
-		border: 1px solid var(--border-subtle);
+		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
-		background: var(--surface-code);
-		color: var(--text-secondary);
+		background: transparent;
+		color: var(--text-muted);
 		cursor: pointer;
 	}
 
 	.copy:hover {
-		border-color: var(--border-focused);
-		color: var(--accent);
+		border-color: var(--border-subtle);
+		background: var(--bg);
+		color: var(--text-primary);
 	}
 
 	.copy.is-copied {

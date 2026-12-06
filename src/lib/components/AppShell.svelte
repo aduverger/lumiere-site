@@ -23,7 +23,9 @@ const isDocsRoute = $derived(currentPath === "/docs" || currentPath.startsWith("
 const adjacentDocs = $derived(
 	isDocsRoute ? findAdjacentDocs(currentPath) : { prev: null, next: null },
 );
-const hasItemNav = $derived(adjacentDocs.prev !== null || adjacentDocs.next !== null);
+const prevDocHref = $derived(adjacentDocs.prev?.href ?? null);
+const nextDocHref = $derived(adjacentDocs.next?.href ?? null);
+const hasItemNav = $derived(prevDocHref !== null || nextDocHref !== null);
 
 let lastPath: string | undefined;
 
@@ -58,13 +60,13 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 			shell.toggleSidebar();
 			break;
 		case "prev-item":
-			if (adjacentDocs.prev) {
-				onNavigate(adjacentDocs.prev.href);
+			if (prevDocHref) {
+				onNavigate(prevDocHref);
 			}
 			break;
 		case "next-item":
-			if (adjacentDocs.next) {
-				onNavigate(adjacentDocs.next.href);
+			if (nextDocHref) {
+				onNavigate(nextDocHref);
 			}
 			break;
 	}
@@ -83,6 +85,8 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		{isDocsRoute}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
+		onPrevPage={prevDocHref ? () => onNavigate(prevDocHref) : undefined}
+		onNextPage={nextDocHref ? () => onNavigate(nextDocHref) : undefined}
 	/>
 
 	<CommandModal
