@@ -15,7 +15,7 @@ export interface ActiveTuiBridge {
 class ShellController {
 	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
-	activeTui = $state<ActiveTuiBridge | null>(null);
+	activeTui = $state.raw<ActiveTuiBridge | null>(null);
 
 	openSearch(): void {
 		this.searchOpen = true;

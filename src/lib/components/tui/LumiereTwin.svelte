@@ -1,5 +1,5 @@
 <script lang="ts">
-import { isEditableElement, isInteractiveElement } from "#lib/keyboard/shortcuts.ts";
+import { isEditableElement } from "#lib/keyboard/shortcuts.ts";
 import { type ActiveTuiBridge, shell } from "#lib/shell/shell.svelte.ts";
 import { TwinController } from "#lib/tui/state.svelte.ts";
 import TwinDiffPane from "./TwinDiffPane.svelte";
@@ -124,8 +124,15 @@ function handleThreadsListKey(key: string): boolean {
 	}
 }
 
+function blurFocusedButton(): void {
+	if (document.activeElement instanceof HTMLButtonElement) {
+		document.activeElement.blur();
+	}
+}
+
 function handleArrowKey(direction: 1 | -1): boolean {
 	if (twin.activePane === "files") {
+		blurFocusedButton();
 		twin.moveSidebarCursor(direction);
 		return true;
 	}
@@ -133,40 +140,50 @@ function handleArrowKey(direction: 1 | -1): boolean {
 }
 
 function handleMainKey(event: KeyboardEvent): boolean {
-	const interactive = isInteractiveElement(event.target);
+	const isExternalLink =
+		event.target instanceof HTMLAnchorElement && !shellEl?.contains(event.target);
 
 	switch (event.key) {
 		case "Tab":
 			if (!event.shiftKey) {
+				blurFocusedButton();
 				twin.toggleSidebar();
 				return true;
 			}
 			return false;
 		case "1":
+			blurFocusedButton();
 			twin.focusPane("files");
 			return true;
 		case "2":
+			blurFocusedButton();
 			twin.focusPane("diff");
 			return true;
 		case "z":
+			blurFocusedButton();
 			twin.toggleViewMode();
 			return true;
 		case "[":
+			blurFocusedButton();
 			twin.stepFocus(-1);
 			bumpScroll();
 			return true;
 		case "]":
+			blurFocusedButton();
 			twin.stepFocus(1);
 			bumpScroll();
 			return true;
 		case "i":
+			blurFocusedButton();
 			twin.openInlineComposer();
 			bumpScroll();
 			return true;
 		case "I":
+			blurFocusedButton();
 			twin.openThreadsModal();
 			return true;
 		case "x":
+			blurFocusedButton();
 			twin.toggleResolveThread();
 			return true;
 		case "ArrowDown":
@@ -178,27 +195,31 @@ function handleMainKey(event: KeyboardEvent): boolean {
 		case "PageUp":
 			return twin.activePane === "diff" && (diffPaneRef?.scrollPage(-1) ?? false);
 		case "Enter":
-			if (interactive) {
+			if (isExternalLink) {
 				return false;
 			}
 			if (twin.activePane === "files") {
+				blurFocusedButton();
 				twin.activateSidebarSelection();
 				bumpScroll();
 				return true;
 			}
 			if (twin.highlightedThreadId) {
+				blurFocusedButton();
 				twin.openThreadModal();
 				return true;
 			}
 			return false;
 		case " ":
-			if (interactive) {
+			if (isExternalLink) {
 				return false;
 			}
 			if (twin.activePane === "files") {
+				blurFocusedButton();
 				twin.toggleSidebarSelectionViewed();
 				return true;
 			}
+			blurFocusedButton();
 			twin.markCurrentFileViewedAndAdvance();
 			bumpScroll();
 			return true;
@@ -248,37 +269,51 @@ const bridge: ActiveTuiBridge = {
 
 $effect(() => {
 	const el = shellEl;
-	if (!el || typeof IntersectionObserver === "undefined") {
+	if (!el) {
 		return;
 	}
 
-	const checkVisible = (entry: IntersectionObserverEntry): boolean => {
-		const viewHeight = window.innerHeight || 1;
-		const visibleRatioOfViewport = entry.intersectionRect.height / viewHeight;
-		return (
-			entry.isIntersecting && (entry.intersectionRatio >= 0.42 || visibleRatioOfViewport >= 0.45)
-		);
+	const checkVisible = (): void => {
+		const rect = el.getBoundingClientRect();
+		const usableBottom = Math.max(0, window.innerHeight - 36);
+		const visibleTop = Math.max(0, rect.top);
+		const visibleBottom = Math.min(usableBottom, rect.bottom);
+		const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+		const referenceHeight = Math.min(rect.height, usableBottom);
+		const nextVisible = referenceHeight > 0 && visibleHeight / referenceHeight >= 0.58;
+		isOnScreen = nextVisible;
+		if (!nextVisible) {
+			if (twin.modalThread) {
+				twin.closeThreadModal();
+			}
+			if (twin.threadsModalOpen) {
+				twin.closeThreadsModal();
+			}
+			if (twin.composer) {
+				twin.cancelComposer();
+			}
+		}
 	};
 
-	const observer = new IntersectionObserver(
-		(entries) => {
-			const entry = entries[entries.length - 1];
-			if (entry) {
-				isOnScreen = checkVisible(entry);
-			}
-		},
-		{ threshold: [0, 0.25, 0.42, 0.65, 1] },
-	);
-	observer.observe(el);
+	checkVisible();
+	window.addEventListener("scroll", checkVisible, { passive: true });
+	window.addEventListener("resize", checkVisible, { passive: true });
+
+	const observer =
+		typeof IntersectionObserver !== "undefined"
+			? new IntersectionObserver(checkVisible, { threshold: [0, 0.25, 0.5, 0.75, 1] })
+			: null;
+	observer?.observe(el);
 
 	return () => {
-		observer.disconnect();
+		window.removeEventListener("scroll", checkVisible);
+		window.removeEventListener("resize", checkVisible);
+		observer?.disconnect();
 	};
 });
 
 $effect(() => {
-	const active = isOnScreen || twin.hasOpenModal || twin.composer !== null;
-	if (active) {
+	if (isOnScreen) {
 		shell.setActiveTui(bridge);
 	} else {
 		shell.clearActiveTui(bridge);

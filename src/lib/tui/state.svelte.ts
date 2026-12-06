@@ -224,7 +224,7 @@ export class TwinController {
 	collapsedDirs = new SvelteSet<string>();
 	sidebarSelectedIndex = $state(1);
 	threads = $state<TwinThread[]>(cloneInitialThreads());
-	focusIndex = $state<number>(4);
+	focusIndex = $state<number>(3);
 	openModalThreadId = $state<string | null>(null);
 	threadsModalOpen = $state(false);
 	showResolvedInList = $state(false);
@@ -390,8 +390,6 @@ export class TwinController {
 			? 0
 			: Math.min(this.threadsModalSelectedIndex, this.listedThreads.length - 1),
 	);
-
-	readonly hasOpenModal = $derived(this.modalThread !== null || this.threadsModalOpen);
 
 	readonly totalAdded = $derived(this.files.reduce((sum, file) => sum + file.added, 0));
 
@@ -874,7 +872,7 @@ export class TwinController {
 		this.collapsedDirs.clear();
 		this.sidebarSelectedIndex = 1;
 		this.threads = cloneInitialThreads();
-		this.focusIndex = 4;
+		this.focusIndex = 3;
 		this.openModalThreadId = null;
 		this.threadsModalOpen = false;
 		this.showResolvedInList = false;

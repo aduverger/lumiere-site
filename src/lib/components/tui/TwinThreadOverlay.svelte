@@ -93,8 +93,8 @@ const firstLineSummary = $derived(extractCommentPreview(thread.comments[0]));
 	.overlay-box {
 		appearance: none;
 		display: block;
-		width: calc(100% - 1.1rem);
-		margin: 0.28rem 0.55rem 0.35rem;
+		width: calc(100% - 1.2rem);
+		margin: 0.2rem 0.55rem 0.2rem 0.65rem;
 		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--border);
 		border-radius: 0;

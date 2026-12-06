@@ -450,10 +450,45 @@ const CODE_SOURCES = [
 ] as const;
 
 let previewStageEl = $state<HTMLElement | undefined>(undefined);
+let showHeroCue = $state(false);
+let heroCueTimer: ReturnType<typeof setTimeout> | undefined;
 
-function scrollToTui(): void {
+const HERO_CUE_TIMEOUT_MS = 4500;
+
+function revealHeroCue(): void {
+	showHeroCue = true;
+	if (heroCueTimer !== undefined) {
+		clearTimeout(heroCueTimer);
+	}
+	heroCueTimer = setTimeout(() => {
+		heroCueTimer = undefined;
+		showHeroCue = false;
+	}, HERO_CUE_TIMEOUT_MS);
+}
+
+function hideHeroCue(): void {
+	if (heroCueTimer !== undefined) {
+		clearTimeout(heroCueTimer);
+		heroCueTimer = undefined;
+	}
+	showHeroCue = false;
+}
+
+function scrollToTui(event: MouseEvent): void {
+	if (event.currentTarget instanceof HTMLElement) {
+		event.currentTarget.blur();
+	}
+	hideHeroCue();
 	previewStageEl?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+$effect(() => {
+	return () => {
+		if (heroCueTimer !== undefined) {
+			clearTimeout(heroCueTimer);
+		}
+	};
+});
 </script>
 
 <svelte:head>
@@ -498,7 +533,12 @@ function scrollToTui(): void {
 {/snippet}
 
 <main class="home">
-	<section class="hero" aria-label="Introduction">
+	<section
+		class="hero"
+		aria-label="Introduction"
+		onmousemove={revealHeroCue}
+		onmouseleave={hideHeroCue}
+	>
 		<div class="hero-canvas" aria-hidden="true">
 			<div class="diff-field">
 				<div class="split-rows">
@@ -589,13 +629,17 @@ function scrollToTui(): void {
 		<button
 			type="button"
 			class="hero-cue"
+			class:is-visible={showHeroCue}
 			aria-label="Scroll to interactive TUI preview"
 			onclick={scrollToTui}
 		>
-			<span class="cue-dot" aria-hidden="true"></span>
-			<span class="cue-label">interactive tui</span>
-			<svg class="cue-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true">
-				<path d="M6 2v7.5M2.75 6.5 6 9.75 9.25 6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" />
+			<svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+				<path
+					d="M10 3.5v12M5 10.75 10 15.75 15 10.75"
+					stroke="currentColor"
+					stroke-width="1.6"
+					stroke-linecap="square"
+				/>
 			</svg>
 		</button>
 	</section>
@@ -1250,50 +1294,47 @@ function scrollToTui(): void {
 
 	.hero-cue {
 		position: absolute;
-		bottom: 1.5rem;
+		bottom: 1.4rem;
 		left: 50%;
-		transform: translateX(-50%);
+		transform: translate(-50%, 4px);
 		z-index: 3;
 		appearance: none;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		padding: 0.42rem 0.78rem;
-		border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
-		border-radius: var(--radius-sm);
-		background: color-mix(in srgb, var(--bg) 82%, transparent);
-		backdrop-filter: blur(4px);
-		color: var(--text-muted);
-		font-family: var(--font-mono);
-		font-size: 0.73rem;
-		letter-spacing: 0.02em;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--accent);
+		opacity: 0;
+		pointer-events: none;
 		cursor: pointer;
 		transition:
-			border-color 140ms ease,
-			color 140ms ease,
-			background-color 140ms ease;
+			opacity 240ms ease,
+			transform 200ms ease,
+			color 140ms ease;
+	}
+
+	.hero-cue.is-visible,
+	.hero-cue:focus-visible {
+		opacity: 0.82;
+		transform: translate(-50%, 0);
+		pointer-events: auto;
 	}
 
 	.hero-cue:hover {
-		border-color: var(--border-focused);
-		background: color-mix(in srgb, var(--surface-code) 92%, transparent);
-		color: var(--text-primary);
+		opacity: 1;
+		transform: translate(-50%, 2px);
 	}
 
-	.cue-dot {
-		width: 5px;
-		height: 5px;
-		background: var(--accent-brand);
-		flex-shrink: 0;
-	}
-
-	.cue-arrow {
-		color: var(--accent);
-		transition: transform 160ms ease;
-	}
-
-	.hero-cue:hover .cue-arrow {
-		transform: translateY(2px);
+	@media (hover: none) {
+		.hero-cue {
+			opacity: 0.65;
+			transform: translate(-50%, 0);
+			pointer-events: auto;
+		}
 	}
 
 	/* Scroll stop 1: Viewport-sized Mini-TUI */

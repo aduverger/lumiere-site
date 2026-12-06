@@ -10,18 +10,18 @@ describe("TwinController state machine", () => {
 		expect(twin.activePane).toBe("diff");
 		expect(twin.showSidebar).toBe(true);
 		expect(twin.viewMode).toBe("hunks");
-		expect(twin.currentFileHunks).toHaveLength(5);
+		expect(twin.currentFileHunks).toHaveLength(4);
 
 		// Line 12 (cart-12) and lines 16-18 (cart-16..18) are distinct hunks.
 		expect(twin.currentFileHunks[1]?.rowIds).toEqual(["cart-12"]);
 		expect(twin.currentFileHunks[2]?.rowIds).toEqual(["cart-16", "cart-17", "cart-18"]);
 
-		// Starts focused on hunk 4 (shipping), linked to the pre-seeded shipping thread.
-		expect(twin.navStops).toHaveLength(5);
-		expect(twin.focusedHunkIndex).toBe(4);
+		// Starts focused on hunk 3 (shipping), linked to the pre-seeded shipping thread.
+		expect(twin.navStops).toHaveLength(4);
+		expect(twin.focusedHunkIndex).toBe(3);
 		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
-		expect(twin.footerFocusLabel).toBe("(5/5 hunks)");
-		expect(twin.totalAdded).toBe(30);
+		expect(twin.footerFocusLabel).toBe("(4/4 hunks)");
+		expect(twin.totalAdded).toBe(19);
 		expect(twin.totalRemoved).toBe(2);
 	});
 
@@ -31,11 +31,11 @@ describe("TwinController state machine", () => {
 		twin.stepFocus(1);
 		expect(twin.focusedHunkIndex).toBe(0);
 		expect(twin.highlightedThreadId).toBeNull();
-		expect(twin.footerFocusLabel).toBe("(1/5 hunks)");
+		expect(twin.footerFocusLabel).toBe("(1/4 hunks)");
 
 		twin.stepFocus(1);
 		expect(twin.focusedHunkIndex).toBe(1);
-		expect(twin.footerFocusLabel).toBe("(2/5 hunks)");
+		expect(twin.footerFocusLabel).toBe("(2/4 hunks)");
 
 		twin.stepFocus(-1);
 		expect(twin.focusedHunkIndex).toBe(0);

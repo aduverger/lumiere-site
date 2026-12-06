@@ -173,6 +173,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-4",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 3, spans: [] },
 		new: { number: 4, spans: [] },
 	},
@@ -180,6 +181,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-5",
 		change: "equal",
+		fullOnly: true,
 		old: {
 			number: 4,
 			spans: [s("export interface", "kw"), s(" "), s("CartLine", "type"), s(" {")],
@@ -189,7 +191,7 @@ const CART_ROWS: readonly DiffRow[] = [
 			spans: [s("export interface", "kw"), s(" "), s("CartLine", "type"), s(" {")],
 		},
 	},
-	{ kind: "fold", id: "cart-fold-1", hiddenCount: 3 },
+	{ kind: "fold", id: "cart-fold-1", hiddenCount: 6 },
 	{
 		kind: "code",
 		id: "cart-full-6",
@@ -230,6 +232,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-9",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 8, spans: [] },
 		new: { number: 9, spans: [] },
 	},
@@ -286,6 +289,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-13",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 11, spans: [] },
 		new: { number: 13, spans: [] },
 	},
@@ -328,6 +332,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-15",
 		change: "equal",
+		fullOnly: true,
 		old: {
 			number: 13,
 			spans: [
@@ -397,6 +402,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-19",
 		change: "equal",
+		fullOnly: true,
 		old: {
 			number: 14,
 			spans: [s("    if", "kw"), s(" (existing) {")],
@@ -410,6 +416,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-20",
 		change: "equal",
+		fullOnly: true,
 		old: {
 			number: 15,
 			spans: [
@@ -435,6 +442,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-21",
 		change: "equal",
+		fullOnly: true,
 		old: {
 			number: 16,
 			spans: [s("      return", "kw"), s(";", "punct")],
@@ -444,7 +452,7 @@ const CART_ROWS: readonly DiffRow[] = [
 			spans: [s("      return", "kw"), s(";", "punct")],
 		},
 	},
-	{ kind: "fold", id: "cart-fold-2", hiddenCount: 20 },
+	{ kind: "fold", id: "cart-fold-2", hiddenCount: 34 },
 	{
 		kind: "code",
 		id: "cart-full-22",
@@ -697,6 +705,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-42",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 37, spans: [s("    );", "punct")] },
 		new: { number: 42, spans: [s("    );", "punct")] },
 	},
@@ -704,6 +713,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-43",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 38, spans: [s("  }", "punct")] },
 		new: { number: 43, spans: [s("  }", "punct")] },
 	},
@@ -711,13 +721,26 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-44",
 		change: "equal",
+		fullOnly: true,
 		old: { number: 39, spans: [] },
 		new: { number: 44, spans: [] },
 	},
 	{
 		kind: "code",
 		id: "cart-45",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 40,
+			spans: [
+				s("  apply", "fn"),
+				s("(coupon: "),
+				s("Coupon", "type"),
+				s("): "),
+				s("void", "type"),
+				s(" {"),
+			],
+		},
 		new: {
 			number: 45,
 			spans: [
@@ -733,7 +756,12 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-46",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 41,
+			spans: [s("    this", "kw"), s(".coupon "), s("=", "op"), s(" coupon;")],
+		},
 		new: {
 			number: 46,
 			spans: [s("    this", "kw"), s(".coupon "), s("=", "op"), s(" coupon;")],
@@ -742,19 +770,28 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-47",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 42, spans: [s("  }", "punct")] },
 		new: { number: 47, spans: [s("  }", "punct")] },
 	},
 	{
 		kind: "code",
 		id: "cart-48",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 43, spans: [] },
 		new: { number: 48, spans: [] },
 	},
 	{
 		kind: "code",
 		id: "cart-49",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 44,
+			spans: [s("  discount", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
 		new: {
 			number: 49,
 			spans: [s("  discount", "fn"), s("(): "), s("Money", "type"), s(" {")],
@@ -763,7 +800,12 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-50",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 45,
+			spans: [s("    if", "kw"), s(" (!"), s("this", "kw"), s(".coupon) {")],
+		},
 		new: {
 			number: 50,
 			spans: [s("    if", "kw"), s(" (!"), s("this", "kw"), s(".coupon) {")],
@@ -772,7 +814,12 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-51",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 46,
+			spans: [s("      return", "kw"), s(" "), s("zero", "fn"), s("("), s('"EUR"', "str"), s(");")],
+		},
 		new: {
 			number: 51,
 			spans: [s("      return", "kw"), s(" "), s("zero", "fn"), s("("), s('"EUR"', "str"), s(");")],
@@ -781,13 +828,31 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-52",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 47, spans: [s("    }", "punct")] },
 		new: { number: 52, spans: [s("    }", "punct")] },
 	},
 	{
 		kind: "code",
 		id: "cart-53",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 48,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("multiply", "fn"),
+				s("("),
+				s("this", "kw"),
+				s("."),
+				s("subtotal", "fn"),
+				s("(), "),
+				s("this", "kw"),
+				s(".coupon.rate);"),
+			],
+		},
 		new: {
 			number: 53,
 			spans: [
@@ -807,13 +872,17 @@ const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-54",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 49, spans: [s("  }", "punct")] },
 		new: { number: 54, spans: [s("  }", "punct")] },
 	},
 	{
 		kind: "code",
 		id: "cart-55",
-		change: "added",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 50, spans: [] },
 		new: { number: 55, spans: [] },
 	},
 	{
@@ -821,7 +890,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		id: "cart-56",
 		change: "equal",
 		old: {
-			number: 40,
+			number: 51,
 			spans: [s("  shipping", "fn"), s("(): "), s("Money", "type"), s(" {")],
 		},
 		new: {
@@ -858,7 +927,7 @@ const CART_ROWS: readonly DiffRow[] = [
 		id: "cart-58",
 		change: "modified",
 		old: {
-			number: 41,
+			number: 52,
 			spans: [
 				s("    return", "kw"),
 				s(" { amount: "),
@@ -884,22 +953,24 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-59",
 		change: "equal",
-		old: { number: 42, spans: [s("  }", "punct")] },
+		old: { number: 53, spans: [s("  }", "punct")] },
 		new: { number: 59, spans: [s("  }", "punct")] },
 	},
 	{
 		kind: "code",
 		id: "cart-60",
 		change: "equal",
-		old: { number: 43, spans: [] },
+		fullOnly: true,
+		old: { number: 54, spans: [] },
 		new: { number: 60, spans: [] },
 	},
 	{
 		kind: "code",
 		id: "cart-61",
 		change: "equal",
+		fullOnly: true,
 		old: {
-			number: 44,
+			number: 55,
 			spans: [s("  total", "fn"), s("(): "), s("Money", "type"), s(" {")],
 		},
 		new: {
@@ -911,8 +982,9 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-62",
 		change: "equal",
+		fullOnly: true,
 		old: {
-			number: 45,
+			number: 56,
 			spans: [
 				s("    return", "kw"),
 				s(" "),
@@ -950,14 +1022,16 @@ const CART_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-63",
 		change: "equal",
-		old: { number: 46, spans: [s("  }", "punct")] },
+		fullOnly: true,
+		old: { number: 57, spans: [s("  }", "punct")] },
 		new: { number: 63, spans: [s("  }", "punct")] },
 	},
 	{
 		kind: "code",
 		id: "cart-64",
 		change: "equal",
-		old: { number: 47, spans: [s("}", "punct")] },
+		fullOnly: true,
+		old: { number: 58, spans: [s("}", "punct")] },
 		new: { number: 64, spans: [s("}", "punct")] },
 	},
 ];
@@ -1026,7 +1100,7 @@ export const TWIN_FILES: readonly TwinFile[] = [
 		dir: "src",
 		name: "cart.ts",
 		status: "M",
-		added: 19,
+		added: 8,
 		removed: 2,
 		rows: CART_ROWS,
 	},

@@ -442,6 +442,9 @@ function isHunkFocusedRow(rowId: string): boolean {
 		display: flex;
 		align-items: stretch;
 		min-width: 0;
+	}
+
+	.old-cell {
 		overflow: hidden;
 	}
 
