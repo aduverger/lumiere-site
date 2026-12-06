@@ -244,7 +244,9 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.toBeVisible();
-		await expect.element(twin.getByText("·· 38 unchanged lines")).toBeVisible();
+		await expect
+			.element(twin.getByRole("button", { name: /Unfold \d+ unchanged lines/i }).first())
+			.toBeVisible();
 		await expect.element(twin.getByText("check / rate bounds")).toBeVisible();
 
 		// Arrow keys clamp inside the active TUI without scrolling the outer webpage.

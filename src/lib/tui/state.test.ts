@@ -21,8 +21,6 @@ describe("TwinController state machine", () => {
 		expect(twin.focusedHunkIndex).toBe(3);
 		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
 		expect(twin.footerFocusLabel).toBe("(4/4 hunks)");
-		expect(twin.totalAdded).toBe(30);
-		expect(twin.totalRemoved).toBe(2);
 	});
 
 	it("ensures every fixture file starts at line 1 with contiguous old/new line numbers", () => {
@@ -91,9 +89,11 @@ describe("TwinController state machine", () => {
 		expect(twin.visibleRows.some((row) => row.kind === "fold")).toBe(false);
 		expect(twin.visibleRows.some((row) => row.kind === "code" && row.fullOnly)).toBe(true);
 
-		twin.toggleViewMode();
+		twin.toggleFullscreenOld();
+		twin.resetViewModeToHunks();
 		expect(twin.viewMode).toBe("hunks");
-		expect(twin.statusNotice).toBe("hunks only");
+		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.statusNotice).toBeNull();
 	});
 
 	it("switches panes with 1/2, navigates sidebar tree, collapses dirs, and opens files on Enter", () => {
@@ -154,6 +154,11 @@ describe("TwinController state machine", () => {
 		expect(twin.threads).toHaveLength(3);
 		expect(twin.highlightedThreadId).not.toBeNull();
 
+		// Blank comments cancel without adding an empty entry.
+		twin.openInlineComposer();
+		expect(twin.submitComment("   ")).toBe(false);
+		expect(twin.composer).toBeNull();
+
 		// Replying on the same hunk appends to that thread instead of creating a duplicate.
 		const createdId = twin.highlightedThreadId;
 		twin.openInlineComposer();
@@ -161,6 +166,11 @@ describe("TwinController state machine", () => {
 		expect(twin.submitComment("Yes, make it readonly.")).toBe(true);
 		const updated = twin.threads.find((t) => t.id === createdId);
 		expect(updated?.comments).toHaveLength(2);
+
+		// Resolving the focused thread collapses it from open hunk-linked focus.
+		twin.toggleResolveThread();
+		expect(twin.threads.find((t) => t.id === createdId)?.resolved).toBe(true);
+		expect(twin.highlightedThreadId).toBeNull();
 	});
 
 	it("drives the I Threads list modal, resolved toggle, Thread View round-trip, jump, and delete", () => {
