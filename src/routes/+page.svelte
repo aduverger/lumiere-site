@@ -1,11 +1,91 @@
 <script lang="ts">
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
+import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
 import { theme } from "#lib/theme/theme.svelte.ts";
+import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
 const wordmarkSrc = $derived(
 	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
 );
 const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/brand/logo-light.svg");
+
+interface LensLine {
+	readonly lineNumber: number;
+	readonly kind: "context" | "del" | "add";
+	readonly indent?: boolean;
+	readonly spans: readonly CodeSpan[];
+}
+
+const LENS_BEFORE_THREAD: readonly LensLine[] = [
+	{
+		lineNumber: 56,
+		kind: "context",
+		spans: [
+			{ text: "shipping", kind: "fn" },
+			{ text: "(): ", kind: "punct" },
+			{ text: "Money", kind: "type" },
+			{ text: " {", kind: "punct" },
+		],
+	},
+	{
+		lineNumber: 41,
+		kind: "del",
+		indent: true,
+		spans: [
+			{ text: "return", kind: "kw" },
+			{ text: " { ", kind: "punct" },
+			{ text: "amount", kind: "member" },
+			{ text: ": ", kind: "punct" },
+			{ text: "490", kind: "num", emphasis: true },
+			{ text: ", ", kind: "punct" },
+			{ text: "currency", kind: "member" },
+			{ text: ": ", kind: "punct" },
+			{ text: '"EUR"', kind: "str" },
+			{ text: " };", kind: "punct" },
+		],
+	},
+	{
+		lineNumber: 57,
+		kind: "add",
+		indent: true,
+		spans: [
+			{ text: "const", kind: "kw" },
+			{ text: " free " },
+			{ text: "=", kind: "op" },
+			{ text: " " },
+			{ text: "this", kind: "kw" },
+			{ text: ".", kind: "punct" },
+			{ text: "subtotal", kind: "fn" },
+			{ text: "().", kind: "punct" },
+			{ text: "amount", kind: "member" },
+			{ text: " >= ", kind: "op" },
+			{ text: "5000", kind: "num" },
+			{ text: ";", kind: "punct" },
+		],
+	},
+	{
+		lineNumber: 58,
+		kind: "add",
+		indent: true,
+		spans: [
+			{ text: "return", kind: "kw" },
+			{ text: " { ", kind: "punct" },
+			{ text: "amount", kind: "member" },
+			{ text: ": ", kind: "punct" },
+			{ text: "free ? ", emphasis: true },
+			{ text: "0", kind: "num", emphasis: true },
+			{ text: " : ", kind: "punct", emphasis: true },
+			{ text: "490", kind: "num" },
+			{ text: ", ", kind: "punct" },
+			{ text: "currency", kind: "member" },
+			{ text: ": ", kind: "punct" },
+			{ text: '"EUR"', kind: "str" },
+			{ text: " };", kind: "punct" },
+		],
+	},
+];
+
+const LENS_CLOSING_SPANS: readonly CodeSpan[] = [{ text: "}", kind: "punct" }];
 
 const CHAT_MESSAGES = [
 	{ author: "you", text: "In cart.ts, should free shipping check subtotal after discount?" },
@@ -50,18 +130,92 @@ const CODE_SOURCES = [
 
 <main class="home">
 	<section class="hero" aria-label="Introduction">
-		<div class="hero-center">
-			<h1 class="hero-brand">
-				<img class="hero-logo" src={wordmarkSrc} alt="lumiere" />
-			</h1>
-			<p class="hero-tagline">A diff-native interface to your coding agent.</p>
-			<div class="hero-actions">
-				<a class="btn-primary" href="/docs/getting-started/installation/">Install</a>
-				<a class="btn-secondary" href="/docs/">Documentation</a>
+		<div class="hero-grid">
+			<div class="hero-copy">
+				<h1 class="hero-brand">
+					<img class="hero-logo" src={wordmarkSrc} alt="lumiere" />
+				</h1>
+				<p class="hero-tagline">A diff-native interface to your coding agent.</p>
+				<div class="hero-actions">
+					<a class="btn-primary" href="/docs/getting-started/installation/">Install</a>
+					<a class="btn-secondary" href="/docs/">Documentation</a>
+				</div>
+				<a class="hero-tui-link" href="#preview">
+					<span>Try the interactive TUI</span>
+					<span aria-hidden="true">↓</span>
+				</a>
 			</div>
-		</div>
 
-		<a class="scroll-cue" href="#preview" aria-label="Scroll to interactive preview">↓</a>
+			<a
+				class="lens"
+				href="#preview"
+				aria-label="Preview of an inline agent review thread on src/cart.ts — jump to interactive TUI"
+			>
+				<div class="lens-bar">
+					<span class="lens-file">src/cart.ts</span>
+					<span class="lens-stats">
+						<span class="stat-add">+2</span>
+						<span class="stat-del">-1</span>
+					</span>
+				</div>
+
+				<div class="lens-code" aria-hidden="true">
+					{#each LENS_BEFORE_THREAD as line (line.lineNumber)}
+						<div
+							class="lens-line"
+							class:is-del={line.kind === "del"}
+							class:is-add={line.kind === "add"}
+						>
+							<span class="lens-gutter">{line.lineNumber}</span>
+							<span class="lens-sign">
+								{line.kind === "del" ? "-" : line.kind === "add" ? "+" : ""}
+							</span>
+							<span class="lens-src" class:is-indent={line.indent}>
+								<TwinCodeSpans
+									spans={line.spans}
+									wordHighlight={line.kind === "del"
+										? "deleted"
+										: line.kind === "add"
+											? "added"
+											: null}
+								/>
+							</span>
+						</div>
+					{/each}
+
+					<div class="lens-thread-wrap">
+						<div class="lens-thread">
+							<div class="lens-thread-head">
+								<span class="lens-thread-anchor">
+									<span class="amber-dot" aria-hidden="true"></span>
+									<span>src/cart.ts:57–58</span>
+								</span>
+								<span class="lens-thread-agent">pi · idle</span>
+							</div>
+							<div class="lens-turn">
+								<span class="lens-author">you</span>
+								<p>Free shipping from 50 EUR — should this check <code>subtotal()</code> after <code>discount()</code>?</p>
+							</div>
+							<div class="lens-turn is-reply">
+								<span class="lens-author is-agent">pi</span>
+								<p>Apply the threshold after <code>discount()</code>. Want me to patch <code>shipping()</code> and add a test?</p>
+							</div>
+						</div>
+					</div>
+
+					<div class="lens-line">
+						<span class="lens-gutter">59</span>
+						<span class="lens-sign"></span>
+						<span class="lens-src"><TwinCodeSpans spans={LENS_CLOSING_SPANS} /></span>
+					</div>
+				</div>
+
+				<div class="lens-foot">
+					<span>main · hunks only</span>
+					<span class="lens-cta">Interactive TUI ↓</span>
+				</div>
+			</a>
+		</div>
 	</section>
 
 	<section id="preview" class="preview-stage" aria-label="Interactive preview">
@@ -246,24 +400,29 @@ const CODE_SOURCES = [
 		width: 100%;
 	}
 
-	/* Screen 1: Full-height minimal hero */
+	/* Screen 1: Full-height split hero with macro hunk + thread lens */
 	.hero {
-		position: relative;
 		min-height: calc(100svh - var(--statusbar-height));
 		display: flex;
-		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		padding: 3rem 1.5rem 5rem;
-		text-align: center;
+		padding: 3.5rem 2rem;
 	}
 
-	.hero-center {
+	.hero-grid {
+		width: 100%;
+		max-width: 1180px;
+		display: grid;
+		grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+		align-items: center;
+		gap: clamp(2.5rem, 5vw, 4.75rem);
+	}
+
+	.hero-copy {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 1.5rem;
-		max-width: 560px;
+		align-items: flex-start;
+		gap: 1.35rem;
 	}
 
 	.hero-brand {
@@ -273,16 +432,18 @@ const CODE_SOURCES = [
 
 	.hero-logo {
 		display: block;
-		height: clamp(46px, 6.4vw, 68px);
+		height: clamp(40px, 4.5vw, 54px);
 		width: auto;
 	}
 
 	.hero-tagline {
 		margin: 0;
-		font-size: clamp(1.06rem, 1.8vw, 1.24rem);
+		max-width: 24ch;
+		font-size: clamp(1.12rem, 1.75vw, 1.3rem);
 		font-weight: 400;
-		line-height: 1.5;
-		letter-spacing: -0.01em;
+		line-height: 1.48;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
 		color: var(--text-secondary);
 	}
 
@@ -290,9 +451,8 @@ const CODE_SOURCES = [
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
 		gap: 0.75rem;
-		margin-top: 0.5rem;
+		margin-top: 0.35rem;
 	}
 
 	.btn-primary,
@@ -333,25 +493,227 @@ const CODE_SOURCES = [
 		text-decoration: none;
 	}
 
-	.scroll-cue {
-		position: absolute;
-		bottom: 1.75rem;
-		left: 50%;
-		transform: translateX(-50%);
+	.hero-tui-link {
 		display: inline-flex;
 		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		color: var(--line-number);
+		gap: 0.4rem;
+		margin-top: 0.35rem;
 		font-family: var(--font-mono);
-		font-size: 0.9rem;
+		font-size: 0.78rem;
+		color: var(--text-muted);
 		text-decoration: none;
 	}
 
-	.scroll-cue:hover {
+	.hero-tui-link:hover {
 		color: var(--accent);
 		text-decoration: none;
+	}
+
+	/* Macro hunk + live agent thread lens */
+	.lens {
+		display: block;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--surface-code);
+		overflow: hidden;
+		text-decoration: none;
+		color: inherit;
+		box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+		transition: border-color 150ms ease, transform 150ms ease;
+	}
+
+	:global(:root[data-theme="light"]) .lens {
+		box-shadow: 0 12px 32px rgba(41, 45, 48, 0.08);
+	}
+
+	.lens:hover {
+		border-color: var(--border-focused);
+		transform: translateY(-2px);
+		text-decoration: none;
+	}
+
+	.lens-bar,
+	.lens-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.55rem 0.95rem;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		color: var(--text-muted);
+	}
+
+	.lens-bar {
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--surface-raised);
+	}
+
+	.lens-file {
+		color: var(--text-primary);
+		font-weight: 500;
+	}
+
+	.lens-stats {
+		display: inline-flex;
+		gap: 0.45rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stat-add {
+		color: var(--added);
+	}
+
+	.stat-del {
+		color: var(--deleted);
+	}
+
+	.lens-code {
+		padding: 0.55rem 0;
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		line-height: 1.65;
+	}
+
+	.lens-line {
+		display: grid;
+		grid-template-columns: 36px 20px minmax(0, 1fr);
+		align-items: baseline;
+		padding: 0 0.9rem 0 0;
+		white-space: pre;
+		overflow: hidden;
+	}
+
+	.lens-line.is-del {
+		background: var(--diff-deleted-bg);
+	}
+
+	.lens-line.is-add {
+		background: var(--diff-added-bg);
+	}
+
+	.lens-gutter {
+		text-align: right;
+		padding-right: 0.55rem;
+		font-size: 0.74rem;
+		color: var(--line-number);
+		user-select: none;
+	}
+
+	.lens-sign {
+		text-align: center;
+		font-size: 0.78rem;
+		user-select: none;
+	}
+
+	.lens-line.is-del .lens-gutter,
+	.lens-line.is-del .lens-sign {
+		background: var(--diff-deleted-gutter-bg);
+		color: var(--diff-deleted-gutter-fg);
+	}
+
+	.lens-line.is-add .lens-gutter,
+	.lens-line.is-add .lens-sign {
+		background: var(--diff-added-gutter-bg);
+		color: var(--diff-added-gutter-fg);
+	}
+
+	.lens-src {
+		padding-left: 0.6rem;
+		color: var(--text-primary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.lens-src.is-indent {
+		padding-left: 1.55rem;
+	}
+
+	.lens-thread-wrap {
+		padding: 0.65rem 0.95rem 0.65rem 3.3rem;
+	}
+
+	.lens-thread {
+		border: 1px solid var(--border-focused);
+		border-left: 2px solid var(--accent-brand);
+		border-radius: var(--radius-sm);
+		background: var(--bg);
+		overflow: hidden;
+		font-family: var(--font-sans);
+	}
+
+	.lens-thread-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.4rem 0.75rem;
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--selection-bg);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+	}
+
+	.lens-thread-anchor {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--text-primary);
+	}
+
+	.lens-thread-agent {
+		color: var(--accent);
+	}
+
+	.lens-turn {
+		padding: 0.6rem 0.75rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.18rem;
+	}
+
+	.lens-turn.is-reply {
+		border-top: 1px solid var(--border-subtle);
+		background: var(--surface-code);
+	}
+
+	.lens-author {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.lens-author.is-agent {
+		color: var(--accent);
+	}
+
+	.lens-turn p {
+		margin: 0;
+		font-size: 0.84rem;
+		line-height: 1.5;
+		color: var(--text-secondary);
+	}
+
+	.lens-turn code {
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+		color: var(--inline-code-fg);
+	}
+
+	.lens-foot {
+		border-top: 1px solid var(--border-subtle);
+		background: var(--bg);
+		font-size: 0.72rem;
+	}
+
+	.lens-cta {
+		color: var(--text-secondary);
+		transition: color 120ms ease;
+	}
+
+	.lens:hover .lens-cta {
+		color: var(--accent);
 	}
 
 	/* Scroll stop 1: Mini-TUI */
@@ -750,7 +1112,20 @@ const CODE_SOURCES = [
 		text-decoration: none;
 	}
 
-	@media (max-width: 920px) {
+	@media (max-width: 960px) {
+		.hero {
+			padding: 3rem 1.25rem 3.5rem;
+		}
+
+		.hero-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 2.5rem;
+		}
+
+		.lens-thread-wrap {
+			padding: 0.6rem 0.75rem;
+		}
+
 		.topology {
 			grid-template-columns: minmax(0, 1fr);
 		}
