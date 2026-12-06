@@ -6,6 +6,7 @@ interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
 	activeTui?: ActiveTuiBridge | null;
+	onScrollToDemo?: () => void;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
 	onPrevPage?: () => void;
@@ -16,6 +17,7 @@ const {
 	currentPath,
 	isDocsRoute,
 	activeTui = null,
+	onScrollToDemo,
 	onToggleSidebar,
 	onOpenSearch,
 	onPrevPage,
@@ -214,6 +216,19 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 					<span class="hint-label">pages</span>
 				</span>
 			{/if}
+		{:else if onScrollToDemo}
+			<button
+				type="button"
+				class="hint is-demo"
+				aria-label="Scroll to interactive TUI demo"
+				onclick={(event) => {
+					event.currentTarget.blur();
+					onScrollToDemo();
+				}}
+			>
+				<Kbd>↓</Kbd>
+				<span>demo</span>
+			</button>
 		{/if}
 		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
@@ -330,6 +345,15 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 
 	.hint:hover {
 		color: var(--text-primary);
+	}
+
+	.hint.is-demo {
+		color: var(--text-secondary);
+	}
+
+	.hint.is-demo :global(.kbd) {
+		border-color: var(--border-focused);
+		color: var(--accent);
 	}
 
 	.hint-group {

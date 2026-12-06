@@ -42,6 +42,22 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		return;
 	}
 
+	if (
+		!shell.searchOpen &&
+		!isDocsRoute &&
+		!shell.activeTui &&
+		shell.scrollToDemo &&
+		event.key === "ArrowDown" &&
+		!event.metaKey &&
+		!event.ctrlKey &&
+		!event.altKey &&
+		!isEditableElement(event.target)
+	) {
+		event.preventDefault();
+		shell.scrollToDemo();
+		return;
+	}
+
 	const action = classifyShortcut(event, {
 		modalOpen: shell.searchOpen,
 		hasSidebar: isDocsRoute,
@@ -89,6 +105,7 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		{currentPath}
 		{isDocsRoute}
 		activeTui={!isDocsRoute ? shell.activeTui : null}
+		onScrollToDemo={!isDocsRoute ? (shell.scrollToDemo ?? undefined) : undefined}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
 		onPrevPage={prevDocHref ? () => onNavigate(prevDocHref) : undefined}

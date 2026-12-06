@@ -20,6 +20,7 @@ class ShellController {
 	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
 	activeTui = $state.raw<ActiveTuiBridge | null>(null);
+	scrollToDemo = $state.raw<(() => void) | null>(null);
 
 	openSearch(): void {
 		this.searchOpen = true;
@@ -43,10 +44,21 @@ class ShellController {
 		}
 	}
 
+	setScrollToDemo(handler: (() => void) | null): void {
+		this.scrollToDemo = handler;
+	}
+
+	clearScrollToDemo(handler: () => void): void {
+		if (this.scrollToDemo === handler) {
+			this.scrollToDemo = null;
+		}
+	}
+
 	reset(): void {
 		this.searchOpen = false;
 		this.sidebarOpen = true;
 		this.activeTui = null;
+		this.scrollToDemo = null;
 	}
 }
 

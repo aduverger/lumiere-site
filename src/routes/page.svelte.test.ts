@@ -66,11 +66,9 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.not.toBeInTheDocument();
-		const hero = page.getByRole("region", { name: "Introduction" });
-		const heroCue = page.getByRole("button", { name: "Scroll to interactive TUI preview" });
-		expect(getComputedStyle(heroCue.element()).opacity).toBe("0");
-		hero.element().dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-		await expect.element(heroCue).toHaveClass(/is-visible/);
+		await expect
+			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
+			.toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
@@ -117,19 +115,19 @@ describe("Lumiere app shell and homepage", () => {
 		await page.viewport(1280, 720);
 		await renderApp();
 
-		const hero = page.getByRole("region", { name: "Introduction" });
-		const heroCue = page.getByRole("button", { name: "Scroll to interactive TUI preview" });
-		hero.element().dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-		await heroCue.click();
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		const demoCue = statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" });
+		await expect.element(demoCue).toBeVisible();
+		await demoCue.click();
 
 		const stage = page.getByRole("region", { name: "Interactive preview" });
 		window.scrollTo({ top: (stage.element() as HTMLElement).offsetTop, behavior: "instant" });
 		window.dispatchEvent(new Event("scroll"));
 
-		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
 		const twin = page.getByRole("region", { name: "Interactive Lumiere terminal preview" });
 
-		// Viewport activation reveals TUI keybindings in StatusBar without clicking inside the TUI.
+		// Viewport activation replaces the hero demo cue with TUI keybindings without clicking inside the TUI.
+		await expect.element(demoCue).not.toBeInTheDocument();
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.toBeVisible();
@@ -259,6 +257,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.not.toBeInTheDocument();
+		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
 	it("toggles FileTreeNav on /docs via Tab, shows [ / ] pager in StatusBar, and highlights the active doc", async () => {

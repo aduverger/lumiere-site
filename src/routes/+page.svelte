@@ -1,6 +1,7 @@
 <script lang="ts">
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
+import { shell } from "#lib/shell/shell.svelte.ts";
 import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
 interface SideCell {
@@ -450,43 +451,33 @@ const CODE_SOURCES = [
 ] as const;
 
 let previewStageEl = $state<HTMLElement | undefined>(undefined);
-let showHeroCue = $state(false);
-let heroCueTimer: ReturnType<typeof setTimeout> | undefined;
 
-const HERO_CUE_TIMEOUT_MS = 4500;
-
-function revealHeroCue(): void {
-	showHeroCue = true;
-	if (heroCueTimer !== undefined) {
-		clearTimeout(heroCueTimer);
-	}
-	heroCueTimer = setTimeout(() => {
-		heroCueTimer = undefined;
-		showHeroCue = false;
-	}, HERO_CUE_TIMEOUT_MS);
-}
-
-function hideHeroCue(): void {
-	if (heroCueTimer !== undefined) {
-		clearTimeout(heroCueTimer);
-		heroCueTimer = undefined;
-	}
-	showHeroCue = false;
-}
-
-function scrollToTui(event: MouseEvent): void {
-	if (event.currentTarget instanceof HTMLElement) {
-		event.currentTarget.blur();
-	}
-	hideHeroCue();
+function scrollToTui(): void {
 	previewStageEl?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 $effect(() => {
-	return () => {
-		if (heroCueTimer !== undefined) {
-			clearTimeout(heroCueTimer);
+	const stage = previewStageEl;
+	if (!stage) {
+		return;
+	}
+
+	const updateDemoCue = (): void => {
+		if (stage.getBoundingClientRect().top > 40) {
+			shell.setScrollToDemo(scrollToTui);
+		} else {
+			shell.clearScrollToDemo(scrollToTui);
 		}
+	};
+
+	updateDemoCue();
+	window.addEventListener("scroll", updateDemoCue, { passive: true });
+	window.addEventListener("resize", updateDemoCue, { passive: true });
+
+	return () => {
+		window.removeEventListener("scroll", updateDemoCue);
+		window.removeEventListener("resize", updateDemoCue);
+		shell.clearScrollToDemo(scrollToTui);
 	};
 });
 </script>
@@ -533,12 +524,7 @@ $effect(() => {
 {/snippet}
 
 <main class="home">
-	<section
-		class="hero"
-		aria-label="Introduction"
-		onmousemove={revealHeroCue}
-		onmouseleave={hideHeroCue}
-	>
+	<section class="hero" aria-label="Introduction">
 		<div class="hero-canvas" aria-hidden="true">
 			<div class="diff-field">
 				<div class="split-rows">
@@ -625,23 +611,6 @@ $effect(() => {
 				</div>
 			</div>
 		</div>
-
-		<button
-			type="button"
-			class="hero-cue"
-			class:is-visible={showHeroCue}
-			aria-label="Scroll to interactive TUI preview"
-			onclick={scrollToTui}
-		>
-			<svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-				<path
-					d="M10 3.5v12M5 10.75 10 15.75 15 10.75"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="square"
-				/>
-			</svg>
-		</button>
 	</section>
 
 	<section bind:this={previewStageEl} id="preview-stage" class="preview-stage" aria-label="Interactive preview">
@@ -1290,51 +1259,6 @@ $effect(() => {
 		border-color: var(--border-focused);
 		color: var(--accent);
 		text-decoration: none;
-	}
-
-	.hero-cue {
-		position: absolute;
-		bottom: 1.4rem;
-		left: 50%;
-		transform: translate(-50%, 4px);
-		z-index: 3;
-		appearance: none;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: var(--accent);
-		opacity: 0;
-		pointer-events: none;
-		cursor: pointer;
-		transition:
-			opacity 240ms ease,
-			transform 200ms ease,
-			color 140ms ease;
-	}
-
-	.hero-cue.is-visible,
-	.hero-cue:focus-visible {
-		opacity: 0.82;
-		transform: translate(-50%, 0);
-		pointer-events: auto;
-	}
-
-	.hero-cue:hover {
-		opacity: 1;
-		transform: translate(-50%, 2px);
-	}
-
-	@media (hover: none) {
-		.hero-cue {
-			opacity: 0.65;
-			transform: translate(-50%, 0);
-			pointer-events: auto;
-		}
 	}
 
 	/* Scroll stop 1: Viewport-sized Mini-TUI */
