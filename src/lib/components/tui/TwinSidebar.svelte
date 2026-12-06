@@ -1,82 +1,99 @@
 <script lang="ts">
-import type { TwinFile } from "#lib/tui/fixtures.ts";
+import type { SidebarEntry } from "#lib/tui/state.svelte.ts";
 
 interface Props {
-	files: readonly TwinFile[];
+	entries: readonly SidebarEntry[];
+	fileCount: number;
 	currentFileIndex: number;
-	viewedPaths: ReadonlySet<string>;
+	selectedIndex: number;
+	focused: boolean;
 	totalAdded: number;
 	totalRemoved: number;
+	onFocusPane: () => void;
 	onSelectFile: (index: number) => void;
+	onToggleDir: (dir: string) => void;
 	onToggleViewed: (path: string) => void;
 }
 
 const {
-	files,
+	entries,
+	fileCount,
 	currentFileIndex,
-	viewedPaths,
+	selectedIndex,
+	focused,
 	totalAdded,
 	totalRemoved,
+	onFocusPane,
 	onSelectFile,
+	onToggleDir,
 	onToggleViewed,
 }: Props = $props();
-
-interface DirGroup {
-	readonly dir: string;
-	readonly entries: readonly { readonly file: TwinFile; readonly index: number }[];
-}
-
-const groups = $derived.by<readonly DirGroup[]>(() => {
-	const result: { dir: string; entries: { file: TwinFile; index: number }[] }[] = [];
-	files.forEach((file, index) => {
-		const existing = result.find((group) => group.dir === file.dir);
-		if (existing) {
-			existing.entries.push({ file, index });
-		} else {
-			result.push({ dir: file.dir, entries: [{ file, index }] });
-		}
-	});
-	return result;
-});
 </script>
 
-<aside class="sidebar" aria-label="Changed files">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<aside
+	class="sidebar"
+	class:is-focused={focused}
+	aria-label="Changed files"
+	onmousedown={onFocusPane}
+>
 	<div class="pane-title">
-		<span class="title-label">[1] Files</span>
-		<span class="title-muted">· {files.length}</span>
+		<span class="title-label" class:is-focused={focused}>[1] Files</span>
+		<span class="title-muted">· {fileCount}</span>
 		<span class="stat-add">+{totalAdded}</span>
 		<span class="stat-del">-{totalRemoved}</span>
 	</div>
 
 	<div class="tree" role="list">
-		{#each groups as group (group.dir)}
-			<div class="dir-row" aria-hidden="true">
-				<span class="dir-caret">▼</span>
-				<span class="dir-name">{group.dir}</span>
-			</div>
-			{#each group.entries as entry (entry.file.path)}
-				{@const active = entry.index === currentFileIndex}
-				{@const viewed = viewedPaths.has(entry.file.path)}
-				<div class="file-row" class:is-active={active} role="listitem">
+		{#each entries as entry, entryIndex (entry.kind === "dir" ? `dir:${entry.dir}` : entry.file.path)}
+			{@const isSelected = entryIndex === selectedIndex}
+			{#if entry.kind === "dir"}
+				<button
+					type="button"
+					class="dir-row"
+					class:is-selected={isSelected}
+					class:is-focused-sel={isSelected && focused}
+					class:is-viewed={entry.allViewed && !isSelected}
+					tabindex="-1"
+					onclick={() => onToggleDir(entry.dir)}
+				>
+					<span class="viewed-mark" class:is-viewed={entry.allViewed}>
+						{entry.allViewed ? "✓" : " "}
+					</span>
+					<span class="dir-caret">{entry.collapsed ? "▶" : "▼"}</span>
+					<span class="dir-name">{entry.dir}</span>
+				</button>
+			{:else}
+				{@const isCurrent = entry.fileIndex === currentFileIndex}
+				<div
+					class="file-row"
+					class:is-selected={isSelected}
+					class:is-focused-sel={isSelected && focused}
+					role="listitem"
+				>
 					<button
 						type="button"
 						class="viewed-btn"
-						class:is-viewed={viewed}
-						aria-label={viewed
+						class:is-viewed={entry.viewed}
+						tabindex="-1"
+						aria-label={entry.viewed
 							? `Mark ${entry.file.path} unviewed`
 							: `Mark ${entry.file.path} viewed`}
-						aria-pressed={viewed}
+						aria-pressed={entry.viewed}
 						onclick={() => onToggleViewed(entry.file.path)}
 					>
-						{viewed ? "✓" : " "}
+						{entry.viewed ? "✓" : " "}
 					</button>
 					<button
 						type="button"
 						class="file-btn"
-						class:is-active={active}
-						class:is-viewed={viewed && !active}
-						aria-current={active ? "true" : undefined}
-						onclick={() => onSelectFile(entry.index)}
+						class:is-selected={isSelected}
+						class:is-focused-sel={isSelected && focused}
+						class:is-current={isCurrent && !isSelected}
+						class:is-viewed={entry.viewed && !isSelected && !isCurrent}
+						tabindex="-1"
+						aria-current={isCurrent ? "true" : undefined}
+						onclick={() => onSelectFile(entry.fileIndex)}
 					>
 						<span
 							class="status"
@@ -89,7 +106,7 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 						<span class="filename">{entry.file.name}</span>
 					</button>
 				</div>
-			{/each}
+			{/if}
 		{/each}
 	</div>
 </aside>
@@ -97,22 +114,29 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 <style>
 	.sidebar {
 		position: relative;
-		width: 196px;
+		width: 212px;
 		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 		border: 1px solid var(--border);
 		border-right: 0;
-		padding: 0.65rem 0 0.45rem;
+		padding: 0.7rem 0 0.45rem;
 		background: var(--bg);
 		font-family: var(--font-mono);
-		font-size: 0.74rem;
+		font-size: 0.75rem;
 		line-height: 1.55;
 		user-select: none;
 	}
 
+	.sidebar.is-focused {
+		border-color: var(--border-focused);
+	}
+
 	.pane-title {
 		position: absolute;
-		top: -0.58rem;
-		left: 0.5rem;
+		top: -0.6rem;
+		left: 0.55rem;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
@@ -127,6 +151,10 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 		color: var(--text-muted);
 	}
 
+	.title-label.is-focused {
+		color: var(--accent);
+	}
+
 	.stat-add {
 		color: var(--added);
 	}
@@ -136,16 +164,59 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 	}
 
 	.tree {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
 		display: flex;
 		flex-direction: column;
+		scrollbar-width: thin;
+		scrollbar-color: var(--border) transparent;
 	}
 
 	.dir-row {
+		appearance: none;
+		border: 0;
+		background: transparent;
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.08rem 0.55rem;
-		color: var(--text-secondary);
+		gap: 0.32rem;
+		width: 100%;
+		padding: 0.1rem 0.55rem;
+		color: var(--text-primary);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.dir-row:hover:not(.is-selected),
+	.file-row:hover:not(.is-selected) {
+		background: var(--surface-code);
+	}
+
+	.dir-row.is-selected,
+	.file-row.is-selected {
+		background: var(--selection-inactive-bg);
+	}
+
+	.dir-row.is-focused-sel,
+	.file-row.is-focused-sel {
+		background: var(--selection-bg);
+		font-weight: 600;
+	}
+
+	.dir-row.is-viewed {
+		color: var(--added);
+	}
+
+	.viewed-mark {
+		width: 0.9rem;
+		flex-shrink: 0;
+		text-align: center;
+		color: transparent;
+	}
+
+	.viewed-mark.is-viewed {
+		color: var(--added);
 	}
 
 	.dir-caret {
@@ -156,15 +227,7 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 	.file-row {
 		display: flex;
 		align-items: center;
-		padding: 0 0.35rem 0 0.65rem;
-	}
-
-	.file-row.is-active {
-		background: var(--selection-bg);
-	}
-
-	.file-row:not(.is-active):hover {
-		background: var(--surface-code);
+		padding: 0 0.35rem 0 0.75rem;
 	}
 
 	.viewed-btn {
@@ -172,7 +235,7 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 		border: 0;
 		background: transparent;
 		width: 1.15rem;
-		height: 1.4rem;
+		height: 1.45rem;
 		padding: 0;
 		flex-shrink: 0;
 		color: var(--line-number);
@@ -197,18 +260,22 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 		min-width: 0;
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.42rem;
 		padding: 0.1rem 0.25rem;
 		color: var(--text-primary);
 		font-family: var(--font-mono);
-		font-size: 0.74rem;
+		font-size: 0.75rem;
 		text-align: left;
 		cursor: pointer;
 	}
 
-	.file-btn.is-active {
+	.file-btn.is-focused-sel {
 		color: var(--text-primary);
-		font-weight: 500;
+		font-weight: 600;
+	}
+
+	.file-btn.is-current {
+		color: var(--accent);
 	}
 
 	.file-btn.is-viewed {
@@ -242,9 +309,14 @@ const groups = $derived.by<readonly DirGroup[]>(() => {
 	@media (max-width: 820px) {
 		.sidebar {
 			width: 100%;
+			max-height: 148px;
 			border-right: 1px solid var(--border);
 			border-bottom: 0;
 			padding: 0.65rem 0.25rem 0.45rem;
+		}
+
+		.sidebar.is-focused {
+			border-right-color: var(--border-focused);
 		}
 	}
 </style>

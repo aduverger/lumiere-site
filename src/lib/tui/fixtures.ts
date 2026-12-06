@@ -21,11 +21,10 @@ interface DiffSideLine {
 	readonly spans: readonly CodeSpan[];
 }
 
-interface DiffCodeRow {
+export interface DiffCodeRow {
 	readonly kind: "code";
 	readonly id: string;
 	readonly change: "equal" | "added" | "deleted" | "modified";
-	readonly hunkIndex?: number;
 	readonly fullOnly?: boolean;
 	readonly old?: DiffSideLine;
 	readonly new?: DiffSideLine;
@@ -67,9 +66,7 @@ export interface TwinThread {
 	readonly anchorLabel: string;
 	readonly afterRowId: string;
 	readonly anchorPreview: readonly (readonly CodeSpan[])[];
-	readonly patchedAnchorPreview: readonly (readonly CodeSpan[])[];
 	readonly comments: readonly TwinComment[];
-	readonly awaitingAgent: boolean;
 	readonly resolved: boolean;
 }
 
@@ -81,23 +78,19 @@ export interface TwinFile {
 	readonly isNewFile?: boolean;
 	readonly added: number;
 	readonly removed: number;
-	readonly patchedAdded?: number;
-	readonly patchedRemoved?: number;
 	readonly initialViewed?: boolean;
 	readonly rows: readonly DiffRow[];
-	readonly patchedRows?: readonly DiffRow[];
 }
 
 function s(text: string, kind: SyntaxKind = "plain", emphasis = false): CodeSpan {
 	return emphasis ? { text, kind, emphasis } : { text, kind };
 }
 
-const CART_COMMON_TOP: readonly DiffRow[] = [
+const CART_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-1",
 		change: "modified",
-		hunkIndex: 0,
 		old: {
 			number: 1,
 			spans: [
@@ -131,7 +124,6 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-2",
 		change: "added",
-		hunkIndex: 0,
 		new: {
 			number: 2,
 			spans: [
@@ -181,6 +173,13 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-4",
 		change: "equal",
+		old: { number: 3, spans: [] },
+		new: { number: 4, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-5",
+		change: "equal",
 		old: {
 			number: 4,
 			spans: [s("export interface", "kw"), s(" "), s("CartLine", "type"), s(" {")],
@@ -193,7 +192,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	{ kind: "fold", id: "cart-fold-1", hiddenCount: 3 },
 	{
 		kind: "code",
-		id: "cart-full-5",
+		id: "cart-full-6",
 		change: "equal",
 		fullOnly: true,
 		old: {
@@ -207,7 +206,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
-		id: "cart-full-6",
+		id: "cart-full-7",
 		change: "equal",
 		fullOnly: true,
 		old: {
@@ -221,7 +220,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
-		id: "cart-full-7",
+		id: "cart-full-8",
 		change: "equal",
 		fullOnly: true,
 		old: { number: 7, spans: [s("}", "punct")] },
@@ -230,6 +229,13 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-9",
+		change: "equal",
+		old: { number: 8, spans: [] },
+		new: { number: 9, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-10",
 		change: "equal",
 		old: {
 			number: 9,
@@ -242,7 +248,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
-		id: "cart-10",
+		id: "cart-11",
 		change: "equal",
 		old: {
 			number: 10,
@@ -271,11 +277,17 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-12",
 		change: "added",
-		hunkIndex: 1,
 		new: {
 			number: 12,
 			spans: [s("  private", "kw"), s(" coupon?: "), s("Coupon", "type"), s(";", "punct")],
 		},
+	},
+	{
+		kind: "code",
+		id: "cart-13",
+		change: "equal",
+		old: { number: 11, spans: [] },
+		new: { number: 13, spans: [] },
 	},
 	{
 		kind: "code",
@@ -314,9 +326,43 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
+		id: "cart-15",
+		change: "equal",
+		old: {
+			number: 13,
+			spans: [
+				s("    const", "kw"),
+				s(" existing "),
+				s("=", "op"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines."),
+				s("find", "fn"),
+				s("((line) => line.product.id "),
+				s("===", "op"),
+				s(" product.id);"),
+			],
+		},
+		new: {
+			number: 15,
+			spans: [
+				s("    const", "kw"),
+				s(" existing "),
+				s("=", "op"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines."),
+				s("find", "fn"),
+				s("((line) => line.product.id "),
+				s("===", "op"),
+				s(" product.id);"),
+			],
+		},
+	},
+	{
+		kind: "code",
 		id: "cart-16",
 		change: "added",
-		hunkIndex: 1,
 		new: {
 			number: 16,
 			spans: [s("    if", "kw"), s(" (quantity "), s("<=", "op"), s(" "), s("0", "num"), s(") {")],
@@ -326,7 +372,6 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-17",
 		change: "added",
-		hunkIndex: 1,
 		new: {
 			number: 17,
 			spans: [
@@ -343,16 +388,104 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-18",
 		change: "added",
-		hunkIndex: 1,
 		new: {
 			number: 18,
 			spans: [s("    }", "punct")],
 		},
 	},
-	{ kind: "fold", id: "cart-fold-2", hiddenCount: 18 },
 	{
 		kind: "code",
-		id: "cart-full-21",
+		id: "cart-19",
+		change: "equal",
+		old: {
+			number: 14,
+			spans: [s("    if", "kw"), s(" (existing) {")],
+		},
+		new: {
+			number: 19,
+			spans: [s("    if", "kw"), s(" (existing) {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-20",
+		change: "equal",
+		old: {
+			number: 15,
+			spans: [
+				s("      existing."),
+				s("quantity", "member"),
+				s(" "),
+				s("+=", "op"),
+				s(" quantity;"),
+			],
+		},
+		new: {
+			number: 20,
+			spans: [
+				s("      existing."),
+				s("quantity", "member"),
+				s(" "),
+				s("+=", "op"),
+				s(" quantity;"),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-21",
+		change: "equal",
+		old: {
+			number: 16,
+			spans: [s("      return", "kw"), s(";", "punct")],
+		},
+		new: {
+			number: 21,
+			spans: [s("      return", "kw"), s(";", "punct")],
+		},
+	},
+	{ kind: "fold", id: "cart-fold-2", hiddenCount: 20 },
+	{
+		kind: "code",
+		id: "cart-full-22",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 17, spans: [s("    }", "punct")] },
+		new: { number: 22, spans: [s("    }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-23",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 18,
+			spans: [s("    this", "kw"), s(".lines."), s("push", "fn"), s("({ product, quantity });")],
+		},
+		new: {
+			number: 23,
+			spans: [s("    this", "kw"), s(".lines."), s("push", "fn"), s("({ product, quantity });")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-full-24",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 19, spans: [s("  }", "punct")] },
+		new: { number: 24, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-25",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 20, spans: [] },
+		new: { number: 25, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-26",
 		change: "equal",
 		fullOnly: true,
 		old: {
@@ -380,7 +513,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
-		id: "cart-full-22",
+		id: "cart-full-27",
 		change: "equal",
 		fullOnly: true,
 		old: {
@@ -393,7 +526,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 				s("this", "kw"),
 				s(".lines."),
 				s("filter", "fn"),
-				s("((l) => l.product.id "),
+				s("((line) => line.product.id "),
 				s("!==", "op"),
 				s(" productId);"),
 			],
@@ -408,7 +541,7 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 				s("this", "kw"),
 				s(".lines."),
 				s("filter", "fn"),
-				s("((l) => l.product.id "),
+				s("((line) => line.product.id "),
 				s("!==", "op"),
 				s(" productId);"),
 			],
@@ -416,11 +549,272 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 	},
 	{
 		kind: "code",
-		id: "cart-full-23",
+		id: "cart-full-28",
 		change: "equal",
 		fullOnly: true,
 		old: { number: 23, spans: [s("  }", "punct")] },
 		new: { number: 28, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-29",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 24, spans: [] },
+		new: { number: 29, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-30",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 25,
+			spans: [s("  get ", "kw"), s("isEmpty", "fn"), s("(): "), s("boolean", "type"), s(" {")],
+		},
+		new: {
+			number: 30,
+			spans: [s("  get ", "kw"), s("isEmpty", "fn"), s("(): "), s("boolean", "type"), s(" {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-full-31",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 26,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines.length "),
+				s("===", "op"),
+				s(" "),
+				s("0", "num"),
+				s(";", "punct"),
+			],
+		},
+		new: {
+			number: 31,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines.length "),
+				s("===", "op"),
+				s(" "),
+				s("0", "num"),
+				s(";", "punct"),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-full-32",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 27, spans: [s("  }", "punct")] },
+		new: { number: 32, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-33",
+		change: "equal",
+		fullOnly: true,
+		old: { number: 28, spans: [] },
+		new: { number: 33, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-full-34",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 34,
+			spans: [s("  subtotal", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
+		new: {
+			number: 39,
+			spans: [s("  subtotal", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-full-35",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 35,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines."),
+				s("reduce", "fn"),
+				s("("),
+			],
+		},
+		new: {
+			number: 40,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("this", "kw"),
+				s(".lines."),
+				s("reduce", "fn"),
+				s("("),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-full-36",
+		change: "equal",
+		fullOnly: true,
+		old: {
+			number: 36,
+			spans: [
+				s("      (sum, line) => "),
+				s("add", "fn"),
+				s("(sum, "),
+				s("multiply", "fn"),
+				s("(line.product.price, line.quantity)),"),
+			],
+		},
+		new: {
+			number: 41,
+			spans: [
+				s("      (sum, line) => "),
+				s("add", "fn"),
+				s("(sum, "),
+				s("multiply", "fn"),
+				s("(line.product.price, line.quantity)),"),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-42",
+		change: "equal",
+		old: { number: 37, spans: [s("    );", "punct")] },
+		new: { number: 42, spans: [s("    );", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-43",
+		change: "equal",
+		old: { number: 38, spans: [s("  }", "punct")] },
+		new: { number: 43, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-44",
+		change: "equal",
+		old: { number: 39, spans: [] },
+		new: { number: 44, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-45",
+		change: "added",
+		new: {
+			number: 45,
+			spans: [
+				s("  apply", "fn"),
+				s("(coupon: "),
+				s("Coupon", "type"),
+				s("): "),
+				s("void", "type"),
+				s(" {"),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-46",
+		change: "added",
+		new: {
+			number: 46,
+			spans: [s("    this", "kw"), s(".coupon "), s("=", "op"), s(" coupon;")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-47",
+		change: "added",
+		new: { number: 47, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-48",
+		change: "added",
+		new: { number: 48, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-49",
+		change: "added",
+		new: {
+			number: 49,
+			spans: [s("  discount", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-50",
+		change: "added",
+		new: {
+			number: 50,
+			spans: [s("    if", "kw"), s(" (!"), s("this", "kw"), s(".coupon) {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-51",
+		change: "added",
+		new: {
+			number: 51,
+			spans: [s("      return", "kw"), s(" "), s("zero", "fn"), s("("), s('"EUR"', "str"), s(");")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-52",
+		change: "added",
+		new: { number: 52, spans: [s("    }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-53",
+		change: "added",
+		new: {
+			number: 53,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("multiply", "fn"),
+				s("("),
+				s("this", "kw"),
+				s("."),
+				s("subtotal", "fn"),
+				s("(), "),
+				s("this", "kw"),
+				s(".coupon.rate);"),
+			],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-54",
+		change: "added",
+		new: { number: 54, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-55",
+		change: "added",
+		new: { number: 55, spans: [] },
 	},
 	{
 		kind: "code",
@@ -435,14 +829,10 @@ const CART_COMMON_TOP: readonly DiffRow[] = [
 			spans: [s("  shipping", "fn"), s("(): "), s("Money", "type"), s(" {")],
 		},
 	},
-];
-
-const CART_SHIPPING_INITIAL: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "cart-57",
 		change: "added",
-		hunkIndex: 2,
 		new: {
 			number: 57,
 			spans: [
@@ -467,7 +857,6 @@ const CART_SHIPPING_INITIAL: readonly DiffRow[] = [
 		kind: "code",
 		id: "cart-58",
 		change: "modified",
-		hunkIndex: 2,
 		old: {
 			number: 41,
 			spans: [
@@ -498,22 +887,36 @@ const CART_SHIPPING_INITIAL: readonly DiffRow[] = [
 		old: { number: 42, spans: [s("  }", "punct")] },
 		new: { number: 59, spans: [s("  }", "punct")] },
 	},
-];
-
-const CART_SHIPPING_PATCHED: readonly DiffRow[] = [
 	{
 		kind: "code",
-		id: "cart-57a",
-		change: "added",
-		hunkIndex: 2,
+		id: "cart-60",
+		change: "equal",
+		old: { number: 43, spans: [] },
+		new: { number: 60, spans: [] },
+	},
+	{
+		kind: "code",
+		id: "cart-61",
+		change: "equal",
+		old: {
+			number: 44,
+			spans: [s("  total", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
 		new: {
-			number: 57,
+			number: 61,
+			spans: [s("  total", "fn"), s("(): "), s("Money", "type"), s(" {")],
+		},
+	},
+	{
+		kind: "code",
+		id: "cart-62",
+		change: "equal",
+		old: {
+			number: 45,
 			spans: [
-				s("    const", "kw"),
-				s(" net "),
-				s("=", "op"),
+				s("    return", "kw"),
 				s(" "),
-				s("subtract", "fn", true),
+				s("add", "fn"),
 				s("("),
 				s("this", "kw"),
 				s("."),
@@ -521,70 +924,45 @@ const CART_SHIPPING_PATCHED: readonly DiffRow[] = [
 				s("(), "),
 				s("this", "kw"),
 				s("."),
-				s("discount", "fn", true),
+				s("shipping", "fn"),
+				s("());"),
+			],
+		},
+		new: {
+			number: 62,
+			spans: [
+				s("    return", "kw"),
+				s(" "),
+				s("add", "fn"),
+				s("("),
+				s("this", "kw"),
+				s("."),
+				s("subtotal", "fn"),
+				s("(), "),
+				s("this", "kw"),
+				s("."),
+				s("shipping", "fn"),
 				s("());"),
 			],
 		},
 	},
 	{
 		kind: "code",
-		id: "cart-57",
-		change: "added",
-		hunkIndex: 2,
-		new: {
-			number: 58,
-			spans: [
-				s("    const", "kw"),
-				s(" free "),
-				s("=", "op"),
-				s(" net."),
-				s("amount", "member"),
-				s(" "),
-				s(">=", "op"),
-				s(" "),
-				s("5000", "num"),
-				s(";", "punct"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "cart-58",
-		change: "modified",
-		hunkIndex: 2,
-		old: {
-			number: 41,
-			spans: [
-				s("    return", "kw"),
-				s(" { amount: "),
-				s("490", "num", true),
-				s(", currency: "),
-				s('"EUR"', "str"),
-				s(" };"),
-			],
-		},
-		new: {
-			number: 59,
-			spans: [
-				s("    return", "kw"),
-				s(" { amount: "),
-				s("free ? 0 : 490", "num", true),
-				s(", currency: "),
-				s('"EUR"', "str"),
-				s(" };"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "cart-59",
+		id: "cart-63",
 		change: "equal",
-		old: { number: 42, spans: [s("  }", "punct")] },
-		new: { number: 60, spans: [s("  }", "punct")] },
+		old: { number: 46, spans: [s("  }", "punct")] },
+		new: { number: 63, spans: [s("  }", "punct")] },
+	},
+	{
+		kind: "code",
+		id: "cart-64",
+		change: "equal",
+		old: { number: 47, spans: [s("}", "punct")] },
+		new: { number: 64, spans: [s("}", "punct")] },
 	},
 ];
 
-const TEST_BASE_ROWS: readonly DiffRow[] = [
+const TEST_ROWS: readonly DiffRow[] = [
 	{
 		kind: "code",
 		id: "test-1",
@@ -602,7 +980,6 @@ const TEST_BASE_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "test-2",
 		change: "added",
-		hunkIndex: 0,
 		new: {
 			number: 19,
 			spans: [
@@ -621,7 +998,6 @@ const TEST_BASE_ROWS: readonly DiffRow[] = [
 		kind: "code",
 		id: "test-3",
 		change: "added",
-		hunkIndex: 0,
 		new: {
 			number: 20,
 			spans: [
@@ -644,102 +1020,15 @@ const TEST_BASE_ROWS: readonly DiffRow[] = [
 	},
 ];
 
-const TEST_PATCHED_ROWS: readonly DiffRow[] = [
-	...TEST_BASE_ROWS,
-	{
-		kind: "code",
-		id: "test-5",
-		change: "added",
-		hunkIndex: 1,
-		new: {
-			number: 23,
-			spans: [
-				s("it", "fn"),
-				s("("),
-				s('"checks free shipping after discount"', "str"),
-				s(", () => {"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "test-6",
-		change: "added",
-		hunkIndex: 1,
-		new: {
-			number: 24,
-			spans: [
-				s("  const", "kw"),
-				s(" cart "),
-				s("=", "op"),
-				s(" "),
-				s("cartWithSubtotal", "fn"),
-				s("("),
-				s("5200", "num"),
-				s(");"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "test-7",
-		change: "added",
-		hunkIndex: 1,
-		new: {
-			number: 25,
-			spans: [
-				s("  cart."),
-				s("apply", "fn"),
-				s("({ code: "),
-				s('"SAVE10"', "str"),
-				s(", rate: "),
-				s("0.1", "num"),
-				s(" });"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "test-8",
-		change: "added",
-		hunkIndex: 1,
-		new: {
-			number: 26,
-			spans: [
-				s("  expect", "fn"),
-				s("(cart."),
-				s("shipping", "fn"),
-				s("()."),
-				s("amount", "member"),
-				s(")."),
-				s("toBe", "fn"),
-				s("("),
-				s("490", "num"),
-				s(");"),
-			],
-		},
-	},
-	{
-		kind: "code",
-		id: "test-9",
-		change: "added",
-		hunkIndex: 1,
-		new: { number: 27, spans: [s("});", "punct")] },
-	},
-];
-
 export const TWIN_FILES: readonly TwinFile[] = [
 	{
 		path: "src/cart.ts",
 		dir: "src",
 		name: "cart.ts",
 		status: "M",
-		added: 20,
-		removed: 3,
-		patchedAdded: 21,
-		patchedRemoved: 3,
-		rows: [...CART_COMMON_TOP, ...CART_SHIPPING_INITIAL],
-		patchedRows: [...CART_COMMON_TOP, ...CART_SHIPPING_PATCHED],
+		added: 19,
+		removed: 2,
+		rows: CART_ROWS,
 	},
 	{
 		path: "src/coupon.ts",
@@ -754,7 +1043,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "coupon-1",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 1,
 					spans: [s("export interface", "kw"), s(" "), s("Coupon", "type"), s(" {")],
@@ -764,7 +1052,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "coupon-2",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 2,
 					spans: [s("  readonly code", "member"), s(": "), s("string", "type"), s(";", "punct")],
@@ -774,7 +1061,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "coupon-3",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 3,
 					spans: [s("  readonly rate", "member"), s(": "), s("number", "type"), s(";", "punct")],
@@ -784,14 +1070,12 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "coupon-4",
 				change: "added",
-				hunkIndex: 0,
 				new: { number: 4, spans: [s("}", "punct")] },
 			},
 			{
 				kind: "code",
 				id: "coupon-5",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 6,
 					spans: [
@@ -823,7 +1107,7 @@ export const TWIN_FILES: readonly TwinFile[] = [
 		dir: "src",
 		name: "money.ts",
 		status: "M",
-		added: 5,
+		added: 3,
 		removed: 0,
 		initialViewed: true,
 		rows: [
@@ -908,7 +1192,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "money-4",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 18,
 					spans: [
@@ -929,7 +1212,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "money-5",
 				change: "added",
-				hunkIndex: 0,
 				new: {
 					number: 19,
 					spans: [
@@ -956,7 +1238,6 @@ export const TWIN_FILES: readonly TwinFile[] = [
 				kind: "code",
 				id: "money-6",
 				change: "added",
-				hunkIndex: 0,
 				new: { number: 20, spans: [s("}", "punct")] },
 			},
 		],
@@ -966,16 +1247,14 @@ export const TWIN_FILES: readonly TwinFile[] = [
 		dir: "tests",
 		name: "cart.test.ts",
 		status: "M",
-		added: 3,
+		added: 2,
 		removed: 0,
-		patchedAdded: 8,
-		patchedRemoved: 0,
-		rows: TEST_BASE_ROWS,
-		patchedRows: TEST_PATCHED_ROWS,
+		rows: TEST_ROWS,
 	},
 ];
 
 export const SHIPPING_THREAD_ID = "thread-shipping";
+export const COUPON_THREAD_ID = "thread-coupon-rate";
 
 export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 	{
@@ -1011,37 +1290,6 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 				s(" };"),
 			],
 		],
-		patchedAnchorPreview: [
-			[
-				s("const", "kw"),
-				s(" net "),
-				s("=", "op"),
-				s(" "),
-				s("subtract", "fn"),
-				s("("),
-				s("this", "kw"),
-				s("."),
-				s("subtotal", "fn"),
-				s("(), "),
-				s("this", "kw"),
-				s("."),
-				s("discount", "fn"),
-				s("());"),
-			],
-			[
-				s("const", "kw"),
-				s(" free "),
-				s("=", "op"),
-				s(" net."),
-				s("amount", "member"),
-				s(" "),
-				s(">=", "op"),
-				s(" "),
-				s("5000", "num"),
-				s(";", "punct"),
-			],
-		],
-		awaitingAgent: false,
 		resolved: false,
 		comments: [
 			{
@@ -1138,42 +1386,63 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 			},
 		],
 	},
+	{
+		id: COUPON_THREAD_ID,
+		filename: "src/coupon.ts",
+		anchorLabel: "src/coupon.ts:L6 [new]",
+		afterRowId: "coupon-5",
+		anchorPreview: [
+			[
+				s("export function", "kw"),
+				s(" "),
+				s("isValidRate", "fn"),
+				s("(rate: "),
+				s("number", "type"),
+				s("): "),
+				s("boolean", "type"),
+				s(" { "),
+				s("return", "kw"),
+				s(" rate "),
+				s(">", "op"),
+				s(" "),
+				s("0", "num"),
+				s(" && rate "),
+				s("<=", "op"),
+				s(" "),
+				s("1", "num"),
+				s("; }"),
+			],
+		],
+		resolved: true,
+		comments: [
+			{
+				id: "c-coupon-1",
+				author: "you",
+				role: "human",
+				timestamp: "20:41",
+				blocks: [
+					{
+						kind: "paragraph",
+						segments: [{ kind: "text", value: "Clamp coupon rate to (0, 1] before normalizing." }],
+					},
+				],
+			},
+			{
+				id: "c-coupon-2",
+				author: "pi",
+				role: "agent",
+				timestamp: "20:42",
+				blocks: [
+					{
+						kind: "paragraph",
+						segments: [
+							{ kind: "text", value: "Added " },
+							{ kind: "code", value: "isValidRate()" },
+							{ kind: "text", value: " rejecting zero, negative, and > 100% rates." },
+						],
+					},
+				],
+			},
+		],
+	},
 ];
-
-export const HUMAN_APPLY_COMMENT: TwinComment = {
-	id: "c-3",
-	author: "you",
-	role: "human",
-	timestamp: "20:48",
-	blocks: [
-		{
-			kind: "paragraph",
-			segments: [
-				{ kind: "text", value: "Yes, update " },
-				{ kind: "code", value: "shipping()" },
-				{ kind: "text", value: " and add a regression test." },
-			],
-		},
-	],
-};
-
-export const AGENT_PATCHED_COMMENT: TwinComment = {
-	id: "c-4",
-	author: "pi",
-	role: "agent",
-	timestamp: "20:48",
-	blocks: [
-		{
-			kind: "paragraph",
-			segments: [
-				{ kind: "text", value: "Updated " },
-				{ kind: "code", value: "shipping()" },
-				{ kind: "text", value: " to subtract " },
-				{ kind: "code", value: "discount()" },
-				{ kind: "text", value: " before the 50 EUR threshold and added a test in " },
-				{ kind: "code", value: "tests/cart.test.ts" },
-				{ kind: "text", value: "." },
-			],
-		},
-	],
-};

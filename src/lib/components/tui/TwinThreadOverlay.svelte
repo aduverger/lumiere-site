@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { TwinThread } from "#lib/tui/fixtures.ts";
+import { extractCommentPreview } from "#lib/tui/state.svelte.ts";
 import TwinCommentBlocks from "./TwinCommentBlocks.svelte";
 
 interface Props {
@@ -12,14 +13,7 @@ const { thread, focused, onOpenModal }: Props = $props();
 
 const latestComments = $derived(thread.comments.slice(-2));
 const hiddenCount = $derived(Math.max(0, thread.comments.length - latestComments.length));
-const firstLineSummary = $derived.by(() => {
-	const first = thread.comments[0];
-	const firstBlock = first?.blocks[0];
-	if (!first || !firstBlock || firstBlock.kind !== "paragraph") {
-		return "";
-	}
-	return firstBlock.segments.map((segment) => segment.value).join("");
-});
+const firstLineSummary = $derived(extractCommentPreview(thread.comments[0]));
 </script>
 
 {#if thread.resolved}
@@ -27,58 +21,41 @@ const firstLineSummary = $derived.by(() => {
 		type="button"
 		class="resolved-bar"
 		class:is-focused={focused}
+		tabindex="-1"
 		onclick={() => onOpenModal(thread.id)}
 	>
 		<span class="resolved-check" aria-hidden="true">✓</span>
 		<span>resolved · {thread.comments[0]?.author ?? "you"}: {firstLineSummary}</span>
 	</button>
 {:else}
-	<div class="overlay-wrap" class:is-focused={focused}>
-		<button
-			type="button"
-			class="overlay-box"
-			class:is-focused={focused}
-			aria-label={`Open review thread ${thread.anchorLabel}`}
-			onclick={() => onOpenModal(thread.id)}
-		>
-			<div class="overlay-top">
-				{#if thread.awaitingAgent}
-					<span class="awaiting-badge">
-						<span class="pulse" aria-hidden="true"></span>
-						awaiting agent
-					</span>
-				{/if}
-			</div>
-
-			<div class="overlay-body">
-				{#if hiddenCount > 0}
-					<div class="truncation">
-						⋯ {hiddenCount} earlier {hiddenCount === 1 ? "comment" : "comments"} (enter to view)
-					</div>
-				{/if}
-
-				{#each latestComments as comment (comment.id)}
-					<div class="comment">
-						<div class="comment-meta">
-							<span class="author" class:is-agent={comment.role === "agent"}>
-								{comment.author}
-							</span>
-							<span class="time">· {comment.timestamp}</span>
-						</div>
-						<TwinCommentBlocks blocks={comment.blocks.slice(0, 1)} compact />
-					</div>
-				{/each}
-
-				<div class="hint">
-					{#if thread.awaitingAgent}
-						pi is editing src/cart.ts and tests/cart.test.ts...
-					{:else}
-						⋯ enter to view full thread ({thread.comments.length} comments)
-					{/if}
+	<button
+		type="button"
+		class="overlay-box"
+		class:is-focused={focused}
+		tabindex="-1"
+		aria-label={`Open review thread ${thread.anchorLabel}`}
+		onclick={() => onOpenModal(thread.id)}
+	>
+		<div class="overlay-body">
+			{#if hiddenCount > 0}
+				<div class="truncation">
+					⋯ {hiddenCount} earlier {hiddenCount === 1 ? "comment" : "comments"} (enter to view)
 				</div>
-			</div>
-		</button>
-	</div>
+			{/if}
+
+			{#each latestComments as comment (comment.id)}
+				<div class="comment">
+					<div class="comment-meta">
+						<span class="author" class:is-agent={comment.role === "agent"}>
+							{comment.author}
+						</span>
+						<span class="time">· {comment.timestamp}</span>
+					</div>
+					<TwinCommentBlocks blocks={comment.blocks} compact />
+				</div>
+			{/each}
+		</div>
+	</button>
 {/if}
 
 <style>
@@ -91,11 +68,10 @@ const firstLineSummary = $derived.by(() => {
 		margin: 0.2rem 0.5rem;
 		padding: 0.22rem 0.55rem;
 		border: 0;
-		border-left: 2px solid var(--border);
 		background: transparent;
 		color: var(--text-muted);
 		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		font-size: 0.73rem;
 		text-align: left;
 		cursor: pointer;
 		overflow: hidden;
@@ -106,7 +82,6 @@ const firstLineSummary = $derived.by(() => {
 	.resolved-bar.is-focused,
 	.resolved-bar:hover {
 		background: var(--selection-bg);
-		border-left-color: var(--accent);
 		color: var(--text-secondary);
 	}
 
@@ -115,23 +90,14 @@ const firstLineSummary = $derived.by(() => {
 		flex-shrink: 0;
 	}
 
-	.overlay-wrap {
-		display: flex;
-		margin: 0.35rem 0.55rem 0.45rem 0.25rem;
-		padding-left: 0.45rem;
-		border-left: 3px solid var(--accent-muted);
-	}
-
-	.overlay-wrap.is-focused {
-		border-left-color: var(--accent);
-	}
-
 	.overlay-box {
 		appearance: none;
-		position: relative;
-		width: 100%;
-		padding: 0.55rem 0.7rem 0.45rem;
+		display: block;
+		width: calc(100% - 1.1rem);
+		margin: 0.28rem 0.55rem 0.35rem;
+		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--border);
+		border-radius: 0;
 		background: var(--bg);
 		color: var(--text-primary);
 		font-family: var(--font-mono);
@@ -143,55 +109,17 @@ const firstLineSummary = $derived.by(() => {
 		border-color: var(--accent);
 	}
 
-	.overlay-box:hover {
-		border-color: var(--accent);
-	}
-
-	.overlay-top {
-		position: absolute;
-		top: -0.58rem;
-		left: 0.55rem;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-	}
-
-	.awaiting-badge {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0 0.35rem;
-		background: var(--bg);
-		color: var(--modified);
-		font-size: 0.68rem;
-		font-weight: 500;
-	}
-
-	.pulse {
-		width: 6px;
-		height: 6px;
-		background: var(--accent-brand);
-		animation: pulse-blink 1s ease-in-out infinite;
-	}
-
-	@keyframes pulse-blink {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		50% {
-			opacity: 0.25;
-		}
+	.overlay-box:hover:not(.is-focused) {
+		border-color: var(--border-focused);
 	}
 
 	.overlay-body {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.42rem;
 	}
 
-	.truncation,
-	.hint {
+	.truncation {
 		color: var(--text-muted);
 		font-style: italic;
 		font-size: 0.7rem;
@@ -200,7 +128,7 @@ const firstLineSummary = $derived.by(() => {
 	.comment {
 		display: flex;
 		flex-direction: column;
-		gap: 0.14rem;
+		gap: 0.16rem;
 	}
 
 	.comment-meta {

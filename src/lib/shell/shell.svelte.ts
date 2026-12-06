@@ -1,6 +1,21 @@
+import type { TwinPane, TwinViewMode } from "#lib/tui/state.svelte.ts";
+
+export interface ActiveTuiBridge {
+	readonly viewMode: TwinViewMode;
+	readonly activePane: TwinPane;
+	readonly handleKeydown: (event: KeyboardEvent) => boolean;
+	readonly toggleSidebar: () => void;
+	readonly toggleViewMode: () => void;
+	readonly focusPane: (pane: TwinPane) => void;
+	readonly stepFocus: (delta: 1 | -1) => void;
+	readonly openComment: () => void;
+	readonly openThreads: () => void;
+}
+
 class ShellController {
 	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
+	activeTui = $state<ActiveTuiBridge | null>(null);
 
 	openSearch(): void {
 		this.searchOpen = true;
@@ -14,9 +29,20 @@ class ShellController {
 		this.sidebarOpen = !this.sidebarOpen;
 	}
 
+	setActiveTui(bridge: ActiveTuiBridge | null): void {
+		this.activeTui = bridge;
+	}
+
+	clearActiveTui(bridge: ActiveTuiBridge): void {
+		if (this.activeTui === bridge) {
+			this.activeTui = null;
+		}
+	}
+
 	reset(): void {
 		this.searchOpen = false;
 		this.sidebarOpen = true;
+		this.activeTui = null;
 	}
 }
 

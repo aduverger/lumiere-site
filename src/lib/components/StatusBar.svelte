@@ -1,17 +1,26 @@
 <script lang="ts">
+import type { ActiveTuiBridge } from "#lib/shell/shell.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
+	activeTui?: ActiveTuiBridge | null;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
 	onPrevPage?: () => void;
 	onNextPage?: () => void;
 }
 
-const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch, onPrevPage, onNextPage }: Props =
-	$props();
+const {
+	currentPath,
+	isDocsRoute,
+	activeTui = null,
+	onToggleSidebar,
+	onOpenSearch,
+	onPrevPage,
+	onNextPage,
+}: Props = $props();
 
 const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 </script>
@@ -43,7 +52,101 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 	</div>
 
 	<div class="status-right">
-		{#if isDocsRoute}
+		{#if activeTui}
+			<button
+				type="button"
+				class="hint"
+				aria-label="Toggle TUI file tree"
+				onclick={activeTui.toggleSidebar}
+			>
+				<Kbd>Tab</Kbd>
+				<span>files</span>
+			</button>
+
+			<span class="hint-group tui-secondary" role="group" aria-label="Switch TUI pane">
+				<span class="hint-keys">
+					<button
+						type="button"
+						class="hint-key"
+						class:is-active={activeTui.activePane === "files"}
+						aria-label="Focus files pane"
+						onclick={() => activeTui.focusPane("files")}
+					>
+						<Kbd>1</Kbd>
+					</button>
+					<button
+						type="button"
+						class="hint-key"
+						class:is-active={activeTui.activePane === "diff"}
+						aria-label="Focus diff pane"
+						onclick={() => activeTui.focusPane("diff")}
+					>
+						<Kbd>2</Kbd>
+					</button>
+				</span>
+				<span class="hint-label">pane</span>
+			</span>
+
+			<span class="hint-group tui-wide" aria-label="Arrow key navigation">
+				<span class="hint-keys">
+					<Kbd>↑</Kbd>
+					<Kbd>↓</Kbd>
+				</span>
+				<span class="hint-label">nav</span>
+			</span>
+
+			<span class="hint-group" role="group" aria-label="Hunk navigation">
+				<span class="hint-keys">
+					<button
+						type="button"
+						class="hint-key"
+						aria-label="Previous hunk"
+						onclick={() => activeTui.stepFocus(-1)}
+					>
+						<Kbd>[</Kbd>
+					</button>
+					<button
+						type="button"
+						class="hint-key"
+						aria-label="Next hunk"
+						onclick={() => activeTui.stepFocus(1)}
+					>
+						<Kbd>]</Kbd>
+					</button>
+				</span>
+				<span class="hint-label">hunks</span>
+			</span>
+
+			<button
+				type="button"
+				class="hint"
+				aria-label={activeTui.viewMode === "hunks" ? "Show full file" : "Show hunks only"}
+				onclick={activeTui.toggleViewMode}
+			>
+				<Kbd>z</Kbd>
+				<span>{activeTui.viewMode === "hunks" ? "full" : "hunks"}</span>
+			</button>
+
+			<button
+				type="button"
+				class="hint tui-secondary"
+				aria-label="Add review comment"
+				onclick={activeTui.openComment}
+			>
+				<Kbd>i</Kbd>
+				<span>comment</span>
+			</button>
+
+			<button
+				type="button"
+				class="hint tui-secondary"
+				aria-label="Open threads list"
+				onclick={activeTui.openThreads}
+			>
+				<Kbd>I</Kbd>
+				<span>threads</span>
+			</button>
+		{:else if isDocsRoute}
 			<button
 				type="button"
 				class="hint"
@@ -53,31 +156,31 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 				<Kbd>Tab</Kbd>
 				<span>files</span>
 			</button>
-		{/if}
-		{#if hasItemNav}
-			<span class="hint-group" role="group" aria-label="Page navigation">
-				<span class="hint-keys">
-					<button
-						type="button"
-						class="hint-key"
-						aria-label="Previous page"
-						disabled={!onPrevPage}
-						onclick={onPrevPage}
-					>
-						<Kbd>[</Kbd>
-					</button>
-					<button
-						type="button"
-						class="hint-key"
-						aria-label="Next page"
-						disabled={!onNextPage}
-						onclick={onNextPage}
-					>
-						<Kbd>]</Kbd>
-					</button>
+			{#if hasItemNav}
+				<span class="hint-group" role="group" aria-label="Page navigation">
+					<span class="hint-keys">
+						<button
+							type="button"
+							class="hint-key"
+							aria-label="Previous page"
+							disabled={!onPrevPage}
+							onclick={onPrevPage}
+						>
+							<Kbd>[</Kbd>
+						</button>
+						<button
+							type="button"
+							class="hint-key"
+							aria-label="Next page"
+							disabled={!onNextPage}
+							onclick={onNextPage}
+						>
+							<Kbd>]</Kbd>
+						</button>
+					</span>
+					<span class="hint-label">pages</span>
 				</span>
-				<span class="hint-label">pages</span>
-			</span>
+			{/if}
 		{/if}
 		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
@@ -176,7 +279,7 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 	.status-right {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.9rem;
+		gap: 0.85rem;
 		flex-shrink: 0;
 	}
 
@@ -225,14 +328,26 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 		cursor: default;
 	}
 
+	.hint-key.is-active :global(.kbd) {
+		border-color: var(--border-focused);
+		color: var(--accent);
+	}
+
 	.hint-key:not(:disabled):hover :global(.kbd),
 	.hint:hover :global(.kbd) {
 		border-color: var(--border-focused);
 		color: var(--text-primary);
 	}
 
+	@media (max-width: 1080px) {
+		.tui-wide {
+			display: none;
+		}
+	}
+
 	@media (max-width: 900px) {
-		.status-path {
+		.status-path,
+		.tui-secondary {
 			display: none;
 		}
 	}

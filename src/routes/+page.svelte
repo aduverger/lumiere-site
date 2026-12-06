@@ -448,6 +448,12 @@ const CODE_SOURCES = [
 	{ cmd: "--pr 123", note: "GitHub PR sync" },
 	{ cmd: "workspace/", note: "Multi-repo" },
 ] as const;
+
+let previewStageEl = $state<HTMLElement | undefined>(undefined);
+
+function scrollToTui(): void {
+	previewStageEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 </script>
 
 <svelte:head>
@@ -579,9 +585,22 @@ const CODE_SOURCES = [
 				</div>
 			</div>
 		</div>
+
+		<button
+			type="button"
+			class="hero-cue"
+			aria-label="Scroll to interactive TUI preview"
+			onclick={scrollToTui}
+		>
+			<span class="cue-dot" aria-hidden="true"></span>
+			<span class="cue-label">interactive tui</span>
+			<svg class="cue-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true">
+				<path d="M6 2v7.5M2.75 6.5 6 9.75 9.25 6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" />
+			</svg>
+		</button>
 	</section>
 
-	<section class="preview-stage" aria-label="Interactive preview">
+	<section bind:this={previewStageEl} id="preview-stage" class="preview-stage" aria-label="Interactive preview">
 		<LumiereTwin />
 	</section>
 
@@ -1229,11 +1248,62 @@ const CODE_SOURCES = [
 		text-decoration: none;
 	}
 
-	/* Scroll stop 1: Mini-TUI */
+	.hero-cue {
+		position: absolute;
+		bottom: 1.5rem;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 3;
+		appearance: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.42rem 0.78rem;
+		border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+		backdrop-filter: blur(4px);
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.73rem;
+		letter-spacing: 0.02em;
+		cursor: pointer;
+		transition:
+			border-color 140ms ease,
+			color 140ms ease,
+			background-color 140ms ease;
+	}
+
+	.hero-cue:hover {
+		border-color: var(--border-focused);
+		background: color-mix(in srgb, var(--surface-code) 92%, transparent);
+		color: var(--text-primary);
+	}
+
+	.cue-dot {
+		width: 5px;
+		height: 5px;
+		background: var(--accent-brand);
+		flex-shrink: 0;
+	}
+
+	.cue-arrow {
+		color: var(--accent);
+		transition: transform 160ms ease;
+	}
+
+	.hero-cue:hover .cue-arrow {
+		transform: translateY(2px);
+	}
+
+	/* Scroll stop 1: Viewport-sized Mini-TUI */
 	.preview-stage {
-		max-width: 1120px;
+		min-height: calc(100svh - var(--statusbar-height));
+		max-width: 1280px;
 		margin: 0 auto;
-		padding: 5rem 1.5rem 5.5rem;
+		padding: 1.25rem 1.5rem;
+		display: flex;
+		align-items: center;
 	}
 
 	/* Architectural bands */
@@ -1716,7 +1786,7 @@ const CODE_SOURCES = [
 		}
 
 		.preview-stage {
-			padding: 2.5rem 1rem 4rem;
+			padding: 0.75rem 0.75rem;
 		}
 	}
 </style>

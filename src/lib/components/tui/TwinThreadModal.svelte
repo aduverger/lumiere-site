@@ -1,32 +1,52 @@
 <script lang="ts">
 import type { TwinThread } from "#lib/tui/fixtures.ts";
-import type { AgentLoopPhase } from "#lib/tui/state.svelte.ts";
 import TwinCodeSpans from "./TwinCodeSpans.svelte";
 import TwinCommentBlocks from "./TwinCommentBlocks.svelte";
+import TwinInlineComposer from "./TwinInlineComposer.svelte";
 
 interface Props {
 	thread: TwinThread;
-	isPatched: boolean;
-	agentPhase: AgentLoopPhase;
+	replying: boolean;
 	onClose: () => void;
+	onStartReply: () => void;
+	onSubmitReply: (body: string) => void;
+	onCancelReply: () => void;
 	onToggleResolve: () => void;
-	onTriggerAgentPatch: () => void;
+	onJump: () => void;
 }
 
-const { thread, isPatched, agentPhase, onClose, onToggleResolve, onTriggerAgentPatch }: Props =
-	$props();
+const {
+	thread,
+	replying,
+	onClose,
+	onStartReply,
+	onSubmitReply,
+	onCancelReply,
+	onToggleResolve,
+	onJump,
+}: Props = $props();
 
-let frameEl = $state<HTMLDivElement | undefined>(undefined);
+let bodyEl = $state<HTMLDivElement | undefined>(undefined);
 
-$effect(() => {
-	void agentPhase;
-	frameEl?.focus({ preventScroll: true });
-});
-
-const previewLines = $derived(isPatched ? thread.patchedAnchorPreview : thread.anchorPreview);
 const commentCountLabel = $derived(
 	`${thread.comments.length} ${thread.comments.length === 1 ? "comment" : "comments"}`,
 );
+
+export function scrollBody(deltaPx: number): void {
+	if (!bodyEl) {
+		return;
+	}
+	bodyEl.scrollTop += deltaPx;
+}
+
+$effect(() => {
+	void thread.comments.length;
+	queueMicrotask(() => {
+		if (bodyEl) {
+			bodyEl.scrollTop = bodyEl.scrollHeight;
+		}
+	});
+});
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -39,11 +59,9 @@ const commentCountLabel = $derived(
 	}}
 >
 	<div
-		bind:this={frameEl}
 		class="modal-frame"
 		role="dialog"
 		aria-modal="false"
-		tabindex="-1"
 		aria-label={`Thread view ${thread.anchorLabel}`}
 	>
 		<div class="modal-title">
@@ -52,18 +70,17 @@ const commentCountLabel = $derived(
 				<span class="title-sep">·</span>
 				<span class="badge-resolved">resolved</span>
 			{/if}
-			{#if thread.awaitingAgent}
-				<span class="title-sep">·</span>
-				<span class="badge-awaiting">awaiting agent</span>
-			{/if}
 		</div>
 
-		<div class="modal-body">
-			<div class="anchor-preview">
-				{#each previewLines as line, index (index)}
-					<div class="preview-line"><TwinCodeSpans spans={line} /></div>
-				{/each}
-			</div>
+		<div bind:this={bodyEl} class="modal-body">
+			{#if thread.anchorPreview.length > 0}
+				<div class="anchor-preview">
+					{#each thread.anchorPreview as line, index (index)}
+						<div class="preview-line"><TwinCodeSpans spans={line} /></div>
+					{/each}
+				</div>
+				<hr class="divider" />
+			{/if}
 
 			<div class="comments-list">
 				{#each thread.comments as comment, index (comment.id)}
@@ -84,34 +101,36 @@ const commentCountLabel = $derived(
 		</div>
 
 		<div class="reply-bar">
-			{#if agentPhase === "idle"}
-				<button type="button" class="reply-box is-actionable" onclick={onTriggerAgentPatch}>
-					<span class="reply-prompt">Reply:</span>
-					<span class="reply-text">“Yes, update shipping() and add a regression test.”</span>
-					<span class="reply-cta">Send to pi ↵</span>
-				</button>
-			{:else if agentPhase === "awaiting"}
-				<div class="reply-box is-busy" role="status">
-					<span class="busy-dot" aria-hidden="true"></span>
-					<span>Waiting for pi to reply and update the diff...</span>
-				</div>
+			{#if replying}
+				<TwinInlineComposer
+					placeholder="Reply to thread..."
+					onSubmit={onSubmitReply}
+					onCancel={onCancelReply}
+				/>
 			{:else}
-				<div class="reply-box is-done">
-					<span>Patch applied live to src/cart.ts and tests/cart.test.ts</span>
-				</div>
+				<button type="button" class="reply-placeholder" tabindex="-1" onclick={onStartReply}>
+					Reply... (i / enter)
+				</button>
 			{/if}
 		</div>
 
-		<div class="modal-footer">
-			<button type="button" class="foot-action" onclick={onToggleResolve}>
-				<strong>x</strong>
-				{thread.resolved ? "reopen" : "resolve"}
-			</button>
-			<span class="foot-sep" aria-hidden="true">│</span>
-			<button type="button" class="foot-action" onclick={onClose}>
-				<strong>esc</strong> close
-			</button>
-		</div>
+		{#if !replying}
+			<div class="modal-footer">
+				<span class="foot-hint">↑/↓ scroll</span>
+				<span class="foot-sep" aria-hidden="true">│</span>
+				<button type="button" class="foot-action" tabindex="-1" onclick={onStartReply}>
+					i/enter reply
+				</button>
+				<span class="foot-sep" aria-hidden="true">│</span>
+				<button type="button" class="foot-action" tabindex="-1" onclick={onToggleResolve}>
+					x {thread.resolved ? "reopen" : "resolve"}
+				</button>
+				<span class="foot-sep" aria-hidden="true">│</span>
+				<button type="button" class="foot-action" tabindex="-1" onclick={onJump}>g jump</button>
+				<span class="foot-sep" aria-hidden="true">│</span>
+				<button type="button" class="foot-action" tabindex="-1" onclick={onClose}>esc close</button>
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -123,13 +142,14 @@ const commentCountLabel = $derived(
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 1.15rem;
-		background: rgba(10, 12, 16, 0.72);
+		padding: 1.5rem;
+		background: rgba(12, 15, 19, 0.78);
 	}
 
 	.modal-frame {
 		position: relative;
-		width: min(680px, 100%);
+		width: min(85%, 780px);
+		height: 85%;
 		max-height: 100%;
 		display: flex;
 		flex-direction: column;
@@ -137,7 +157,7 @@ const commentCountLabel = $derived(
 		border-radius: var(--radius-md);
 		background: var(--bg);
 		font-family: var(--font-mono);
-		box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+		box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
 	}
 
 	.modal-title {
@@ -147,9 +167,9 @@ const commentCountLabel = $derived(
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		padding: 0 0.4rem;
+		padding: 0 0.45rem;
 		background: var(--bg);
-		font-size: 0.72rem;
+		font-size: 0.73rem;
 		font-weight: 600;
 		color: var(--text-secondary);
 		max-width: calc(100% - 1.7rem);
@@ -166,23 +186,22 @@ const commentCountLabel = $derived(
 		color: var(--added);
 	}
 
-	.badge-awaiting {
-		color: var(--modified);
-	}
-
 	.modal-body {
 		flex: 1;
+		min-height: 0;
 		overflow-y: auto;
-		padding: 1.05rem 1.1rem 0.75rem;
+		padding: 1.15rem 1.25rem 0.75rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.7rem;
+		gap: 0.75rem;
+		scrollbar-width: thin;
+		scrollbar-color: var(--border) transparent;
 	}
 
 	.anchor-preview {
 		border-left: 2px solid var(--border);
 		background: var(--surface-code);
-		padding: 0.45rem 0.65rem;
+		padding: 0.5rem 0.7rem;
 		font-size: 0.75rem;
 		line-height: 1.5;
 		overflow-x: auto;
@@ -195,7 +214,7 @@ const commentCountLabel = $derived(
 	.comments-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.65rem;
+		gap: 0.75rem;
 	}
 
 	.divider {
@@ -207,7 +226,7 @@ const commentCountLabel = $derived(
 	.comment {
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
+		gap: 0.28rem;
 	}
 
 	.comment-head {
@@ -231,81 +250,38 @@ const commentCountLabel = $derived(
 	}
 
 	.reply-bar {
-		padding: 0 1.1rem 0.5rem;
+		flex-shrink: 0;
+		padding: 0.35rem 1.25rem 0.45rem;
 	}
 
-	.reply-box {
+	.reply-placeholder {
+		appearance: none;
 		width: 100%;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.6rem;
-		padding: 0.45rem 0.65rem;
+		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--border);
 		background: var(--bg);
 		color: var(--text-muted);
 		font-family: var(--font-mono);
-		font-size: 0.73rem;
+		font-size: 0.74rem;
+		font-style: italic;
 		text-align: left;
+		cursor: text;
 	}
 
-	.reply-box.is-actionable {
+	.reply-placeholder:hover {
 		border-color: var(--border-focused);
-		background: var(--selection-bg);
-		color: var(--text-primary);
-		cursor: pointer;
-	}
-
-	.reply-box.is-actionable:hover {
-		border-color: var(--accent-brand);
-	}
-
-	.reply-prompt {
-		color: var(--accent);
-		font-weight: 600;
-		flex-shrink: 0;
-	}
-
-	.reply-text {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.reply-cta {
-		color: var(--accent);
-		font-weight: 600;
-		flex-shrink: 0;
-	}
-
-	.reply-box.is-busy {
-		justify-content: flex-start;
-		color: var(--modified);
-		border-color: var(--border-focused);
-	}
-
-	.busy-dot {
-		width: 6px;
-		height: 6px;
-		background: var(--accent-brand);
-		flex-shrink: 0;
-	}
-
-	.reply-box.is-done {
-		justify-content: flex-start;
-		color: var(--added);
-		border-color: var(--border-subtle);
+		color: var(--text-secondary);
 	}
 
 	.modal-footer {
+		flex-shrink: 0;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		gap: 0.65rem;
-		padding: 0.3rem 0.85rem 0.55rem;
-		font-size: 0.7rem;
+		gap: 0.55rem;
+		padding: 0.2rem 0.85rem 0.55rem;
+		font-size: 0.71rem;
 		color: var(--text-muted);
 	}
 
@@ -316,22 +292,26 @@ const commentCountLabel = $derived(
 	.foot-action {
 		appearance: none;
 		border: 0;
-		padding: 0.1rem 0.25rem;
+		padding: 0.1rem 0.2rem;
 		background: transparent;
 		color: var(--text-muted);
 		font-family: var(--font-mono);
-		font-size: 0.7rem;
+		font-size: 0.71rem;
 		cursor: pointer;
 	}
 
-	.foot-action strong {
-		color: var(--text-secondary);
-		font-weight: 500;
-		margin-right: 0.25rem;
+	.foot-action:hover {
+		color: var(--accent);
 	}
 
-	.foot-action:hover,
-	.foot-action:hover strong {
-		color: var(--accent);
+	@media (max-width: 820px) {
+		.modal-scrim {
+			padding: 0.75rem;
+		}
+
+		.modal-frame {
+			width: 100%;
+			height: 92%;
+		}
 	}
 </style>

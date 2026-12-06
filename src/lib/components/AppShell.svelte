@@ -37,6 +37,11 @@ $effect(() => {
 });
 
 function handleWindowKeydown(event: KeyboardEvent): void {
+	if (!shell.searchOpen && !isDocsRoute && shell.activeTui?.handleKeydown(event)) {
+		event.preventDefault();
+		return;
+	}
+
 	const action = classifyShortcut(event, {
 		modalOpen: shell.searchOpen,
 		hasSidebar: isDocsRoute,
@@ -83,6 +88,7 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 	<StatusBar
 		{currentPath}
 		{isDocsRoute}
+		activeTui={!isDocsRoute ? shell.activeTui : null}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
 		onPrevPage={prevDocHref ? () => onNavigate(prevDocHref) : undefined}
