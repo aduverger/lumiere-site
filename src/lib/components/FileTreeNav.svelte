@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type DocNavSection, normalizeDocPath } from "#lib/docs/nav.ts";
+import { theme } from "#lib/theme/theme.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
@@ -12,12 +13,18 @@ interface Props {
 const { sections, currentPath, open, onToggle }: Props = $props();
 
 const normalizedPath = $derived(normalizeDocPath(currentPath));
+const wordmarkSrc = $derived(
+	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
+);
+const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/brand/logo-light.svg");
 </script>
 
 {#if open}
 	<aside class="tree" aria-label="Documentation navigation">
 		<div class="tree-header">
-			<span class="tree-title">FILES</span>
+			<a class="tree-brand" href="/" aria-label="Lumiere home">
+				<img src={wordmarkSrc} alt="lumiere" height="19" />
+			</a>
 			<button
 				type="button"
 				class="tree-toggle"
@@ -54,6 +61,9 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	</aside>
 {:else}
 	<div class="collapsed-rail">
+		<a class="rail-brand" href="/" aria-label="Lumiere home">
+			<img src={markSrc} alt="lumiere" height="18" />
+		</a>
 		<button
 			type="button"
 			class="rail-expand"
@@ -69,8 +79,8 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 <style>
 	.tree {
 		position: sticky;
-		top: var(--header-height);
-		max-height: calc(100dvh - var(--header-height) - var(--statusbar-height));
+		top: 0;
+		height: calc(100dvh - var(--statusbar-height));
 		width: 256px;
 		flex-shrink: 0;
 		border-right: 1px solid var(--border-subtle);
@@ -83,12 +93,13 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.7rem 1rem;
+		padding: 0.9rem 1rem;
 		border-bottom: 1px solid var(--border-subtle);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.08em;
-		color: var(--text-muted);
+	}
+
+	.tree-brand {
+		display: inline-flex;
+		align-items: center;
 	}
 
 	.tree-toggle {
@@ -170,8 +181,20 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	}
 
 	.collapsed-rail {
-		padding: 0.75rem 0.75rem 0;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		align-self: flex-start;
+		position: sticky;
+		top: 0;
+		padding: 0.9rem 0.85rem 0;
 		flex-shrink: 0;
+	}
+
+	.rail-brand {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.2rem;
 	}
 
 	.rail-expand {
@@ -197,10 +220,14 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	@media (max-width: 860px) {
 		.tree {
 			position: static;
-			max-height: none;
+			height: auto;
 			width: 100%;
 			border-right: 0;
 			border-bottom: 1px solid var(--border-subtle);
+		}
+
+		.collapsed-rail {
+			position: static;
 		}
 	}
 </style>

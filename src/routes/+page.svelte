@@ -1,636 +1,778 @@
 <script lang="ts">
-import FoldedBlock from "#lib/components/FoldedBlock.svelte";
-import HunkSection from "#lib/components/HunkSection.svelte";
-import InstallTabs from "#lib/components/InstallTabs.svelte";
-import Kbd from "#lib/components/Kbd.svelte";
-import SplitPane from "#lib/components/SplitPane.svelte";
-import ThreadNote from "#lib/components/ThreadNote.svelte";
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import { theme } from "#lib/theme/theme.svelte.ts";
 
-const benchmarkChartSrc = $derived(
-	theme.mode === "dark" ? "/assets/benchmarks-dark.svg" : "/assets/benchmarks-light.svg",
+const wordmarkSrc = $derived(
+	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
 );
+const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/brand/logo-light.svg");
 
-const METRICS = [
-	{ value: "21.7 ms", label: "Startup (small repo)", detail: "12.1 MB peak RSS" },
-	{ value: "25.2 ms", label: "Startup (300 files)", detail: "33.8× faster than hunk" },
-	{ value: "0.0%", label: "Idle CPU in --watch", detail: "Event-driven dirty redraws" },
-	{ value: "1.9 ms", label: "Median scroll step", detail: "6,000-line file · 400 hunks" },
+const CHAT_MESSAGES = [
+	{ author: "you", text: "In cart.ts, should free shipping check subtotal after discount?" },
+	{ author: "you", text: "Also in coupon.ts, clamp rate to 0..1" },
+	{ author: "agent", text: "Updated both files and adjusted the test suite." },
+	{ author: "you", text: "Wait — which line changed for the discount check?" },
 ] as const;
 
-const WORKFLOWS = [
+const ANCHORED_THREADS = [
 	{
-		tag: "GIT + JUJUTSU",
-		title: "Native repository backends",
-		command: "lumiere diff main..HEAD",
-		description:
-			"Reads Git via libgit2 and Jujutsu via jj-lib directly — uncommitted work, branches, commit ranges, or a single revision.",
+		anchor: "src/cart.ts:57",
+		state: "awaiting",
+		text: "Apply free shipping after discount?",
 	},
 	{
-		tag: "STACKED COMMITS",
-		title: "Step through commit stacks",
-		command: "lumiere diff main..HEAD --stacked",
-		description:
-			"Inspect each commit in a stack independently with Ctrl+h / Ctrl+l while keeping your sidebar and review context intact.",
+		anchor: "src/coupon.ts:14",
+		state: "resolved",
+		text: "Clamp coupon rate to 0..1",
 	},
 	{
-		tag: "GITHUB PRS",
-		title: "Bidirectional viewed-file sync",
-		command: "lumiere diff --pr 42",
-		description:
-			"Review pull requests locally in your terminal and sync viewed-file checkmarks back to GitHub automatically.",
-	},
-	{
-		tag: "WORKSPACES",
-		title: "Multi-repository folders",
-		command: "lumiere diff",
-		description:
-			"Launch inside a directory containing api/, web/, or mobile/. Switch repos with R without losing scroll positions or queued feedback.",
+		anchor: "tests/cart.test.ts:22",
+		state: "resolved",
+		text: "Cover net-amount threshold",
 	},
 ] as const;
 
-const NAV_BINDINGS = [
-	{ keys: ["Tab"], label: "Toggle the file tree sidebar" },
-	{ keys: ["z"], label: "Switch between hunks-only and full file" },
-	{ keys: ["[", "]"], label: "Step across hunks and open threads" },
-	{ keys: ["0", "-", "="], label: "Focus Old panel, New panel, or side-by-side" },
-	{ keys: ["v"], label: "Mark the current file viewed (syncs on PRs)" },
-	{ keys: ["Ctrl+f"], label: "Search across every changed file" },
-] as const;
-
-const AGENT_BINDINGS = [
-	{ keys: ["i"], label: "Comment on a selection, hunk, or file" },
-	{ keys: ["Enter"], label: "Send note immediately or open focused thread" },
-	{ keys: ["Alt+Enter"], label: "Queue notes to batch across files or repos" },
-	{ keys: ["s"], label: "Dispatch all queued notes in one prompt" },
-	{ keys: ["A"], label: "Attach to any running coding agent" },
-	{ keys: ["R"], label: "Switch repositories inside a workspace" },
+const CODE_SOURCES = [
+	{ cmd: "lumiere diff", note: "Git & Jujutsu" },
+	{ cmd: "--stacked", note: "Commit stacks" },
+	{ cmd: "--pr 123", note: "GitHub PR sync" },
+	{ cmd: "workspace/", note: "Multi-repo" },
 ] as const;
 </script>
 
 <svelte:head>
-	<title>Lumiere — Review diffs in the terminal</title>
+	<title>Lumiere — A diff-native interface to your coding agent</title>
 	<meta
 		name="description"
-		content="Review diffs in the terminal and discuss them live with your coding agent."
+		content="A diff-native interface to your coding agent. Discussions organized by diff in the terminal."
 	/>
 </svelte:head>
 
-<main class="page">
-	<section class="hero">
-		<div class="hero-copy">
-			<div class="hero-eyebrow">
-				<span class="dot" aria-hidden="true"></span>
-				<span>SIDE-BY-SIDE TERMINAL DIFF & AGENT REVIEW</span>
-			</div>
-			<h1>Review diffs in the terminal. Discuss them live with your agent.</h1>
-			<p class="lead">
-				Open uncommitted work, a feature branch, a GitHub pull request, or a multi-repo workspace.
-				Leave inline comments right on the code and read your coding agent’s replies inside the
-				diff.
-			</p>
-			<div class="hero-install">
-				<InstallTabs />
-			</div>
+<main class="home">
+	<section class="hero" aria-label="Introduction">
+		<div class="hero-center">
+			<h1 class="hero-brand">
+				<img class="hero-logo" src={wordmarkSrc} alt="lumiere" />
+			</h1>
+			<p class="hero-tagline">A diff-native interface to your coding agent.</p>
 			<div class="hero-actions">
-				<a class="action-primary" href="/docs/">Read the docs</a>
-				<a
-					class="action-secondary"
-					href="https://github.com/aduverger/lumiere"
-					rel="noreferrer"
-					target="_blank"
-				>
-					Source on GitHub
-				</a>
-				<span class="hero-hint">
-					Press <Kbd>/</Kbd> to search · <Kbd>t</Kbd> for theme · <Kbd>?</Kbd> for keys
-				</span>
+				<a class="btn-primary" href="/docs/getting-started/installation/">Install</a>
+				<a class="btn-secondary" href="/docs/">Documentation</a>
 			</div>
 		</div>
 
-		<div class="hero-stage">
-			<LumiereTwin />
-			<p class="stage-caption">
-				Interactive preview modeled on Lumiere’s terminal UI. Try clicking files, toggling
-				<Kbd>Tab</Kbd> or <Kbd>z</Kbd>, stepping <Kbd>[</Kbd><Kbd>]</Kbd>, or asking
-				<code>pi</code> to apply the fix.
+		<a class="scroll-cue" href="#preview" aria-label="Scroll to interactive preview">↓</a>
+	</section>
+
+	<section id="preview" class="preview-stage" aria-label="Interactive preview">
+		<LumiereTwin />
+	</section>
+
+	<section class="band" aria-labelledby="band-diff-chat">
+		<div class="band-head">
+			<h2 id="band-diff-chat">Organized by diff, not one chat stream</h2>
+			<p>
+				Linear chats tangle every file and edit into one scrollback. Lumiere anchors each
+				discussion to its hunk so you resolve them independently.
 			</p>
+		</div>
+
+		<div class="compare-diagram">
+			<div class="diagram-panel is-muted">
+				<div class="panel-bar">
+					<span>LINEAR CHAT</span>
+					<span class="panel-meta">1 thread · mixed context</span>
+				</div>
+				<div class="chat-stream">
+					{#each CHAT_MESSAGES as msg (msg.text)}
+						<div class="chat-row">
+							<span class="chat-author" class:is-agent={msg.author === "agent"}>{msg.author}</span>
+							<span class="chat-text">{msg.text}</span>
+						</div>
+					{/each}
+				</div>
+			</div>
+
+			<div class="diagram-panel is-focused">
+				<div class="panel-bar">
+					<span class="panel-title-amber">
+						<span class="amber-dot" aria-hidden="true"></span>
+						<span>LUMIERE · DIFF-ANCHORED</span>
+					</span>
+					<span class="panel-meta">same agent session</span>
+				</div>
+				<div class="thread-list">
+					{#each ANCHORED_THREADS as item (item.anchor)}
+						<div class="thread-row" class:is-resolved={item.state === "resolved"}>
+							<div class="thread-top">
+								<code class="thread-anchor">{item.anchor}</code>
+								<span
+									class="thread-badge"
+									class:is-awaiting={item.state === "awaiting"}
+									class:is-resolved={item.state === "resolved"}
+								>
+									{item.state === "resolved" ? "✓ resolved" : "awaiting reply"}
+								</span>
+							</div>
+							<div class="thread-text">{item.text}</div>
+						</div>
+					{/each}
+				</div>
+			</div>
 		</div>
 	</section>
 
-	<div class="stack">
-		<HunkSection
-			index="01"
-			eyebrow="AGENT LOOP"
-			title="Two-way threads anchored directly to the code"
-			meta="you ↔ agent"
-		>
-			<SplitPane
-				leftTitle="Before · copy-pasting diffs into chat"
-				rightTitle="Lumiere · inline threads in the terminal"
-				leftMeta="context lost"
-				rightMeta="live reply"
-			>
-				{#snippet left()}
-					<p class="pane-copy">
-						Switch out of your diff, paste file paths and line numbers into an agent prompt, wait
-						for edits, then re-open <code>git diff</code> to remember which hunks you already
-						checked.
-					</p>
-				{/snippet}
-				{#snippet right()}
-					<p class="pane-copy">
-						Comment directly on a hunk, line range, or file. Send immediately with
-						<Kbd>Enter</Kbd>, or queue notes across files with <Kbd>Alt+Enter</Kbd> and dispatch
-						them together with <Kbd>s</Kbd>. Replies stream back into the same thread.
-					</p>
-				{/snippet}
-			</SplitPane>
+	<section class="band" aria-labelledby="band-client">
+		<div class="band-head">
+			<h2 id="band-client">A review client for your agent session</h2>
+			<p>
+				Keep your agent running where it lives. Lumiere attaches beside it on any branch, commit
+				stack, pull request, or multi-repo workspace.
+			</p>
+		</div>
 
-			<div class="section-note">
-				<ThreadNote author="you" status="resolved" anchor="src/cart.ts:L57-58">
-					<p>
-						Keep <Kbd>Enter</Kbd> focused on sending right away, and use <Kbd>Alt+Enter</Kbd> to
-						queue notes across files before dispatching with <Kbd>s</Kbd>.
-					</p>
-					{#snippet reply()}
-						<p>
-							Agent replies arrive via <code>lumiere thread reply</code> with full Markdown and
-							fenced code blocks, while watch mode refreshes the diff as files change on disk.
-						</p>
-					{/snippet}
-				</ThreadNote>
+		<div class="topology">
+			<div class="topo-node">
+				<div class="topo-label">YOUR CODE</div>
+				<ul class="topo-list">
+					{#each CODE_SOURCES as source (source.cmd)}
+						<li>
+							<code>{source.cmd}</code>
+							<span>{source.note}</span>
+						</li>
+					{/each}
+				</ul>
 			</div>
 
-			<FoldedBlock label="unfold 4 lines · supported agents & terminal multiplexers">
-				<p>
-					Lumiere detects running agents in your repository or workspace — including
-					<strong>Pi</strong>, <strong>Claude Code</strong>, <strong>Codex</strong>, and
-					<strong>Antigravity</strong> — across tmux, Zellij, WezTerm, Ghostty, and Kitty. Threads
-					are stored locally and exposed through <code>lumiere thread list</code> and
-					<code>lumiere thread reply</code>, with zero lock-in to any single model provider.
-				</p>
-			</FoldedBlock>
-		</HunkSection>
-
-		<HunkSection
-			index="02"
-			eyebrow="PERFORMANCE"
-			title="Built in Rust to open in ~25 ms"
-			meta="libgit2 · Tree-sitter · Ratatui"
-		>
-			<div class="metrics-grid">
-				{#each METRICS as metric (metric.label)}
-					<div class="metric-card">
-						<div class="metric-value">{metric.value}</div>
-						<div class="metric-label">{metric.label}</div>
-						<div class="metric-detail">{metric.detail}</div>
-					</div>
-				{/each}
+			<div class="topo-arrow" aria-hidden="true">
+				<svg viewBox="0 0 44 16" width="44" height="16" fill="none">
+					<line x1="0" y1="8" x2="38" y2="8" stroke="currentColor" stroke-width="1.2" />
+					<path d="M33 3.5L39 8L33 12.5" stroke="currentColor" stroke-width="1.2" />
+				</svg>
 			</div>
 
-			<figure class="bench-figure">
-				<img
-					class="bench-img"
-					src={benchmarkChartSrc}
-					alt="End-to-end PTY benchmark comparison of Lumiere against plannotator-tui, hunk, and lumen across startup time, UI latency, and baseline memory"
-					width="920"
-					height="940"
-					loading="lazy"
-				/>
-			</figure>
-
-			<FoldedBlock label="unfold 5 lines · benchmark methodology & key optimizations">
-				<p>
-					Measured with <code>bench/bench.py</code> inside a real 140×40 pseudo-terminal (median of
-					5 runs, Linux aarch64 2 vCPU, warm page cache). Lumiere loads blobs lazily on demand,
-					compiles Tree-sitter grammars once per language via <code>OnceLock</code>, computes
-					repo-wide <code>+ / -</code> totals on a background thread, and skips redraws completely
-					while idle so <code>--watch</code> uses 0.0% CPU.
-				</p>
-			</FoldedBlock>
-		</HunkSection>
-
-		<HunkSection
-			index="03"
-			eyebrow="WORKFLOWS"
-			title="Git, Jujutsu, GitHub PRs, and multi-repo workspaces"
-			meta="one binary"
-		>
-			<div class="workflow-grid">
-				{#each WORKFLOWS as item (item.tag)}
-					<div class="workflow-card">
-						<div class="workflow-tag">{item.tag}</div>
-						<h3>{item.title}</h3>
-						<p>{item.description}</p>
-						<div class="workflow-cmd">
-							<span class="cmd-prompt" aria-hidden="true">$</span>
-							<code>{item.command}</code>
-						</div>
-					</div>
-				{/each}
+			<div class="topo-core">
+				<img src={markSrc} alt="" width="28" height="28" aria-hidden="true" />
+				<div class="topo-core-name">lumiere</div>
+				<div class="topo-core-sub">hunks-only · local threads</div>
 			</div>
-		</HunkSection>
 
-		<HunkSection
-			index="04"
-			eyebrow="CRAFT"
-			title="Keyboard-first navigation, mouse-friendly when you want it"
-			meta="hunks-only default · mouse click & drag"
-		>
-			<SplitPane
-				leftTitle="Navigation & views"
-				rightTitle="Review & coding agents"
-				leftMeta="single-key"
-				rightMeta="live loop"
-			>
-				{#snippet left()}
-					<ul class="binding-list">
-						{#each NAV_BINDINGS as row (row.label)}
-							<li class="binding-row">
-								<span class="binding-keys">
-									{#each row.keys as key (key)}
-										<Kbd>{key}</Kbd>
-									{/each}
-								</span>
-								<span class="binding-label">{row.label}</span>
-							</li>
-						{/each}
-					</ul>
-				{/snippet}
-				{#snippet right()}
-					<ul class="binding-list">
-						{#each AGENT_BINDINGS as row (row.label)}
-							<li class="binding-row">
-								<span class="binding-keys">
-									{#each row.keys as key (key)}
-										<Kbd>{key}</Kbd>
-									{/each}
-								</span>
-								<span class="binding-label">{row.label}</span>
-							</li>
-						{/each}
-					</ul>
-				{/snippet}
-			</SplitPane>
+			<div class="topo-arrow" aria-hidden="true">
+				<svg viewBox="0 0 44 16" width="44" height="16" fill="none">
+					<path d="M11 3.5L5 8L11 12.5" stroke="currentColor" stroke-width="1.2" />
+					<line x1="6" y1="8" x2="38" y2="8" stroke="currentColor" stroke-width="1.2" />
+					<path d="M33 3.5L39 8L33 12.5" stroke="currentColor" stroke-width="1.2" />
+				</svg>
+			</div>
 
-			<div class="handoff">
-				<div class="handoff-copy">
-					<h3>Ready to review in the terminal?</h3>
-					<p>
-						Read the documentation for installation, agent setup, CLI flags, themes, and
-						architecture internals.
-					</p>
+			<div class="topo-node">
+				<div class="topo-label">YOUR AGENT SESSION</div>
+				<div class="topo-group">
+					<span class="topo-sublabel">AGENTS</span>
+					<span class="topo-items">pi · Claude Code · Codex · Antigravity · OpenCode</span>
 				</div>
-				<div class="handoff-actions">
-					<a class="action-primary" href="/docs/">Open documentation</a>
-					<a
-						class="action-secondary"
-						href="https://github.com/aduverger/lumiere/releases"
-						rel="noreferrer"
-						target="_blank"
-					>
-						Latest release
-					</a>
+				<div class="topo-group">
+					<span class="topo-sublabel">TERMINALS & MULTIPLEXERS</span>
+					<span class="topo-items">Rex · Herdr · tmux · Zellij · cmux · Kitty · iTerm2</span>
 				</div>
 			</div>
-		</HunkSection>
+		</div>
+	</section>
+
+	<section class="band" aria-labelledby="band-perf">
+		<div class="band-head">
+			<h2 id="band-perf">Fast and quiet</h2>
+			<p>
+				Written in Rust with lazy file loading, on-demand Tree-sitter, and event-driven redraws.
+			</p>
+		</div>
+
+		<div class="perf-grid">
+			<div class="perf-card">
+				<div class="perf-label">STARTUP</div>
+				<div class="perf-value">~22 ms</div>
+				<div class="perf-detail">Small, 300-file, or 360k-line repos</div>
+				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
+					<line x1="0" y1="10" x2="240" y2="10" class="gauge-track" />
+					<rect x="0" y="7" width="12" height="6" rx="1.5" class="gauge-fill" />
+					<text x="0" y="23" class="gauge-tick">0 ms</text>
+					<text x="240" y="23" text-anchor="end" class="gauge-tick">500 ms</text>
+				</svg>
+			</div>
+
+			<div class="perf-card">
+				<div class="perf-label">RUNTIME</div>
+				<div class="perf-value">1.9 ms · 0.0%</div>
+				<div class="perf-detail">Median scroll frame · idle CPU in <code>--watch</code></div>
+				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
+					<polyline
+						points="0,12 42,12 45,3 48,12 114,12 117,5 120,12 186,12 189,4 192,12 240,12"
+						fill="none"
+						class="gauge-pulse"
+					/>
+					<text x="0" y="23" class="gauge-tick">idle</text>
+					<text x="240" y="23" text-anchor="end" class="gauge-tick">redraw on event</text>
+				</svg>
+			</div>
+
+			<div class="perf-card">
+				<div class="perf-label">MEMORY</div>
+				<div class="perf-value">12 MB</div>
+				<div class="perf-detail">Baseline RSS · lazy blobs &amp; grammars</div>
+				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
+					<line x1="0" y1="10" x2="240" y2="10" class="gauge-track" />
+					<rect x="0" y="7" width="15" height="6" rx="1.5" class="gauge-fill" />
+					<text x="0" y="23" class="gauge-tick">0 MB</text>
+					<text x="240" y="23" text-anchor="end" class="gauge-tick">200 MB</text>
+				</svg>
+			</div>
+		</div>
+
+		<a class="band-link" href="/docs/architecture/performance/">Benchmarks &amp; methodology →</a>
+	</section>
+
+	<div class="colophon">
+		<span class="colophon-meta">lumiere · MIT License</span>
+		<div class="colophon-links">
+			<a href="/docs/getting-started/installation/">Install</a>
+			<a href="/docs/">Documentation</a>
+			<a href="https://github.com/aduverger/lumiere" rel="noreferrer" target="_blank">GitHub</a>
+		</div>
 	</div>
 </main>
 
 <style>
-	.page {
-		max-width: var(--max-content-width);
+	.home {
 		width: 100%;
-		margin: 0 auto;
-		padding: 2.25rem 1.5rem 4.75rem;
 	}
 
+	/* Screen 1: Full-height minimal hero */
 	.hero {
+		position: relative;
+		min-height: calc(100svh - var(--statusbar-height));
 		display: flex;
 		flex-direction: column;
-		gap: 1.85rem;
-		margin-bottom: 3.5rem;
-	}
-
-	.hero-eyebrow {
-		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.74rem;
-		letter-spacing: 0.08em;
-		color: var(--text-muted);
+		justify-content: center;
+		padding: 3rem 1.5rem 5rem;
+		text-align: center;
 	}
 
-	.dot {
-		width: 7px;
-		height: 7px;
-		background: var(--accent-brand);
+	.hero-center {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.5rem;
+		max-width: 560px;
 	}
 
-	h1 {
-		max-width: 27ch;
-		font-size: clamp(1.95rem, 3.6vw, 2.85rem);
-		font-weight: 600;
-		line-height: 1.1;
-		letter-spacing: -0.025em;
-		margin-bottom: 0.9rem;
+	.hero-brand {
+		margin: 0;
+		line-height: 0;
 	}
 
-	.lead {
-		max-width: 60ch;
-		font-size: 1.04rem;
+	.hero-logo {
+		display: block;
+		height: clamp(46px, 6.4vw, 68px);
+		width: auto;
+	}
+
+	.hero-tagline {
+		margin: 0;
+		font-size: clamp(1.06rem, 1.8vw, 1.24rem);
+		font-weight: 400;
+		line-height: 1.5;
+		letter-spacing: -0.01em;
 		color: var(--text-secondary);
-		margin-bottom: 1.6rem;
-	}
-
-	.hero-install {
-		max-width: 680px;
-		margin-bottom: 1.15rem;
 	}
 
 	.hero-actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1rem;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
 	}
 
-	.action-primary,
-	.action-secondary {
+	.btn-primary,
+	.btn-secondary {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.48rem 0.95rem;
+		justify-content: center;
+		min-width: 132px;
+		padding: 0.62rem 1.25rem;
 		border-radius: var(--radius-sm);
 		font-family: var(--font-mono);
-		font-size: 0.82rem;
+		font-size: 0.84rem;
 		font-weight: 500;
 		text-decoration: none;
+		transition: border-color 120ms ease, opacity 120ms ease, color 120ms ease;
 	}
 
-	.action-primary {
-		border: 1px solid var(--border-focused);
-		background: var(--selection-bg);
-		color: var(--text-primary);
+	.btn-primary {
+		border: 1px solid var(--text-primary);
+		background: var(--text-primary);
+		color: var(--bg);
 	}
 
-	.action-primary:hover {
-		border-color: var(--accent-brand);
+	.btn-primary:hover {
+		opacity: 0.88;
 		text-decoration: none;
 	}
 
-	.action-secondary {
-		border: 1px solid var(--border-subtle);
-		background: var(--surface-code);
+	.btn-secondary {
+		border: 1px solid var(--border);
+		background: transparent;
 		color: var(--text-secondary);
 	}
 
-	.action-secondary:hover {
-		border-color: var(--border);
+	.btn-secondary:hover {
+		border-color: var(--border-focused);
 		color: var(--text-primary);
 		text-decoration: none;
 	}
 
-	.hero-hint {
+	.scroll-cue {
+		position: absolute;
+		bottom: 1.75rem;
+		left: 50%;
+		transform: translateX(-50%);
 		display: inline-flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.35rem;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		color: var(--line-number);
 		font-family: var(--font-mono);
-		font-size: 0.76rem;
+		font-size: 0.9rem;
+		text-decoration: none;
+	}
+
+	.scroll-cue:hover {
+		color: var(--accent);
+		text-decoration: none;
+	}
+
+	/* Scroll stop 1: Mini-TUI */
+	.preview-stage {
+		max-width: 1120px;
+		margin: 0 auto;
+		padding: 3.5rem 1.5rem 5.5rem;
+	}
+
+	/* Architectural bands */
+	.band {
+		max-width: 1040px;
+		margin: 0 auto;
+		padding: 5rem 1.5rem;
+		border-top: 1px solid var(--border-subtle);
+	}
+
+	.band-head {
+		max-width: 58ch;
+		margin-bottom: 2.25rem;
+	}
+
+	.band-head h2 {
+		font-size: clamp(1.35rem, 2.4vw, 1.72rem);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+		color: var(--text-primary);
+		margin-bottom: 0.65rem;
+	}
+
+	.band-head p {
+		color: var(--text-secondary);
+		font-size: 0.98rem;
+		line-height: 1.6;
+	}
+
+	/* Band 1: Linear chat vs Diff-anchored threads */
+	.compare-diagram {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.25rem;
+	}
+
+	.diagram-panel {
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--surface-code);
+		overflow: hidden;
+	}
+
+	.diagram-panel.is-focused {
+		border-color: var(--border-focused);
+		background: var(--bg);
+	}
+
+	.panel-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.55rem 0.9rem;
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--surface-raised);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
-	.hero-stage {
+	.diagram-panel.is-focused .panel-bar {
+		background: var(--selection-bg);
+	}
+
+	.panel-title-amber {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--text-primary);
+	}
+
+	.amber-dot {
+		width: 6px;
+		height: 6px;
+		background: var(--accent-brand);
+	}
+
+	.panel-meta {
+		letter-spacing: 0;
+		color: var(--line-number);
+	}
+
+	.chat-stream {
+		padding: 0.9rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.65rem;
 	}
 
-	.stage-caption {
+	.chat-row {
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr);
+		gap: 0.65rem;
+		align-items: baseline;
+		font-size: 0.84rem;
+		line-height: 1.45;
+		color: var(--text-muted);
+	}
+
+	.chat-row:last-child {
+		opacity: 0.72;
+	}
+
+	.chat-author {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--line-number);
+	}
+
+	.chat-author.is-agent {
+		color: var(--text-muted);
+	}
+
+	.thread-list {
+		padding: 0.85rem;
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+
+	.thread-row {
+		padding: 0.6rem 0.75rem;
+		border: 1px solid var(--border-subtle);
+		border-left: 2px solid var(--accent-brand);
+		border-radius: var(--radius-sm);
+		background: var(--surface-code);
+	}
+
+	.thread-row.is-resolved {
+		border-left-color: var(--added);
+		opacity: 0.85;
+	}
+
+	.thread-top {
+		display: flex;
 		align-items: center;
-		gap: 0.3rem;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.25rem;
 		font-family: var(--font-mono);
-		font-size: 0.74rem;
+		font-size: 0.72rem;
+	}
+
+	.thread-anchor {
+		color: var(--inline-code-fg);
+		font-size: 0.72rem;
+	}
+
+	.thread-badge {
 		color: var(--text-muted);
 	}
 
-	.stack {
-		display: flex;
-		flex-direction: column;
-		gap: 2rem;
-	}
-
-	.pane-copy {
-		color: var(--text-secondary);
-		font-size: 0.94rem;
-		line-height: 1.65;
-	}
-
-	.section-note {
-		margin-top: 1.1rem;
-	}
-
-	.metrics-grid {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 0.85rem;
-		margin-bottom: 1.25rem;
-	}
-
-	.metric-card {
-		padding: 0.9rem 1rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-md);
-		background: var(--bg);
-	}
-
-	.metric-value {
-		font-family: var(--font-mono);
-		font-size: 1.35rem;
-		font-weight: 600;
+	.thread-badge.is-awaiting {
 		color: var(--accent);
-		font-variant-numeric: tabular-nums;
-		margin-bottom: 0.2rem;
 	}
 
-	.metric-label {
-		font-size: 0.88rem;
-		font-weight: 500;
+	.thread-badge.is-resolved {
+		color: var(--added);
+	}
+
+	.thread-text {
+		font-size: 0.84rem;
 		color: var(--text-primary);
-		margin-bottom: 0.15rem;
+		line-height: 1.4;
 	}
 
-	.metric-detail {
-		font-family: var(--font-mono);
-		font-size: 0.74rem;
-		color: var(--text-muted);
+	/* Band 2: Code -> Lumiere <-> Agent Session topology */
+	.topology {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.85rem;
 	}
 
-	.bench-figure {
-		margin: 0;
+	.topo-node {
 		border: 1px solid var(--border-subtle);
 		border-radius: var(--radius-md);
-		background: var(--bg);
-		padding: 0.75rem;
-		overflow: hidden;
-	}
-
-	.bench-img {
-		display: block;
-		width: 100%;
-		max-width: 860px;
-		height: auto;
-		margin: 0 auto;
-	}
-
-	.workflow-grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-	}
-
-	.workflow-card {
+		background: var(--surface-code);
+		padding: 1rem 1.1rem;
 		display: flex;
 		flex-direction: column;
-		padding: 1.05rem 1.1rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-md);
-		background: var(--bg);
+		gap: 0.75rem;
+		height: 100%;
+		justify-content: center;
 	}
 
-	.workflow-tag {
+	.topo-label {
 		font-family: var(--font-mono);
 		font-size: 0.68rem;
 		letter-spacing: 0.08em;
-		color: var(--accent);
-		margin-bottom: 0.35rem;
+		color: var(--line-number);
 	}
 
-	.workflow-card h3 {
-		font-size: 0.98rem;
-		font-weight: 600;
-		margin-bottom: 0.4rem;
-	}
-
-	.workflow-card p {
-		flex: 1;
-		color: var(--text-secondary);
-		font-size: 0.9rem;
-		line-height: 1.6;
-		margin-bottom: 0.85rem;
-	}
-
-	.workflow-cmd {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.45rem 0.65rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-sm);
-		background: var(--surface-code);
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		overflow-x: auto;
-	}
-
-	.cmd-prompt {
-		color: var(--accent);
-		user-select: none;
-	}
-
-	.workflow-cmd code {
-		color: var(--text-primary);
-		font-size: inherit;
-	}
-
-	.binding-list {
+	.topo-list {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.55rem;
+		gap: 0.48rem;
 	}
 
-	.binding-row {
+	.topo-list li {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		justify-content: space-between;
 		gap: 0.75rem;
-		font-size: 0.86rem;
+		font-size: 0.82rem;
 	}
 
-	.binding-keys {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		flex-shrink: 0;
+	.topo-list code {
+		color: var(--text-primary);
+		font-size: 0.78rem;
 	}
 
-	.binding-label {
-		color: var(--text-secondary);
+	.topo-list span {
+		color: var(--text-muted);
+		font-size: 0.78rem;
 		text-align: right;
 	}
 
-	.handoff {
-		margin-top: 1.25rem;
-		padding: 1.15rem 1.25rem;
+	.topo-core {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		padding: 1.25rem 1.45rem;
 		border: 1px solid var(--border-focused);
 		border-radius: var(--radius-md);
-		background: var(--bg);
+		background: var(--selection-bg);
+		text-align: center;
+	}
+
+	.topo-core-name {
+		font-family: var(--font-mono);
+		font-size: 0.92rem;
+		font-weight: 600;
+		color: var(--text-primary);
+	}
+
+	.topo-core-sub {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
+	.topo-arrow {
+		color: var(--border);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.topo-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.22rem;
+	}
+
+	.topo-sublabel {
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.07em;
+		color: var(--accent);
+	}
+
+	.topo-items {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		line-height: 1.55;
+		color: var(--text-secondary);
+	}
+
+	/* Band 3: 3 aggregated performance metrics */
+	.perf-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.1rem;
+		margin-bottom: 1.35rem;
+	}
+
+	.perf-card {
+		display: flex;
+		flex-direction: column;
+		padding: 1.1rem 1.15rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--surface-code);
+	}
+
+	.perf-label {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		color: var(--line-number);
+		margin-bottom: 0.45rem;
+	}
+
+	.perf-value {
+		font-family: var(--font-mono);
+		font-size: 1.5rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		color: var(--text-primary);
+		font-variant-numeric: tabular-nums;
+		margin-bottom: 0.25rem;
+	}
+
+	.perf-detail {
+		font-size: 0.84rem;
+		color: var(--text-muted);
+		margin-bottom: 1.15rem;
+	}
+
+	.perf-detail code {
+		color: var(--inline-code-fg);
+		font-size: 0.88em;
+	}
+
+	.perf-gauge {
+		width: 100%;
+		height: 24px;
+		margin-top: auto;
+		display: block;
+	}
+
+	.gauge-track {
+		stroke: var(--border);
+		stroke-width: 1.5;
+	}
+
+	.gauge-fill {
+		fill: var(--accent-brand);
+	}
+
+	.gauge-pulse {
+		stroke: var(--accent-brand);
+		stroke-width: 1.5;
+		stroke-linejoin: round;
+	}
+
+	.gauge-tick {
+		fill: var(--line-number);
+		font-family: var(--font-mono);
+		font-size: 8.5px;
+	}
+
+	.band-link {
+		display: inline-block;
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		color: var(--accent);
+	}
+
+	/* Quiet closing line */
+	.colophon {
+		max-width: 1040px;
+		margin: 0 auto;
+		padding: 2rem 1.5rem 3.5rem;
+		border-top: 1px solid var(--border-subtle);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--line-number);
 	}
 
-	.handoff-copy h3 {
-		font-size: 1rem;
-		font-weight: 600;
-		margin-bottom: 0.25rem;
-	}
-
-	.handoff-copy p {
-		color: var(--text-secondary);
-		font-size: 0.9rem;
-	}
-
-	.handoff-actions {
-		display: flex;
-		flex-wrap: wrap;
+	.colophon-links {
+		display: inline-flex;
 		align-items: center;
-		gap: 0.65rem;
+		gap: 1.25rem;
 	}
 
-	code {
-		color: var(--inline-code-fg);
-		font-size: 0.88em;
+	.colophon-links a {
+		color: var(--text-muted);
+		text-decoration: none;
 	}
 
-	@media (max-width: 900px) {
-		.metrics-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+	.colophon-links a:hover {
+		color: var(--text-primary);
+		text-decoration: none;
 	}
 
-	@media (max-width: 720px) {
-		.page {
-			padding: 2rem 1rem 3.5rem;
-		}
-
-		.workflow-grid {
+	@media (max-width: 920px) {
+		.topology {
 			grid-template-columns: minmax(0, 1fr);
 		}
 
-		.metrics-grid {
+		.topo-arrow {
+			transform: rotate(90deg);
+			padding: 0.2rem 0;
+		}
+	}
+
+	@media (max-width: 780px) {
+		.compare-diagram,
+		.perf-grid {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.band {
+			padding: 3.5rem 1.15rem;
+		}
+
+		.preview-stage {
+			padding: 2.5rem 1rem 4rem;
 		}
 	}
 </style>

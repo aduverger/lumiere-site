@@ -30,7 +30,7 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 				target,
 				props: {
 					sections: DOCS_NAV,
-					currentPath: "/docs",
+					currentPath: "/docs/",
 					get open() {
 						return shell.sidebarOpen;
 					},
@@ -42,7 +42,7 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 			};
 		},
 	}));
-	return render(AppShell, { currentPath: "/docs", onNavigate, children });
+	return render(AppShell, { currentPath: "/docs/", onNavigate, children });
 }
 
 afterEach(() => {
@@ -52,20 +52,33 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-describe("Lumiere app shell and primitives", () => {
-	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps wordmark and surface tokens", async () => {
+describe("Lumiere app shell and homepage", () => {
+	it("renders headerless hero with Install/Documentation links and toggles Carbon/Warm Paper via StatusBar and t", async () => {
 		await renderApp();
 
-		const header = page.getByRole("banner");
-		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		await expect.element(page.getByRole("banner")).not.toBeInTheDocument();
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect.element(statusbar.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
+		await expect
+			.element(
+				page.getByRole("region", { name: "Introduction" }).getByRole("link", { name: "Install" }),
+			)
+			.toHaveAttribute("href", "/docs/getting-started/installation/");
+		await expect
+			.element(
+				page.getByRole("region", { name: "Introduction" }).getByRole("link", {
+					name: "Documentation",
+				}),
+			)
+			.toHaveAttribute("href", "/docs/");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
 
 		await userEvent.keyboard("t");
 
-		await expect.element(header.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
+		await expect.element(statusbar.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
@@ -73,21 +86,25 @@ describe("Lumiere app shell and primitives", () => {
 		expect(localStorage.getItem("lumiere-theme")).toBe("light");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
 
-		await header.getByRole("button", { name: /Warm Paper/i }).click();
+		await statusbar.getByRole("button", { name: /Warm Paper/i }).click();
 
-		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		await expect.element(statusbar.getByRole("button", { name: /Carbon/i })).toBeVisible();
 		expect(document.documentElement.dataset.theme).toBe("dark");
 		expect(localStorage.getItem("lumiere-theme")).toBe("dark");
 	});
 
-	it("syncs to pre-set Warm Paper theme after mount and updates the wordmark SVG", async () => {
+	it("syncs to pre-set Warm Paper theme after mount and updates the hero wordmark SVG", async () => {
 		document.documentElement.dataset.theme = "light";
 		expect(theme.mode).toBe("dark");
 
 		await renderApp();
 
 		await expect
-			.element(page.getByRole("banner").getByRole("button", { name: /Warm Paper/i }))
+			.element(
+				page.getByRole("contentinfo", { name: "Status bar" }).getByRole("button", {
+					name: /Warm Paper/i,
+				}),
+			)
 			.toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
@@ -126,25 +143,6 @@ describe("Lumiere app shell and primitives", () => {
 		await userEvent.keyboard("{Escape}");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 		await expect.element(helpTrigger).toHaveFocus();
-	});
-
-	it("switches install tabs with clicks and arrow keys and toggles folded blocks", async () => {
-		await renderApp();
-
-		const panel = page.getByRole("tabpanel");
-		await expect.element(panel.getByText(/curl -fsSL/)).toBeVisible();
-
-		const homebrewTab = page.getByRole("tab", { name: "homebrew" });
-		await homebrewTab.click();
-		await expect.element(panel.getByText(/brew install/)).toBeVisible();
-
-		await userEvent.keyboard("{ArrowRight}");
-		await expect.element(panel.getByText(/cargo install/)).toBeVisible();
-
-		const unfoldBtn = page.getByRole("button", { name: /unfold 4 lines/i });
-		await expect.element(unfoldBtn).toHaveAttribute("aria-expanded", "false");
-		await unfoldBtn.click();
-		await expect.element(page.getByText(/lumiere thread list/i)).toBeVisible();
 	});
 
 	it("drives the interactive Lumiere TUI twin: files, hunks/full toggle, thread modal, and live agent patch", async () => {
@@ -196,16 +194,6 @@ describe("Lumiere app shell and primitives", () => {
 		await expect
 			.element(twin.getByRole("complementary", { name: "Changed files" }))
 			.not.toBeInTheDocument();
-	});
-
-	it("switches the benchmark comparison chart between dark and light SVGs on theme toggle", async () => {
-		await renderApp();
-
-		const chart = page.getByRole("img", { name: /End-to-end PTY benchmark comparison/i });
-		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-dark.svg");
-
-		await userEvent.keyboard("t");
-		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-light.svg");
 	});
 
 	it("toggles FileTreeNav on /docs via Tab and highlights the active doc", async () => {

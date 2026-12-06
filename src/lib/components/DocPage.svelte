@@ -55,7 +55,7 @@ $effect(() => {
 				activeHeadingId = firstVisible.id;
 			}
 		},
-		{ rootMargin: "-72px 0px -65% 0px", threshold: 0 },
+		{ rootMargin: "-16px 0px -65% 0px", threshold: 0 },
 	);
 
 	for (const target of targets) {
@@ -254,7 +254,7 @@ function handleProseClick(event: MouseEvent): void {
 
 	.doc-prose :global(.doc-heading) {
 		position: relative;
-		scroll-margin-top: calc(var(--header-height) + 1.5rem);
+		scroll-margin-top: 1.75rem;
 		color: var(--text-primary);
 		font-weight: 600;
 		letter-spacing: -0.015em;
@@ -648,10 +648,10 @@ function handleProseClick(event: MouseEvent): void {
 	/* Right-hand On This Page TOC */
 	.doc-toc {
 		position: sticky;
-		top: calc(var(--header-height) + 1.5rem);
+		top: 2rem;
 		width: 196px;
 		flex-shrink: 0;
-		max-height: calc(100dvh - var(--header-height) - var(--statusbar-height) - 3rem);
+		max-height: calc(100dvh - var(--statusbar-height) - 3.5rem);
 		overflow-y: auto;
 	}
 

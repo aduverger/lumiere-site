@@ -128,6 +128,13 @@ describe("Documentation page experience", () => {
 			.element(page.getByRole("heading", { name: "Configuration & Themes" }))
 			.toBeVisible();
 		await expect.element(page.getByRole("complementary", { name: "On this page" })).toBeVisible();
+
+		const installPanel = page.getByRole("tabpanel");
+		await expect.element(installPanel.getByText(/curl -fsSL/)).toBeVisible();
+		await page.getByRole("tab", { name: "homebrew" }).click();
+		await expect.element(installPanel.getByText(/brew install/)).toBeVisible();
+		await userEvent.keyboard("{ArrowRight}");
+		await expect.element(installPanel.getByText(/cargo install/)).toBeVisible();
 		await expect
 			.element(page.getByRole("link", { name: /Previous · Reference/i }))
 			.toHaveAttribute("href", "/docs/reference/cli/");
