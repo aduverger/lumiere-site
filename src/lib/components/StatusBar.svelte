@@ -127,6 +127,39 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 				<span>{activeTui.viewMode === "hunks" ? "full" : "hunks"}</span>
 			</button>
 
+			<span class="hint-group tui-xl" role="group" aria-label="Diff panel view">
+				<span class="hint-keys">
+					<button
+						type="button"
+						class="hint-key"
+						class:is-active={activeTui.diffFullscreen === "old"}
+						aria-label="Show old panel only"
+						onclick={activeTui.toggleFullscreenOld}
+					>
+						<Kbd>0</Kbd>
+					</button>
+					<button
+						type="button"
+						class="hint-key"
+						class:is-active={activeTui.diffFullscreen === "new"}
+						aria-label="Show new panel only"
+						onclick={activeTui.toggleFullscreenNew}
+					>
+						<Kbd>-</Kbd>
+					</button>
+					<button
+						type="button"
+						class="hint-key"
+						class:is-active={activeTui.diffFullscreen === "none"}
+						aria-label="Show side-by-side panels"
+						onclick={activeTui.resetFullscreen}
+					>
+						<Kbd>=</Kbd>
+					</button>
+				</span>
+				<span class="hint-label">view</span>
+			</span>
+
 			<button
 				type="button"
 				class="hint tui-secondary"
@@ -337,6 +370,12 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 	.hint:hover :global(.kbd) {
 		border-color: var(--border-focused);
 		color: var(--text-primary);
+	}
+
+	@media (max-width: 1220px) {
+		.tui-xl {
+			display: none;
+		}
 	}
 
 	@media (max-width: 1080px) {

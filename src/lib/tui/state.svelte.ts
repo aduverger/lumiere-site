@@ -12,6 +12,7 @@ import {
 
 export type TwinViewMode = "hunks" | "full";
 export type TwinPane = "files" | "diff";
+export type DiffFullscreen = "none" | "old" | "new";
 
 export type DiffFocusStop =
 	| { readonly kind: "hunk"; readonly hunkIndex: number }
@@ -220,6 +221,7 @@ export class TwinController {
 	activePane = $state<TwinPane>("diff");
 	showSidebar = $state(true);
 	viewMode = $state<TwinViewMode>("hunks");
+	diffFullscreen = $state<DiffFullscreen>("none");
 	viewedPaths = new SvelteSet<string>(initialViewedPaths());
 	collapsedDirs = new SvelteSet<string>();
 	sidebarSelectedIndex = $state(1);
@@ -528,9 +530,34 @@ export class TwinController {
 		this.statusNotice = this.viewMode === "hunks" ? "hunks only" : "full file";
 	}
 
+	toggleFullscreenOld(): void {
+		if (this.currentFile?.isNewFile) {
+			return;
+		}
+		this.diffFullscreen = this.diffFullscreen === "old" ? "none" : "old";
+		this.statusNotice = this.diffFullscreen === "old" ? "old only" : "side-by-side";
+	}
+
+	toggleFullscreenNew(): void {
+		if (this.currentFile?.isNewFile) {
+			return;
+		}
+		this.diffFullscreen = this.diffFullscreen === "new" ? "none" : "new";
+		this.statusNotice = this.diffFullscreen === "new" ? "new only" : "side-by-side";
+	}
+
+	resetFullscreen(): void {
+		this.diffFullscreen = "none";
+		this.statusNotice = "side-by-side";
+	}
+
 	resetViewModeToHunks(): void {
 		if (this.viewMode !== "hunks") {
 			this.viewMode = "hunks";
+			this.statusNotice = null;
+		}
+		if (this.diffFullscreen !== "none") {
+			this.diffFullscreen = "none";
 			this.statusNotice = null;
 		}
 	}
@@ -872,6 +899,7 @@ export class TwinController {
 		this.activePane = "diff";
 		this.showSidebar = true;
 		this.viewMode = "hunks";
+		this.diffFullscreen = "none";
 		this.viewedPaths.clear();
 		for (const path of initialViewedPaths()) {
 			this.viewedPaths.add(path);

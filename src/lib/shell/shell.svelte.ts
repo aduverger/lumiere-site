@@ -1,11 +1,15 @@
-import type { TwinPane, TwinViewMode } from "#lib/tui/state.svelte.ts";
+import type { DiffFullscreen, TwinPane, TwinViewMode } from "#lib/tui/state.svelte.ts";
 
 export interface ActiveTuiBridge {
 	readonly viewMode: TwinViewMode;
 	readonly activePane: TwinPane;
+	readonly diffFullscreen: DiffFullscreen;
 	readonly handleKeydown: (event: KeyboardEvent) => boolean;
 	readonly toggleSidebar: () => void;
 	readonly toggleViewMode: () => void;
+	readonly toggleFullscreenOld: () => void;
+	readonly toggleFullscreenNew: () => void;
+	readonly resetFullscreen: () => void;
 	readonly focusPane: (pane: TwinPane) => void;
 	readonly stepFocus: (delta: 1 | -1) => void;
 	readonly openComment: () => void;

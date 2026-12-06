@@ -164,6 +164,18 @@ function handleMainKey(event: KeyboardEvent): boolean {
 			blurFocusedButton();
 			twin.toggleViewMode();
 			return true;
+		case "0":
+			blurFocusedButton();
+			twin.toggleFullscreenOld();
+			return true;
+		case "-":
+			blurFocusedButton();
+			twin.toggleFullscreenNew();
+			return true;
+		case "=":
+			blurFocusedButton();
+			twin.resetFullscreen();
+			return true;
 		case "[":
 			blurFocusedButton();
 			twin.stepFocus(-1);
@@ -257,9 +269,15 @@ const bridge: ActiveTuiBridge = {
 	get activePane() {
 		return twin.activePane;
 	},
+	get diffFullscreen() {
+		return twin.diffFullscreen;
+	},
 	handleKeydown,
 	toggleSidebar: () => twin.toggleSidebar(),
 	toggleViewMode: () => twin.toggleViewMode(),
+	toggleFullscreenOld: () => twin.toggleFullscreenOld(),
+	toggleFullscreenNew: () => twin.toggleFullscreenNew(),
+	resetFullscreen: () => twin.resetFullscreen(),
 	focusPane: (pane) => twin.focusPane(pane),
 	stepFocus: (delta) => {
 		twin.stepFocus(delta);
@@ -371,6 +389,7 @@ $effect(() => {
 					threads={twin.currentFileThreads}
 					focused={twin.activePane === "diff"}
 					sidebarVisible={twin.showSidebar}
+					diffFullscreen={twin.diffFullscreen}
 					focusedHunkIndex={twin.focusedHunkIndex}
 					highlightedThreadId={twin.highlightedThreadId}
 					{focusScrollTargetId}

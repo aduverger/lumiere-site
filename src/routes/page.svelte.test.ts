@@ -140,6 +140,7 @@ describe("Lumiere app shell and homepage", () => {
 			.element(statusbar.getByRole("button", { name: "Open threads list" }))
 			.toBeVisible();
 		await expect.element(twin.getByText("(4/4 hunks)")).toBeVisible();
+		await expect.element(twin.getByText("⋯ 2 earlier comments (enter to view)")).toBeVisible();
 
 		const initialHeight = Math.round(twin.element().getBoundingClientRect().height);
 		expect(initialHeight).toBeGreaterThan(600);
@@ -150,13 +151,15 @@ describe("Lumiere app shell and homepage", () => {
 		if (!diffScroll) {
 			throw new Error("Expected diff scroll container");
 		}
-		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("contain");
-		expect(diffScroll.scrollHeight).toBeLessThanOrEqual(diffScroll.clientHeight + 2);
+		expect(getComputedStyle(diffScroll).overflowY).toBe("hidden");
+		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("auto");
 
 		// Keyboard shortcuts work directly without clicking the TUI.
 		await userEvent.keyboard("z");
 		await expect.element(twin.getByText("full file")).toBeVisible();
 		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
+		await expect.poll(() => getComputedStyle(diffScroll).overflowY).toBe("auto");
+		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("contain");
 		expect(diffScroll.scrollHeight).toBeGreaterThan(diffScroll.clientHeight);
 
 		await userEvent.keyboard("z");
@@ -181,6 +184,14 @@ describe("Lumiere app shell and homepage", () => {
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
 
+		// Toggle Old-only (0), New-only (-), and back to side-by-side (=).
+		await userEvent.keyboard("0");
+		await expect.element(twin.getByText("old only")).toBeVisible();
+		await userEvent.keyboard("-");
+		await expect.element(twin.getByText("[2] New", { exact: true })).toBeVisible();
+		await userEvent.keyboard("=");
+		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+
 		// Step with ] to hunk 1 (line 12) and annotate with i; typing / inside textarea does not open search.
 		await userEvent.keyboard("]");
 		await expect.element(twin.getByText("(2/4 hunks)")).toBeVisible();
@@ -202,8 +213,10 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(page.getByRole("dialog", { name: /^Threads \(3\)$/i })).toBeVisible();
 
 		await userEvent.keyboard("{Enter}");
-		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L57-58/i });
+		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L58-59/i });
 		await expect.element(threadView).toBeVisible();
+		await expect.element(threadView.getByText(/4 comments/)).toBeVisible();
+		await expect.element(threadView.getByText(/gift cards/i)).toBeVisible();
 
 		await userEvent.keyboard("{Escape}");
 		await expect.element(threadView).not.toBeInTheDocument();
@@ -227,7 +240,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.toBeVisible();
-		await expect.element(twin.getByText("·· 34 unchanged lines")).toBeVisible();
+		await expect.element(twin.getByText("·· 38 unchanged lines")).toBeVisible();
 		await expect.element(twin.getByText("check / rate bounds")).toBeVisible();
 
 		// Arrow keys clamp inside the active TUI without scrolling the outer webpage.

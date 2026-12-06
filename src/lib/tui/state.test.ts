@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUPON_THREAD_ID, SHIPPING_THREAD_ID } from "./fixtures.ts";
+import { COUPON_THREAD_ID, SHIPPING_THREAD_ID, TWIN_FILES } from "./fixtures.ts";
 import { TwinController } from "./state.svelte.ts";
 
 describe("TwinController state machine", () => {
@@ -21,8 +21,50 @@ describe("TwinController state machine", () => {
 		expect(twin.focusedHunkIndex).toBe(3);
 		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
 		expect(twin.footerFocusLabel).toBe("(4/4 hunks)");
-		expect(twin.totalAdded).toBe(19);
+		expect(twin.totalAdded).toBe(30);
 		expect(twin.totalRemoved).toBe(2);
+	});
+
+	it("ensures every fixture file starts at line 1 with contiguous old/new line numbers", () => {
+		for (const file of TWIN_FILES) {
+			let expectedOld = 1;
+			let expectedNew = 1;
+			for (const row of file.rows) {
+				if (row.kind !== "code") {
+					continue;
+				}
+				if (row.old) {
+					expect(row.old.number, `${file.path} old line (${row.id})`).toBe(expectedOld++);
+				}
+				if (row.new) {
+					expect(row.new.number, `${file.path} new line (${row.id})`).toBe(expectedNew++);
+				}
+			}
+			expect(expectedNew).toBeGreaterThan(1);
+			if (!file.isNewFile) {
+				expect(expectedOld).toBeGreaterThan(1);
+			}
+		}
+	});
+
+	it("toggles old-only (0), new-only (-), and side-by-side (=) diff panels", () => {
+		const twin = new TwinController();
+		expect(twin.diffFullscreen).toBe("none");
+
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("old");
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("none");
+
+		twin.toggleFullscreenNew();
+		expect(twin.diffFullscreen).toBe("new");
+		twin.resetFullscreen();
+		expect(twin.diffFullscreen).toBe("none");
+
+		// New files ignore old/new fullscreen toggles.
+		twin.selectFile(1);
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("none");
 	});
 
 	it("steps across hunks with [ / ] and toggles hunks-only vs full-file rows", () => {

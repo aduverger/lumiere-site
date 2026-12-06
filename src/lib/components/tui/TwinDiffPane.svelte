@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DiffRow, TwinFile, TwinThread } from "#lib/tui/fixtures.ts";
-import type { TwinComposer } from "#lib/tui/state.svelte.ts";
+import type { DiffFullscreen, TwinComposer } from "#lib/tui/state.svelte.ts";
 import TwinCodeSpans from "./TwinCodeSpans.svelte";
 import TwinInlineComposer from "./TwinInlineComposer.svelte";
 import TwinThreadOverlay from "./TwinThreadOverlay.svelte";
@@ -13,6 +13,7 @@ interface Props {
 	threads: readonly TwinThread[];
 	focused: boolean;
 	sidebarVisible: boolean;
+	diffFullscreen: DiffFullscreen;
 	focusedHunkIndex: number | null;
 	highlightedThreadId: string | null;
 	focusScrollTargetId: string | null;
@@ -34,6 +35,7 @@ const {
 	threads,
 	focused,
 	sidebarVisible,
+	diffFullscreen,
 	focusedHunkIndex,
 	highlightedThreadId,
 	focusScrollTargetId,
@@ -48,8 +50,36 @@ const {
 }: Props = $props();
 
 let scrollEl = $state<HTMLDivElement | undefined>(undefined);
+let rowsEl = $state<HTMLDivElement | undefined>(undefined);
+let isScrollable = $state(false);
 
 const LINE_STEP_PX = 24;
+
+$effect(() => {
+	const container = scrollEl;
+	const content = rowsEl;
+	if (!container || !content) {
+		isScrollable = false;
+		return;
+	}
+	const measure = () => {
+		const next = content.scrollHeight > container.clientHeight + 2;
+		isScrollable = next;
+		if (!next && container.scrollTop !== 0) {
+			container.scrollTop = 0;
+		}
+	};
+	measure();
+	if (typeof ResizeObserver === "undefined") {
+		return;
+	}
+	const observer = new ResizeObserver(measure);
+	observer.observe(container);
+	observer.observe(content);
+	return () => {
+		observer.disconnect();
+	};
+});
 
 export function scrollByLines(deltaLines: number): void {
 	if (!scrollEl) {
@@ -148,6 +178,9 @@ function isComposerAfterRow(rowId: string): boolean {
 	);
 }
 
+const isOldOnly = $derived(!file.isNewFile && diffFullscreen === "old");
+const isNewOnly = $derived(!file.isNewFile && diffFullscreen === "new");
+
 function isHunkFocusedRow(rowId: string): boolean {
 	const hunkIdx = rowHunkIndexById.get(rowId);
 	return hunkIdx !== undefined && hunkIdx === focusedHunkIndex;
@@ -158,14 +191,16 @@ function isHunkFocusedRow(rowId: string): boolean {
 <div
 	class="diff-pane"
 	class:is-single={file.isNewFile}
+	class:is-old-only={isOldOnly}
+	class:is-new-only={isNewOnly}
 	class:is-focused={focused}
 	class:has-sidebar={sidebarVisible}
 	onmousedown={onFocusPane}
 >
 	{#if file.isNewFile}
 		<div class="pane-title-left" class:is-focused={focused}>[2] New File</div>
-		<div bind:this={scrollEl} class="rows-scroll">
-			<div class="rows">
+		<div bind:this={scrollEl} class="rows-scroll" class:is-scrollable={isScrollable}>
+			<div bind:this={rowsEl} class="rows">
 				{#each rows as row (row.id)}
 					{#if row.kind === "code" && row.new}
 						{@const hunkFocused = isHunkFocusedRow(row.id)}
@@ -220,12 +255,20 @@ function isHunkFocusedRow(rowId: string): boolean {
 		</div>
 	{:else}
 		<div class="pane-title-left" class:is-focused={focused}>
-			<span class="title-desktop">[2] Old</span>
-			<span class="title-mobile">[2] Diff</span>
+			{#if isNewOnly}
+				<span>[2] New</span>
+			{:else if isOldOnly}
+				<span>[2] Old</span>
+			{:else}
+				<span class="title-desktop">[2] Old</span>
+				<span class="title-mobile">[2] Diff</span>
+			{/if}
 		</div>
-		<div class="pane-title-right" class:is-focused={focused}>New</div>
-		<div bind:this={scrollEl} class="rows-scroll">
-			<div class="rows">
+		{#if !isOldOnly && !isNewOnly}
+			<div class="pane-title-right" class:is-focused={focused}>New</div>
+		{/if}
+		<div bind:this={scrollEl} class="rows-scroll" class:is-scrollable={isScrollable}>
+			<div bind:this={rowsEl} class="rows">
 				{#each rows as row (row.id)}
 					{#if row.kind === "fold"}
 						<button
@@ -248,6 +291,7 @@ function isHunkFocusedRow(rowId: string): boolean {
 								class="cell old-cell"
 								class:is-deleted={row.change === "deleted" || row.change === "modified"}
 								class:is-empty={!row.old}
+								class:is-focused-rail={isOldOnly && hunkFocused}
 							>
 								{#if row.old}
 									<span
@@ -391,11 +435,15 @@ function isHunkFocusedRow(rowId: string): boolean {
 	.rows-scroll {
 		flex: 1;
 		min-height: 0;
-		overflow-y: auto;
-		overflow-x: hidden;
-		overscroll-behavior: contain;
+		overflow: hidden;
+		overscroll-behavior: auto;
 		scrollbar-width: thin;
 		scrollbar-color: var(--border) transparent;
+	}
+
+	.rows-scroll.is-scrollable {
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 
 	.rows-scroll::-webkit-scrollbar {
@@ -418,7 +466,6 @@ function isHunkFocusedRow(rowId: string): boolean {
 	.rows {
 		display: flex;
 		flex-direction: column;
-		min-height: 100%;
 	}
 
 	.sbs-row,
@@ -434,7 +481,55 @@ function isHunkFocusedRow(rowId: string): boolean {
 	}
 
 	.old-cell {
+		position: relative;
 		overflow: hidden;
+	}
+
+	.diff-pane.is-old-only .sbs-row,
+	.diff-pane.is-old-only .fold-row,
+	.diff-pane.is-new-only .sbs-row,
+	.diff-pane.is-new-only .thread-row,
+	.diff-pane.is-new-only .fold-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.diff-pane.is-old-only .new-cell,
+	.diff-pane.is-old-only .thread-row,
+	.diff-pane.is-old-only .fold-right {
+		display: none;
+	}
+
+	.diff-pane.is-old-only .old-cell,
+	.diff-pane.is-old-only .fold-left {
+		border-right: 0;
+	}
+
+	.diff-pane.is-old-only .old-cell.is-focused-rail::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: 2px;
+		background: var(--accent);
+		z-index: 1;
+	}
+
+	.diff-pane.is-new-only .old-cell,
+	.diff-pane.is-new-only .thread-spacer,
+	.diff-pane.is-new-only .fold-right {
+		display: none;
+	}
+
+	.diff-pane.is-new-only .fold-left {
+		border-right: 0;
+	}
+
+	.diff-pane.is-new-only .new-cell.is-focused-rail::before,
+	.diff-pane.is-new-only .new-cell.is-annotated-rail::before,
+	.diff-pane.is-new-only .thread-slot.is-focused-rail::before,
+	.diff-pane.is-new-only .thread-slot.is-annotated-rail::before {
+		left: 0;
 	}
 
 	.old-cell,
