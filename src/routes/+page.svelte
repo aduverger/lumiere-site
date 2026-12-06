@@ -3,256 +3,399 @@ import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
 import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
-interface CanvasDiffRow {
-	readonly id: string;
+interface SideCell {
 	readonly num?: number;
-	readonly kind: "context" | "add" | "del" | "fold" | "file" | "resolved-note" | "active-thread";
+	readonly kind: "context" | "add" | "del" | "hatch" | "empty";
 	readonly indent?: number;
-	readonly label?: string;
-	readonly activeHunk?: boolean;
 	readonly spans?: readonly CodeSpan[];
 }
 
-const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
-	{ id: "f1", kind: "file", label: "src/coupon.ts  +14 -0" },
+interface PairedDiffRow {
+	readonly id: string;
+	readonly kind: "file" | "fold" | "code" | "resolved-note" | "active-thread";
+	readonly oldLabel?: string;
+	readonly newLabel?: string;
+	readonly activeHunk?: boolean;
+	readonly old?: SideCell;
+	readonly next?: SideCell;
+}
+
+const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
+	{ id: "f1", kind: "file", oldLabel: "src/coupon.ts", newLabel: "src/coupon.ts  +6 -2" },
 	{
 		id: "c1",
-		num: 12,
-		kind: "context",
-		spans: [
-			{ text: "export function ", kind: "kw" },
-			{ text: "parseCoupon", kind: "fn" },
-			{ text: "(code: ", kind: "punct" },
-			{ text: "string", kind: "type" },
-			{ text: ", rate: ", kind: "punct" },
-			{ text: "number", kind: "type" },
-			{ text: "): ", kind: "punct" },
-			{ text: "Coupon", kind: "type" },
-			{ text: " {", kind: "punct" },
-		],
+		kind: "code",
+		old: {
+			num: 12,
+			kind: "context",
+			spans: [
+				{ text: "function ", kind: "kw" },
+				{ text: "parseCoupon", kind: "fn" },
+				{ text: "(code: ", kind: "punct" },
+				{ text: "string", kind: "type" },
+				{ text: ", rate: ", kind: "punct" },
+				{ text: "number", kind: "type" },
+				{ text: ") {", kind: "punct" },
+			],
+		},
+		next: {
+			num: 12,
+			kind: "context",
+			spans: [
+				{ text: "export function ", kind: "kw" },
+				{ text: "parseCoupon", kind: "fn" },
+				{ text: "(code: ", kind: "punct" },
+				{ text: "string", kind: "type" },
+				{ text: ", rate: ", kind: "punct" },
+				{ text: "number", kind: "type" },
+				{ text: "): ", kind: "punct" },
+				{ text: "Coupon", kind: "type" },
+				{ text: " {", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "c2",
-		num: 13,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "if", kind: "kw" },
-			{ text: " (rate <= ", kind: "punct" },
-			{ text: "0", kind: "num" },
-			{ text: " || rate > ", kind: "op" },
-			{ text: "1", kind: "num" },
-			{ text: ") ", kind: "punct" },
-			{ text: "throw new ", kind: "kw" },
-			{ text: "RangeError", kind: "type" },
-			{ text: '("invalid coupon rate");', kind: "str" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 13,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "if", kind: "kw" },
+				{ text: " (rate <= ", kind: "punct" },
+				{ text: "0", kind: "num" },
+				{ text: " || rate > ", kind: "op" },
+				{ text: "1", kind: "num" },
+				{ text: ") ", kind: "punct" },
+				{ text: "throw new ", kind: "kw" },
+				{ text: "RangeError", kind: "type" },
+				{ text: '("invalid coupon rate");', kind: "str" },
+			],
+		},
 	},
 	{
 		id: "c3",
-		num: 14,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "return", kind: "kw" },
-			{ text: " { code: code.", kind: "punct" },
-			{ text: "trim", kind: "fn" },
-			{ text: "().", kind: "punct" },
-			{ text: "toUpperCase", kind: "fn" },
-			{ text: "(), rate };", kind: "punct" },
-		],
+		kind: "code",
+		old: {
+			num: 13,
+			kind: "del",
+			indent: 1,
+			spans: [
+				{ text: "return", kind: "kw" },
+				{ text: " { code, rate };", kind: "punct" },
+			],
+		},
+		next: {
+			num: 14,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "return", kind: "kw" },
+				{ text: " { code: code.", kind: "punct" },
+				{ text: "trim", kind: "fn" },
+				{ text: "().", kind: "punct" },
+				{ text: "toUpperCase", kind: "fn" },
+				{ text: "(), rate };", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "n1",
 		kind: "resolved-note",
-		label: "Clamp coupon rate to (0, 1] before normalizing",
+		newLabel: "Clamp coupon rate to (0, 1] before normalizing",
 	},
-	{ id: "c4", num: 15, kind: "context", spans: [{ text: "}", kind: "punct" }] },
-	{ id: "fold1", kind: "fold", label: "·· 28 unchanged lines" },
-	{ id: "f2", kind: "file", label: "src/cart.ts  +20 -3" },
+	{
+		id: "c4",
+		kind: "code",
+		old: { num: 14, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+		next: { num: 15, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+	},
+	{
+		id: "fold1",
+		kind: "fold",
+		oldLabel: "·· 28 unchanged lines",
+		newLabel: "·· 28 unchanged lines",
+	},
+	{ id: "f2", kind: "file", oldLabel: "src/cart.ts", newLabel: "src/cart.ts  +20 -3" },
 	{
 		id: "r1",
-		num: 49,
-		kind: "context",
-		spans: [
-			{ text: "discount", kind: "fn" },
-			{ text: "(): ", kind: "punct" },
-			{ text: "Money", kind: "type" },
-			{ text: " {", kind: "punct" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 49,
+			kind: "add",
+			spans: [
+				{ text: "discount", kind: "fn" },
+				{ text: "(): ", kind: "punct" },
+				{ text: "Money", kind: "type" },
+				{ text: " {", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "r2",
-		num: 50,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "if", kind: "kw" },
-			{ text: " (!", kind: "punct" },
-			{ text: "this", kind: "kw" },
-			{ text: ".coupon) ", kind: "punct" },
-			{ text: "return ", kind: "kw" },
-			{ text: "zero", kind: "fn" },
-			{ text: '("EUR");', kind: "str" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 50,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "if", kind: "kw" },
+				{ text: " (!", kind: "punct" },
+				{ text: "this", kind: "kw" },
+				{ text: ".coupon) ", kind: "punct" },
+				{ text: "return ", kind: "kw" },
+				{ text: "zero", kind: "fn" },
+				{ text: '("EUR");', kind: "str" },
+			],
+		},
 	},
 	{
 		id: "r3",
-		num: 51,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "return ", kind: "kw" },
-			{ text: "multiply", kind: "fn" },
-			{ text: "(", kind: "punct" },
-			{ text: "this", kind: "kw" },
-			{ text: ".", kind: "punct" },
-			{ text: "subtotal", kind: "fn" },
-			{ text: "(), ", kind: "punct" },
-			{ text: "this", kind: "kw" },
-			{ text: ".coupon.rate);", kind: "punct" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 51,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "return ", kind: "kw" },
+				{ text: "multiply", kind: "fn" },
+				{ text: "(", kind: "punct" },
+				{ text: "this", kind: "kw" },
+				{ text: ".", kind: "punct" },
+				{ text: "subtotal", kind: "fn" },
+				{ text: "(), ", kind: "punct" },
+				{ text: "this", kind: "kw" },
+				{ text: ".coupon.rate);", kind: "punct" },
+			],
+		},
 	},
-	{ id: "r4", num: 52, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+	{
+		id: "r4",
+		kind: "code",
+		old: { kind: "hatch" },
+		next: { num: 52, kind: "add", spans: [{ text: "}", kind: "punct" }] },
+	},
 	{
 		id: "r5",
-		num: 56,
-		kind: "context",
-		spans: [
-			{ text: "shipping", kind: "fn" },
-			{ text: "(): ", kind: "punct" },
-			{ text: "Money", kind: "type" },
-			{ text: " {", kind: "punct" },
-		],
+		kind: "code",
+		old: {
+			num: 40,
+			kind: "context",
+			spans: [
+				{ text: "shipping", kind: "fn" },
+				{ text: "(): ", kind: "punct" },
+				{ text: "Money", kind: "type" },
+				{ text: " {", kind: "punct" },
+			],
+		},
+		next: {
+			num: 56,
+			kind: "context",
+			spans: [
+				{ text: "shipping", kind: "fn" },
+				{ text: "(): ", kind: "punct" },
+				{ text: "Money", kind: "type" },
+				{ text: " {", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "r6",
-		num: 41,
-		kind: "del",
-		indent: 1,
+		kind: "code",
 		activeHunk: true,
-		spans: [
-			{ text: "return", kind: "kw" },
-			{ text: " { ", kind: "punct" },
-			{ text: "amount", kind: "member" },
-			{ text: ": ", kind: "punct" },
-			{ text: "490", kind: "num", emphasis: true },
-			{ text: ", ", kind: "punct" },
-			{ text: "currency", kind: "member" },
-			{ text: ": ", kind: "punct" },
-			{ text: '"EUR"', kind: "str" },
-			{ text: " };", kind: "punct" },
-		],
+		old: {
+			num: 41,
+			kind: "del",
+			indent: 1,
+			spans: [
+				{ text: "return", kind: "kw" },
+				{ text: " { ", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: "490", kind: "num", emphasis: true },
+				{ text: ", ", kind: "punct" },
+				{ text: "currency", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: '"EUR"', kind: "str" },
+				{ text: " };", kind: "punct" },
+			],
+		},
+		next: {
+			num: 57,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "const", kind: "kw" },
+				{ text: " free " },
+				{ text: "=", kind: "op" },
+				{ text: " " },
+				{ text: "this", kind: "kw" },
+				{ text: ".", kind: "punct" },
+				{ text: "subtotal", kind: "fn" },
+				{ text: "().", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: " >= ", kind: "op" },
+				{ text: "5000", kind: "num" },
+				{ text: ";", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "r7",
-		num: 57,
-		kind: "add",
-		indent: 1,
+		kind: "code",
 		activeHunk: true,
-		spans: [
-			{ text: "const", kind: "kw" },
-			{ text: " free " },
-			{ text: "=", kind: "op" },
-			{ text: " " },
-			{ text: "this", kind: "kw" },
-			{ text: ".", kind: "punct" },
-			{ text: "subtotal", kind: "fn" },
-			{ text: "().", kind: "punct" },
-			{ text: "amount", kind: "member" },
-			{ text: " >= ", kind: "op" },
-			{ text: "5000", kind: "num" },
-			{ text: ";", kind: "punct" },
-		],
-	},
-	{
-		id: "r8",
-		num: 58,
-		kind: "add",
-		indent: 1,
-		activeHunk: true,
-		spans: [
-			{ text: "return", kind: "kw" },
-			{ text: " { ", kind: "punct" },
-			{ text: "amount", kind: "member" },
-			{ text: ": ", kind: "punct" },
-			{ text: "free ? ", emphasis: true },
-			{ text: "0", kind: "num", emphasis: true },
-			{ text: " : ", kind: "punct", emphasis: true },
-			{ text: "490", kind: "num" },
-			{ text: ", ", kind: "punct" },
-			{ text: "currency", kind: "member" },
-			{ text: ": ", kind: "punct" },
-			{ text: '"EUR"', kind: "str" },
-			{ text: " };", kind: "punct" },
-		],
+		old: { kind: "hatch" },
+		next: {
+			num: 58,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "return", kind: "kw" },
+				{ text: " { ", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: "free ? ", emphasis: true },
+				{ text: "0", kind: "num", emphasis: true },
+				{ text: " : ", kind: "punct", emphasis: true },
+				{ text: "490", kind: "num" },
+				{ text: ", ", kind: "punct" },
+				{ text: "currency", kind: "member" },
+				{ text: ": ", kind: "punct" },
+				{ text: '"EUR"', kind: "str" },
+				{ text: " };", kind: "punct" },
+			],
+		},
 	},
 	{ id: "t-active", kind: "active-thread" },
-	{ id: "r9", num: 59, kind: "context", spans: [{ text: "}", kind: "punct" }] },
-	{ id: "fold2", kind: "fold", label: "·· 19 unchanged lines" },
-	{ id: "f3", kind: "file", label: "tests/cart.test.ts  +16 -0" },
+	{
+		id: "r8",
+		kind: "code",
+		old: { num: 42, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+		next: { num: 59, kind: "context", spans: [{ text: "}", kind: "punct" }] },
+	},
+	{
+		id: "fold2",
+		kind: "fold",
+		oldLabel: "·· 19 unchanged lines",
+		newLabel: "·· 19 unchanged lines",
+	},
+	{
+		id: "f3",
+		kind: "file",
+		oldLabel: "tests/cart.test.ts",
+		newLabel: "tests/cart.test.ts  +16 -2",
+	},
 	{
 		id: "t1",
-		num: 19,
-		kind: "add",
-		spans: [
-			{ text: "it", kind: "fn" },
-			{ text: '("checks free shipping threshold after coupon", () => {', kind: "str" },
-		],
+		kind: "code",
+		old: {
+			num: 18,
+			kind: "del",
+			spans: [
+				{ text: "it", kind: "fn" },
+				{ text: '("charges flat shipping", () => {', kind: "str" },
+			],
+		},
+		next: {
+			num: 19,
+			kind: "add",
+			spans: [
+				{ text: "it", kind: "fn" },
+				{ text: '("checks free shipping threshold after coupon", () => {', kind: "str" },
+			],
+		},
 	},
 	{
 		id: "t2",
-		num: 20,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "const", kind: "kw" },
-			{ text: " cart " },
-			{ text: "=", kind: "op" },
-			{ text: " new ", kind: "kw" },
-			{ text: "Cart", kind: "type" },
-			{ text: "();", kind: "punct" },
-		],
+		kind: "code",
+		old: {
+			num: 19,
+			kind: "del",
+			indent: 1,
+			spans: [
+				{ text: "expect", kind: "fn" },
+				{ text: "(cart.", kind: "punct" },
+				{ text: "shipping", kind: "fn" },
+				{ text: "().", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: ").", kind: "punct" },
+				{ text: "toBe", kind: "fn" },
+				{ text: "(", kind: "punct" },
+				{ text: "490", kind: "num" },
+				{ text: ");", kind: "punct" },
+			],
+		},
+		next: {
+			num: 20,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "const", kind: "kw" },
+				{ text: " cart " },
+				{ text: "=", kind: "op" },
+				{ text: " new ", kind: "kw" },
+				{ text: "Cart", kind: "type" },
+				{ text: "();", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "t3",
-		num: 21,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "cart.", kind: "punct" },
-			{ text: "applyCoupon", kind: "fn" },
-			{ text: "(", kind: "punct" },
-			{ text: "parseCoupon", kind: "fn" },
-			{ text: '("SAVE10", ', kind: "str" },
-			{ text: "0.1", kind: "num" },
-			{ text: "));", kind: "punct" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 21,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "cart.", kind: "punct" },
+				{ text: "applyCoupon", kind: "fn" },
+				{ text: "(", kind: "punct" },
+				{ text: "parseCoupon", kind: "fn" },
+				{ text: '("SAVE10", ', kind: "str" },
+				{ text: "0.1", kind: "num" },
+				{ text: "));", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "t4",
-		num: 22,
-		kind: "add",
-		indent: 1,
-		spans: [
-			{ text: "expect", kind: "fn" },
-			{ text: "(cart.", kind: "punct" },
-			{ text: "shipping", kind: "fn" },
-			{ text: "().", kind: "punct" },
-			{ text: "amount", kind: "member" },
-			{ text: ").", kind: "punct" },
-			{ text: "toBe", kind: "fn" },
-			{ text: "(", kind: "punct" },
-			{ text: "490", kind: "num" },
-			{ text: ");", kind: "punct" },
-		],
+		kind: "code",
+		old: { kind: "hatch" },
+		next: {
+			num: 22,
+			kind: "add",
+			indent: 1,
+			spans: [
+				{ text: "expect", kind: "fn" },
+				{ text: "(cart.", kind: "punct" },
+				{ text: "shipping", kind: "fn" },
+				{ text: "().", kind: "punct" },
+				{ text: "amount", kind: "member" },
+				{ text: ").", kind: "punct" },
+				{ text: "toBe", kind: "fn" },
+				{ text: "(", kind: "punct" },
+				{ text: "490", kind: "num" },
+				{ text: ");", kind: "punct" },
+			],
+		},
 	},
 	{
 		id: "n2",
 		kind: "resolved-note",
-		label: "Verify 50 EUR threshold after 10% coupon",
+		newLabel: "Verify 50 EUR threshold after 10% coupon",
 	},
-	{ id: "t5", num: 23, kind: "add", spans: [{ text: "});", kind: "punct" }] },
+	{
+		id: "t5",
+		kind: "code",
+		old: { num: 20, kind: "context", spans: [{ text: "});", kind: "punct" }] },
+		next: { num: 23, kind: "context", spans: [{ text: "});", kind: "punct" }] },
+	},
 ];
 
 const CHAT_MESSAGES = [
@@ -296,82 +439,100 @@ const CODE_SOURCES = [
 	/>
 </svelte:head>
 
-{#snippet diffCanvas()}
-	<div class="canvas-rows">
-		{#each HERO_CANVAS_ROWS as row (row.id)}
-			{#if row.kind === "file"}
-				<div class="canvas-file">{row.label}</div>
-			{:else if row.kind === "fold"}
-				<div class="canvas-fold">{row.label}</div>
-			{:else if row.kind === "resolved-note"}
-				<div class="inline-resolved">
-					<span class="ir-check">✓ resolved</span>
-					<span class="ir-sep">·</span>
-					<span class="ir-text">{row.label}</span>
-				</div>
-			{:else if row.kind === "active-thread"}
-				<div class="inline-thread-row">
-					<div class="inline-thread">
-						<div class="it-turn">
-							<div class="it-meta">
-								<span class="it-author">you</span>
-								<span class="it-sep">·</span>
-								<span>17:16</span>
-							</div>
-							<p>
-								Should free shipping check <code>subtotal()</code> after <code>discount()</code>?
-							</p>
-						</div>
-						<div class="it-turn is-reply">
-							<div class="it-meta">
-								<span class="it-author is-agent">pi</span>
-								<span class="it-sep">·</span>
-								<span>17:16</span>
-							</div>
-							<p>
-								Apply the threshold after <code>discount()</code>. Want me to patch
-								<code>shipping()</code> and add a test?
-							</p>
-						</div>
-					</div>
-				</div>
-			{:else}
-				<div
-					class="canvas-line"
-					class:is-add={row.kind === "add"}
-					class:is-del={row.kind === "del"}
-					class:is-active-hunk={row.activeHunk}
-				>
-					<span class="canvas-gutter">{row.num ?? ""}</span>
-					<span class="canvas-sign">
-						{row.kind === "add" ? "+" : row.kind === "del" ? "-" : ""}
-					</span>
-					<span
-						class="canvas-src"
-						style={row.indent ? `padding-left: ${row.indent * 1.35}rem` : undefined}
-					>
-						{#if row.spans}
-							<TwinCodeSpans
-								spans={row.spans}
-								wordHighlight={row.kind === "add"
-									? "added"
-									: row.kind === "del"
-										? "deleted"
-										: null}
-							/>
-						{/if}
-					</span>
-				</div>
-			{/if}
-		{/each}
-	</div>
+{#snippet sideCell(cell: SideCell | undefined, side: "old" | "new", activeHunk = false)}
+	{#if !cell || cell.kind === "empty"}
+		<div class="diff-cell is-empty" class:is-old={side === "old"} class:is-new={side === "new"}></div>
+	{:else if cell.kind === "hatch"}
+		<div class="diff-cell is-hatch" class:is-old={side === "old"} class:is-new={side === "new"}></div>
+	{:else}
+		<div
+			class="diff-cell is-line"
+			class:is-old={side === "old"}
+			class:is-new={side === "new"}
+			class:is-add={cell.kind === "add"}
+			class:is-del={cell.kind === "del"}
+			class:is-active-hunk={side === "new" && activeHunk}
+		>
+			<span class="cell-gutter">{cell.num ?? ""}</span>
+			<span
+				class="cell-src"
+				style={cell.indent ? `padding-left: ${cell.indent * 1.35 + 0.75}rem` : undefined}
+			>
+				{#if cell.spans}
+					<TwinCodeSpans
+						spans={cell.spans}
+						wordHighlight={cell.kind === "add" ? "added" : cell.kind === "del" ? "deleted" : null}
+					/>
+				{/if}
+			</span>
+		</div>
+	{/if}
 {/snippet}
 
 <main class="home">
 	<section class="hero" aria-label="Introduction">
 		<div class="hero-canvas" aria-hidden="true">
 			<div class="diff-field">
-				{@render diffCanvas()}
+				<div class="split-rows">
+					{#each HERO_DIFF_ROWS as row (row.id)}
+						{#if row.kind === "file"}
+							<div class="split-row is-file">
+								<div class="file-cell is-old">{row.oldLabel}</div>
+								<div class="file-cell is-new">{row.newLabel}</div>
+							</div>
+						{:else if row.kind === "fold"}
+							<div class="split-row is-fold">
+								<div class="fold-cell is-old">{row.oldLabel}</div>
+								<div class="fold-cell is-new">{row.newLabel}</div>
+							</div>
+						{:else if row.kind === "resolved-note"}
+							<div class="split-row">
+								<div class="diff-cell is-old is-empty"></div>
+								<div class="inline-resolved">
+									<span class="ir-check">✓ resolved</span>
+									<span class="ir-sep">·</span>
+									<span class="ir-text">{row.newLabel}</span>
+								</div>
+							</div>
+						{:else if row.kind === "active-thread"}
+							<div class="split-row">
+								<div class="diff-cell is-old is-empty"></div>
+								<div class="inline-thread-row">
+									<div class="inline-thread">
+										<div class="it-folded">⋯ 2 earlier comments (enter to view)</div>
+										<div class="it-turn">
+											<div class="it-meta">
+												<span class="it-author">you</span>
+												<span class="it-sep">·</span>
+												<span>17:16</span>
+											</div>
+											<p>
+												Should free shipping check <code>subtotal()</code> after
+												<code>discount()</code>?
+											</p>
+										</div>
+										<div class="it-turn is-reply">
+											<div class="it-meta">
+												<span class="it-author is-agent">pi</span>
+												<span class="it-sep">·</span>
+												<span>17:16</span>
+											</div>
+											<p>
+												Apply the threshold after <code>discount()</code>. Want me to patch
+												<code>shipping()</code> and add a test?
+											</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						{:else}
+							<div class="split-row">
+								{@render sideCell(row.old, "old", row.activeHunk)}
+								{@render sideCell(row.next, "new", row.activeHunk)}
+							</div>
+						{/if}
+					{/each}
+				</div>
 			</div>
 			<div class="beam-wash"></div>
 		</div>
@@ -580,7 +741,7 @@ const CODE_SOURCES = [
 		width: 100%;
 	}
 
-	/* Unified diff canvas with continuous left->mid->right lighting & I3-angle sunlit wash */
+	/* Pattern A: Clean Carbon left + localized elliptical spotlight on side-by-side Old|New & thread */
 	.hero {
 		position: relative;
 		min-height: calc(100svh - var(--statusbar-height));
@@ -601,24 +762,46 @@ const CODE_SOURCES = [
 	.diff-field {
 		position: absolute;
 		inset: 0;
-		-webkit-mask-image: linear-gradient(
-			180deg,
-			transparent 0%,
-			rgba(0, 0, 0, 0.55) 7%,
-			rgba(0, 0, 0, 1) 16%,
-			rgba(0, 0, 0, 1) 84%,
-			rgba(0, 0, 0, 0.55) 93%,
-			transparent 100%
-		);
-		mask-image: linear-gradient(
-			180deg,
-			transparent 0%,
-			rgba(0, 0, 0, 0.55) 7%,
-			rgba(0, 0, 0, 1) 16%,
-			rgba(0, 0, 0, 1) 84%,
-			rgba(0, 0, 0, 0.55) 93%,
-			transparent 100%
-		);
+		-webkit-mask-image:
+			linear-gradient(
+				90deg,
+				transparent 0%,
+				transparent 39%,
+				rgba(0, 0, 0, 0.34) 45%,
+				rgba(0, 0, 0, 0.92) 50.5%,
+				rgba(0, 0, 0, 1) 55%,
+				rgba(0, 0, 0, 1) 86%,
+				rgba(0, 0, 0, 0.42) 100%
+			),
+			radial-gradient(
+				ellipse 50% 54% at 69% 51%,
+				rgba(0, 0, 0, 1) 0%,
+				rgba(0, 0, 0, 0.96) 38%,
+				rgba(0, 0, 0, 0.48) 66%,
+				rgba(0, 0, 0, 0.16) 84%,
+				rgba(0, 0, 0, 0.02) 100%
+			);
+		-webkit-mask-composite: source-in;
+		mask-image:
+			linear-gradient(
+				90deg,
+				transparent 0%,
+				transparent 39%,
+				rgba(0, 0, 0, 0.34) 45%,
+				rgba(0, 0, 0, 0.92) 50.5%,
+				rgba(0, 0, 0, 1) 55%,
+				rgba(0, 0, 0, 1) 86%,
+				rgba(0, 0, 0, 0.42) 100%
+			),
+			radial-gradient(
+				ellipse 50% 54% at 69% 51%,
+				rgba(0, 0, 0, 1) 0%,
+				rgba(0, 0, 0, 0.96) 38%,
+				rgba(0, 0, 0, 0.48) 66%,
+				rgba(0, 0, 0, 0.16) 84%,
+				rgba(0, 0, 0, 0.02) 100%
+			);
+		mask-composite: intersect;
 	}
 
 	.beam-wash {
@@ -628,31 +811,31 @@ const CODE_SOURCES = [
 		background: linear-gradient(
 			113deg,
 			transparent 0%,
-			transparent 44%,
-			color-mix(in srgb, var(--accent-brand) 2%, transparent) 48%,
-			color-mix(in srgb, var(--accent-brand) 5.5%, transparent) 54%,
-			color-mix(in srgb, var(--accent-brand) 4.2%, transparent) 68%,
-			color-mix(in srgb, var(--accent-brand) 1.5%, transparent) 84%,
+			transparent 45%,
+			color-mix(in srgb, var(--accent-brand) 2.5%, transparent) 49%,
+			color-mix(in srgb, var(--accent-brand) 6.5%, transparent) 56%,
+			color-mix(in srgb, var(--accent-brand) 4.5%, transparent) 70%,
+			color-mix(in srgb, var(--accent-brand) 1.5%, transparent) 85%,
 			transparent 98%
 		);
-		-webkit-mask-image: linear-gradient(
-			180deg,
-			rgba(0, 0, 0, 0.95) 0%,
-			rgba(0, 0, 0, 0.78) 56%,
-			rgba(0, 0, 0, 0.2) 100%
+		-webkit-mask-image: radial-gradient(
+			ellipse 48% 64% at 70% 48%,
+			rgba(0, 0, 0, 1) 0%,
+			rgba(0, 0, 0, 0.65) 55%,
+			transparent 100%
 		);
-		mask-image: linear-gradient(
-			180deg,
-			rgba(0, 0, 0, 0.95) 0%,
-			rgba(0, 0, 0, 0.78) 56%,
-			rgba(0, 0, 0, 0.2) 100%
+		mask-image: radial-gradient(
+			ellipse 48% 64% at 70% 48%,
+			rgba(0, 0, 0, 1) 0%,
+			rgba(0, 0, 0, 0.65) 55%,
+			transparent 100%
 		);
 	}
 
-	.canvas-rows {
+	.split-rows {
 		position: absolute;
 		top: 50%;
-		left: max(43%, calc(50% - 72px));
+		left: 0;
 		right: 0;
 		transform: translateY(-50%);
 		display: flex;
@@ -660,114 +843,122 @@ const CODE_SOURCES = [
 		font-family: var(--font-mono);
 		font-size: 0.84rem;
 		line-height: 1.9;
-		-webkit-mask-image: linear-gradient(
-			90deg,
-			rgba(0, 0, 0, 0.78) 0px,
-			rgba(0, 0, 0, 0.94) 44px,
-			rgba(0, 0, 0, 1) 88px,
-			rgba(0, 0, 0, 1) 76%,
-			rgba(0, 0, 0, 0.75) 90%,
-			rgba(0, 0, 0, 0.42) 100%
-		);
-		mask-image: linear-gradient(
-			90deg,
-			rgba(0, 0, 0, 0.78) 0px,
-			rgba(0, 0, 0, 0.94) 44px,
-			rgba(0, 0, 0, 1) 88px,
-			rgba(0, 0, 0, 1) 76%,
-			rgba(0, 0, 0, 0.75) 90%,
-			rgba(0, 0, 0, 0.42) 100%
-		);
 	}
 
-	.canvas-file,
-	.canvas-fold,
-	.canvas-line,
-	.inline-resolved,
-	.inline-thread-row {
+	.split-row {
 		flex-shrink: 0;
+		display: grid;
+		grid-template-columns: minmax(0, max(50%, calc(50% + 4px))) minmax(0, 1fr);
 	}
 
-	.canvas-file {
-		padding: 0.24rem 1.25rem 0.2rem 66px;
-		font-size: 0.72rem;
-		letter-spacing: 0.04em;
-		color: var(--line-number);
+	.split-row.is-file {
+		margin-top: 0.34rem;
 		background-image: linear-gradient(
 			90deg,
-			transparent 0px,
-			var(--border-subtle) 64px,
-			var(--border-subtle) 100%
+			transparent 38%,
+			color-mix(in srgb, var(--border-subtle) 70%, transparent) 54%,
+			color-mix(in srgb, var(--border-subtle) 45%, transparent) 100%
 		);
 		background-size: 100% 1px;
 		background-repeat: no-repeat;
 		background-position: top;
-		margin-top: 0.34rem;
 	}
 
-	.canvas-fold {
-		padding: 0.1rem 1.25rem 0.1rem 66px;
+	.file-cell,
+	.fold-cell {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-size: 0.72rem;
 		color: var(--line-number);
+	}
+
+	.file-cell {
+		padding: 0.24rem 1.25rem 0.2rem 52px;
+		letter-spacing: 0.04em;
+	}
+
+	.fold-cell {
+		padding: 0.1rem 1.25rem 0.1rem 52px;
 		font-style: italic;
 	}
 
-	.canvas-line {
+	.file-cell.is-old,
+	.fold-cell.is-old {
+		padding-left: max(35%, calc(100% - 260px));
+		opacity: 0.55;
+	}
+
+	.diff-cell {
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.diff-cell.is-old {
+		opacity: 0.68;
+	}
+
+	.diff-cell.is-line {
 		display: grid;
-		grid-template-columns: 44px 22px minmax(0, 1fr);
+		grid-template-columns: 44px minmax(0, 1fr);
 		align-items: baseline;
 		white-space: pre;
 		border-left: 3px solid transparent;
 	}
 
-	.canvas-line.is-active-hunk {
+	.diff-cell.is-old.is-line {
+		padding-left: max(18%, calc(100% - 415px));
+		padding-right: 1.5rem;
+		border-left: 0;
+	}
+
+	.diff-cell.is-new.is-active-hunk {
 		border-left-color: var(--accent-brand);
 	}
 
-	.canvas-line.is-add {
-		background: linear-gradient(90deg, transparent 0px, var(--diff-added-bg) 56px);
+	.diff-cell.is-add {
+		background: linear-gradient(90deg, transparent 0px, var(--diff-added-bg) 48px);
 	}
 
-	.canvas-line.is-del {
-		background: linear-gradient(90deg, transparent 0px, var(--diff-deleted-bg) 56px);
-	}
-
-	.canvas-line.is-active-hunk.is-add {
+	.diff-cell.is-new.is-active-hunk.is-add {
 		background: var(--diff-added-bg);
 	}
 
-	.canvas-line.is-active-hunk.is-del {
-		background: var(--diff-deleted-bg);
+	.diff-cell.is-del {
+		background: linear-gradient(90deg, transparent 58%, var(--diff-deleted-bg) 96%);
 	}
 
-	.canvas-gutter {
+	.diff-cell.is-hatch {
+		min-height: 1.9em;
+		background: repeating-linear-gradient(
+			-55deg,
+			transparent 0 5px,
+			color-mix(in srgb, var(--diff-empty-placeholder-fg) 58%, transparent) 5px 6px
+		);
+	}
+
+	.cell-gutter {
 		text-align: right;
 		padding-right: 0.65rem;
 		font-size: 0.74rem;
 		color: var(--line-number);
 	}
 
-	.canvas-sign {
-		text-align: center;
-		font-size: 0.78rem;
-		color: var(--line-number);
-	}
-
-	.canvas-line.is-add .canvas-gutter,
-	.canvas-line.is-add .canvas-sign {
+	.diff-cell.is-add .cell-gutter {
 		color: var(--diff-added-gutter-fg);
 	}
 
-	.canvas-line.is-del .canvas-gutter,
-	.canvas-line.is-del .canvas-sign {
+	.diff-cell.is-del .cell-gutter {
 		color: var(--diff-deleted-gutter-fg);
 	}
 
-	.canvas-src {
+	.cell-src {
 		padding-left: 0.75rem;
+		overflow: hidden;
 	}
 
-	/* Inline quiet resolved annotations inside the diff */
+	/* Inline quiet resolved annotations inside the New pane */
 	.inline-resolved {
 		display: flex;
 		align-items: baseline;
@@ -824,8 +1015,16 @@ const CODE_SOURCES = [
 		white-space: normal;
 	}
 
+	.it-folded {
+		padding: 0.34rem 0.76rem 0.24rem;
+		font-size: 0.7rem;
+		font-style: italic;
+		color: var(--line-number);
+		border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
+	}
+
 	.it-turn {
-		padding: 0.48rem 0.76rem;
+		padding: 0.44rem 0.76rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.16rem;
@@ -850,11 +1049,11 @@ const CODE_SOURCES = [
 
 	.it-author {
 		font-weight: 600;
-		color: var(--text-primary);
+		color: var(--accent);
 	}
 
 	.it-author.is-agent {
-		color: var(--accent);
+		color: var(--added);
 	}
 
 	.it-turn p {
@@ -870,7 +1069,7 @@ const CODE_SOURCES = [
 		color: var(--inline-code-fg);
 	}
 
-	/* Foreground left column directly on unified canvas */
+	/* Foreground left column in pure quiet Carbon */
 	.hero-inner {
 		position: relative;
 		z-index: 2;
@@ -884,7 +1083,7 @@ const CODE_SOURCES = [
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		max-width: 540px;
+		max-width: 500px;
 	}
 
 	.hero-logo {
@@ -1368,28 +1567,34 @@ const CODE_SOURCES = [
 		}
 
 		.diff-field {
-			opacity: 0.22;
+			opacity: 0.24;
 			-webkit-mask-image: linear-gradient(
-				90deg,
-				rgba(0, 0, 0, 0.25) 0%,
-				rgba(0, 0, 0, 0.55) 55%,
-				rgba(0, 0, 0, 0.85) 100%
+				180deg,
+				transparent 0%,
+				rgba(0, 0, 0, 1) 18%,
+				rgba(0, 0, 0, 1) 82%,
+				transparent 100%
 			);
 			mask-image: linear-gradient(
-				90deg,
-				rgba(0, 0, 0, 0.25) 0%,
-				rgba(0, 0, 0, 0.55) 55%,
-				rgba(0, 0, 0, 0.85) 100%
+				180deg,
+				transparent 0%,
+				rgba(0, 0, 0, 1) 18%,
+				rgba(0, 0, 0, 1) 82%,
+				transparent 100%
 			);
 		}
 
-		.canvas-rows {
-			left: 6%;
-			-webkit-mask-image: none;
-			mask-image: none;
+		.split-row {
+			grid-template-columns: minmax(0, 1fr);
 		}
 
-		.canvas-line.is-active-hunk {
+		.file-cell.is-old,
+		.fold-cell.is-old,
+		.diff-cell.is-old {
+			display: none;
+		}
+
+		.diff-cell.is-new.is-active-hunk {
 			border-left-color: transparent;
 		}
 
