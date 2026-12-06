@@ -70,7 +70,19 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 			title="Show file tree (Tab)"
 			onclick={onToggle}
 		>
-			<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<img class="rail-mark" src="/brand/logo-dark.svg" alt="" height="18" aria-hidden="true" />
+			<svg
+				class="rail-icon"
+				viewBox="0 0 16 16"
+				width="16"
+				height="16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.4"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
 				<rect x="2" y="2.5" width="12" height="11" rx="1.5" />
 				<path d="M6 2.5v11" />
 				<path d="M9.2 6.5 11.2 8l-2 1.5" />
@@ -117,7 +129,18 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		padding: 0;
 		background: transparent;
 		color: var(--text-muted);
+		opacity: 0;
 		cursor: pointer;
+		transition:
+			opacity 140ms ease,
+			border-color 140ms ease,
+			background-color 140ms ease,
+			color 140ms ease;
+	}
+
+	.tree:hover .tree-toggle,
+	.tree:focus-within .tree-toggle {
+		opacity: 1;
 	}
 
 	.tree-toggle:hover {
@@ -212,7 +235,7 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	}
 
 	.rail-brand {
-		display: inline-flex;
+		display: none;
 		align-items: center;
 		justify-content: center;
 		width: 30px;
@@ -220,6 +243,7 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	}
 
 	.rail-expand {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -231,12 +255,60 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		background: transparent;
 		color: var(--text-muted);
 		cursor: pointer;
+		transition:
+			border-color 140ms ease,
+			background-color 140ms ease,
+			color 140ms ease;
 	}
 
-	.rail-expand:hover {
+	.rail-mark,
+	.rail-icon {
+		position: absolute;
+		transition: opacity 140ms ease;
+	}
+
+	.rail-mark {
+		opacity: 1;
+	}
+
+	.rail-icon {
+		opacity: 0;
+	}
+
+	.rail-expand:hover,
+	.rail-expand:focus-visible {
 		border-color: var(--border-subtle);
 		background: var(--surface-code);
 		color: var(--text-primary);
+	}
+
+	.rail-expand:hover .rail-mark,
+	.rail-expand:focus-visible .rail-mark {
+		opacity: 0;
+	}
+
+	.rail-expand:hover .rail-icon,
+	.rail-expand:focus-visible .rail-icon {
+		opacity: 1;
+	}
+
+	@media (hover: none), (max-width: 860px) {
+		.tree-toggle {
+			opacity: 1;
+		}
+
+		.rail-brand {
+			display: inline-flex;
+		}
+
+		.rail-mark {
+			display: none;
+		}
+
+		.rail-icon {
+			position: static;
+			opacity: 1;
+		}
 	}
 
 	@media (max-width: 860px) {
