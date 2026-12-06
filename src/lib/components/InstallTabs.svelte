@@ -100,33 +100,26 @@ $effect(() => {
 
 {#if activeMethod}
 	<div class="install">
-		<div class="tabbar" role="tablist" aria-label="Install method">
-			{#each INSTALL_METHODS as method, index (method.id)}
-				<button
-					bind:this={tabButtons[index]}
-					type="button"
-					class="tab"
-					role="tab"
-					id={`${uid}-tab-${method.id}`}
-					aria-selected={index === activeIndex}
-					aria-controls={`${uid}-panel`}
-					tabindex={index === activeIndex ? 0 : -1}
-					onclick={() => selectTab(index)}
-					onkeydown={(event) => handleTabKeydown(event, index)}
-				>
-					{method.label}
-				</button>
-			{/each}
-		</div>
+		<div class="header">
+			<div class="tabbar" role="tablist" aria-label="Install method">
+				{#each INSTALL_METHODS as method, index (method.id)}
+					<button
+						bind:this={tabButtons[index]}
+						type="button"
+						class="tab"
+						role="tab"
+						id={`${uid}-tab-${method.id}`}
+						aria-selected={index === activeIndex}
+						aria-controls={`${uid}-panel`}
+						tabindex={index === activeIndex ? 0 : -1}
+						onclick={() => selectTab(index)}
+						onkeydown={(event) => handleTabKeydown(event, index)}
+					>
+						{method.label}
+					</button>
+				{/each}
+			</div>
 
-		<div
-			id={`${uid}-panel`}
-			class="body"
-			role="tabpanel"
-			aria-labelledby={`${uid}-tab-${activeMethod.id}`}
-		>
-			<span class="prompt" aria-hidden="true">$</span>
-			<code class="cmd">{activeMethod.command}</code>
 			<button
 				type="button"
 				class="copy"
@@ -149,6 +142,16 @@ $effect(() => {
 				{/if}
 			</button>
 		</div>
+
+		<div
+			id={`${uid}-panel`}
+			class="body"
+			role="tabpanel"
+			aria-labelledby={`${uid}-tab-${activeMethod.id}`}
+		>
+			<span class="prompt" aria-hidden="true">$</span>
+			<code class="cmd">{activeMethod.command}</code>
+		</div>
 	</div>
 {/if}
 
@@ -160,13 +163,21 @@ $effect(() => {
 		overflow: hidden;
 	}
 
+	.header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0 0.65rem 0 0.5rem;
+		border-bottom: 1px solid var(--border-subtle);
+		background: var(--surface-raised);
+	}
+
 	.tabbar {
 		display: flex;
 		gap: 0.25rem;
-		padding: 0 0.5rem;
+		min-width: 0;
 		overflow-x: auto;
-		border-bottom: 1px solid var(--border-subtle);
-		background: var(--surface-raised);
 	}
 
 	.tab {
@@ -222,8 +233,8 @@ $effect(() => {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 30px;
-		height: 30px;
+		width: 28px;
+		height: 28px;
 		flex-shrink: 0;
 		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
@@ -234,7 +245,7 @@ $effect(() => {
 
 	.copy:hover {
 		border-color: var(--border-subtle);
-		background: var(--surface-raised);
+		background: var(--bg);
 		color: var(--text-primary);
 	}
 
