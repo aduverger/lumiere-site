@@ -87,7 +87,7 @@ const commentCountLabel = $derived(
 			{#if agentPhase === "idle"}
 				<button type="button" class="reply-box is-actionable" onclick={onTriggerAgentPatch}>
 					<span class="reply-prompt">Reply:</span>
-					<span class="reply-text">“Yes — update shipping() and add a regression test.”</span>
+					<span class="reply-text">“Yes, update shipping() and add a regression test.”</span>
 					<span class="reply-cta">Send to pi ↵</span>
 				</button>
 			{:else if agentPhase === "awaiting"}

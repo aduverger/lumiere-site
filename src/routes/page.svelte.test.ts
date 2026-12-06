@@ -54,7 +54,13 @@ describe("Lumiere app shell and homepage", () => {
 
 		await expect.element(page.getByRole("banner")).not.toBeInTheDocument();
 		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect
+			.element(statusbar.getByRole("link", { name: "Docs" }))
+			.toHaveAttribute("href", "/docs/");
 		await expect.element(statusbar.getByRole("button", { name: "Open search" })).toBeVisible();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle file tree" }))
+			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
@@ -154,10 +160,20 @@ describe("Lumiere app shell and homepage", () => {
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.toBeVisible();
 		await expect
+			.element(
+				page
+					.getByRole("complementary", { name: "Documentation navigation" })
+					.getByRole("link", { name: "Lumiere home" }),
+			)
+			.toHaveAttribute("href", "/");
+		await expect
 			.element(page.getByRole("link", { name: "Introduction" }))
 			.toHaveAttribute("aria-current", "page");
 
-		await userEvent.keyboard("{Tab}");
+		await page
+			.getByRole("contentinfo", { name: "Status bar" })
+			.getByRole("button", { name: "Toggle file tree" })
+			.click();
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.not.toBeInTheDocument();
@@ -167,6 +183,11 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.toBeVisible();
+
+		await userEvent.keyboard("{Tab}");
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.not.toBeInTheDocument();
 	});
 
 	it("ignores global shortcuts when modifier keys are held or an input is focused", async () => {

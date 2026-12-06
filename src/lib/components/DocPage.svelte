@@ -120,7 +120,7 @@ function handleProseClick(event: MouseEvent): void {
 </script>
 
 <svelte:head>
-	<title>{doc.item.title} — Lumiere Docs</title>
+	<title>{doc.item.title} · Lumiere Docs</title>
 	<meta name="description" content={doc.description} />
 </svelte:head>
 

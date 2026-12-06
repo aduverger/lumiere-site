@@ -421,7 +421,7 @@ const CHAT_MESSAGES = [
 	{ author: "you", text: "In cart.ts, should free shipping check subtotal after discount?" },
 	{ author: "you", text: "Also in coupon.ts, clamp rate to 0..1" },
 	{ author: "agent", text: "Updated both files and adjusted the test suite." },
-	{ author: "you", text: "Wait — which line changed for the discount check?" },
+	{ author: "you", text: "Wait, which line changed for the discount check?" },
 ] as const;
 
 const ANCHORED_THREADS = [
@@ -451,7 +451,7 @@ const CODE_SOURCES = [
 </script>
 
 <svelte:head>
-	<title>Lumiere — Your agent, inside the diff</title>
+	<title>Lumiere · Your agent, inside the diff</title>
 	<meta
 		name="description"
 		content="A diff-native interface to your coding agent. Discussions organized by diff in the terminal."

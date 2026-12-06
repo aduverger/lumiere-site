@@ -1149,7 +1149,7 @@ export const HUMAN_APPLY_COMMENT: TwinComment = {
 		{
 			kind: "paragraph",
 			segments: [
-				{ kind: "text", value: "Yes — update " },
+				{ kind: "text", value: "Yes, update " },
 				{ kind: "code", value: "shipping()" },
 				{ kind: "text", value: " and add a regression test." },
 			],
