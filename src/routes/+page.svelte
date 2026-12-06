@@ -709,39 +709,55 @@ const CODE_SOURCES = [
 				<div class="perf-label">STARTUP</div>
 				<div class="perf-value">~22 ms</div>
 				<div class="perf-detail">Small, 300-file, or 360k-line repos</div>
-				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
-					<line x1="0" y1="10" x2="240" y2="10" class="gauge-track" />
-					<rect x="0" y="7" width="12" height="6" rx="1.5" class="gauge-fill" />
-					<text x="0" y="23" class="gauge-tick">0 ms</text>
-					<text x="240" y="23" text-anchor="end" class="gauge-tick">500 ms</text>
-				</svg>
+				<div class="perf-gauge" aria-hidden="true">
+					<div class="gauge-bar">
+						<span class="gauge-bar-fill" style="width: 4.4%"></span>
+					</div>
+					<div class="gauge-ticks">
+						<span>0 ms</span>
+						<span>500 ms</span>
+					</div>
+				</div>
 			</div>
 
 			<div class="perf-card">
 				<div class="perf-label">RUNTIME</div>
 				<div class="perf-value">1.9 ms · 0.0%</div>
 				<div class="perf-detail">Median scroll frame · idle CPU in <code>--watch</code></div>
-				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
-					<polyline
-						points="0,12 42,12 45,3 48,12 114,12 117,5 120,12 186,12 189,4 192,12 240,12"
-						fill="none"
-						class="gauge-pulse"
-					/>
-					<text x="0" y="23" class="gauge-tick">idle</text>
-					<text x="240" y="23" text-anchor="end" class="gauge-tick">redraw on event</text>
-				</svg>
+				<div class="perf-gauge" aria-hidden="true">
+					<svg
+						class="gauge-pulse-svg"
+						viewBox="0 0 240 12"
+						preserveAspectRatio="none"
+						aria-hidden="true"
+					>
+						<polyline
+							points="0,10 42,10 45,2 48,10 114,10 117,4 120,10 186,10 189,3 192,10 240,10"
+							fill="none"
+							vector-effect="non-scaling-stroke"
+							class="gauge-pulse"
+						/>
+					</svg>
+					<div class="gauge-ticks">
+						<span>idle</span>
+						<span>redraw on event</span>
+					</div>
+				</div>
 			</div>
 
 			<div class="perf-card">
 				<div class="perf-label">MEMORY</div>
 				<div class="perf-value">12 MB</div>
 				<div class="perf-detail">Baseline RSS · lazy blobs &amp; grammars</div>
-				<svg class="perf-gauge" viewBox="0 0 240 24" aria-hidden="true">
-					<line x1="0" y1="10" x2="240" y2="10" class="gauge-track" />
-					<rect x="0" y="7" width="15" height="6" rx="1.5" class="gauge-fill" />
-					<text x="0" y="23" class="gauge-tick">0 MB</text>
-					<text x="240" y="23" text-anchor="end" class="gauge-tick">200 MB</text>
-				</svg>
+				<div class="perf-gauge" aria-hidden="true">
+					<div class="gauge-bar">
+						<span class="gauge-bar-fill" style="width: 6%"></span>
+					</div>
+					<div class="gauge-ticks">
+						<span>0 MB</span>
+						<span>200 MB</span>
+					</div>
+				</div>
 			</div>
 		</div>
 
@@ -1545,18 +1561,40 @@ const CODE_SOURCES = [
 
 	.perf-gauge {
 		width: 100%;
-		height: 24px;
 		margin-top: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 0.42rem;
+	}
+
+	.gauge-bar {
+		position: relative;
+		width: 100%;
+		height: 12px;
+		display: flex;
+		align-items: center;
+	}
+
+	.gauge-bar::before {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		height: 1.5px;
+		background: var(--border);
+	}
+
+	.gauge-bar-fill {
+		position: relative;
+		height: 6px;
+		min-width: 10px;
+		border-radius: 1.5px;
+		background: var(--accent-brand);
+	}
+
+	.gauge-pulse-svg {
+		width: 100%;
+		height: 12px;
 		display: block;
-	}
-
-	.gauge-track {
-		stroke: var(--border);
-		stroke-width: 1.5;
-	}
-
-	.gauge-fill {
-		fill: var(--accent-brand);
 	}
 
 	.gauge-pulse {
@@ -1565,10 +1603,13 @@ const CODE_SOURCES = [
 		stroke-linejoin: round;
 	}
 
-	.gauge-tick {
-		fill: var(--line-number);
+	.gauge-ticks {
+		display: flex;
+		justify-content: space-between;
 		font-family: var(--font-mono);
-		font-size: 8.5px;
+		font-size: 0.66rem;
+		line-height: 1;
+		color: var(--line-number);
 	}
 
 	.band-link {
