@@ -30,6 +30,8 @@ const {
 	onClose,
 }: Props = $props();
 
+const selectedThread = $derived(threads[selectedIndex] ?? null);
+
 const title = $derived(
 	hiddenResolvedCount > 0
 		? `Threads (${threads.length}) · ${hiddenResolvedCount} resolved hidden`
@@ -92,11 +94,10 @@ function lastTimestamp(thread: TwinThread): string {
 				type="button"
 				class="foot-action"
 				tabindex="-1"
-				disabled={threads.length === 0}
+				disabled={!selectedThread}
 				onclick={() => {
-					const selected = threads[selectedIndex];
-					if (selected) {
-						onOpen(selected.id);
+					if (selectedThread) {
+						onOpen(selectedThread.id);
 					}
 				}}
 			>
@@ -107,11 +108,10 @@ function lastTimestamp(thread: TwinThread): string {
 				type="button"
 				class="foot-action"
 				tabindex="-1"
-				disabled={threads.length === 0}
+				disabled={!selectedThread}
 				onclick={() => {
-					const selected = threads[selectedIndex];
-					if (selected) {
-						onJump(selected.id);
+					if (selectedThread) {
+						onJump(selectedThread.id);
 					}
 				}}
 			>
@@ -122,11 +122,10 @@ function lastTimestamp(thread: TwinThread): string {
 				type="button"
 				class="foot-action"
 				tabindex="-1"
-				disabled={threads.length === 0}
+				disabled={!selectedThread}
 				onclick={() => {
-					const selected = threads[selectedIndex];
-					if (selected) {
-						onToggleResolve(selected.id);
+					if (selectedThread) {
+						onToggleResolve(selectedThread.id);
 					}
 				}}
 			>
@@ -141,11 +140,10 @@ function lastTimestamp(thread: TwinThread): string {
 				type="button"
 				class="foot-action"
 				tabindex="-1"
-				disabled={threads.length === 0}
+				disabled={!selectedThread}
 				onclick={() => {
-					const selected = threads[selectedIndex];
-					if (selected) {
-						onDelete(selected.id);
+					if (selectedThread) {
+						onDelete(selectedThread.id);
 					}
 				}}
 			>

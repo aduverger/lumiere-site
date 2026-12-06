@@ -61,20 +61,20 @@ function cloneInitialThreads(): TwinThread[] {
 	}));
 }
 
+function formatLineRange(nums: readonly number[]): string {
+	const start = nums[0];
+	const end = nums[nums.length - 1];
+	return start === end ? `L${start}` : `L${start}-${end}`;
+}
+
 function formatLineAnchor(file: TwinFile, rows: readonly DiffCodeRow[]): string {
 	const newNums = rows.map((row) => row.new?.number).filter((n): n is number => n !== undefined);
 	if (newNums.length > 0) {
-		const start = newNums[0];
-		const end = newNums[newNums.length - 1];
-		const range = start === end ? `L${start}` : `L${start}-${end}`;
-		return `${file.path}:${range} [new]`;
+		return `${file.path}:${formatLineRange(newNums)} [new]`;
 	}
 	const oldNums = rows.map((row) => row.old?.number).filter((n): n is number => n !== undefined);
 	if (oldNums.length > 0) {
-		const start = oldNums[0];
-		const end = oldNums[oldNums.length - 1];
-		const range = start === end ? `L${start}` : `L${start}-${end}`;
-		return `${file.path}:${range} [old]`;
+		return `${file.path}:${formatLineRange(oldNums)} [old]`;
 	}
 	return file.path;
 }
@@ -297,27 +297,32 @@ export class TwinController {
 		this.focusedHunkIndex !== null ? (this.currentFileHunks[this.focusedHunkIndex] ?? null) : null,
 	);
 
-	readonly highlightedThreadId = $derived<string | null>(
-		this.focusedStop?.kind === "thread"
-			? this.focusedStop.threadId
-			: this.focusedHunkIndex !== null
-				? (this.linkedThreadByHunk.get(this.focusedHunkIndex)?.id ?? null)
-				: null,
-	);
+	readonly highlightedThreadId = $derived.by<string | null>(() => {
+		if (this.focusedStop?.kind === "thread") {
+			return this.focusedStop.threadId;
+		}
+		if (this.focusedHunkIndex !== null) {
+			return this.linkedThreadByHunk.get(this.focusedHunkIndex)?.id ?? null;
+		}
+		return null;
+	});
 
 	readonly annotatedRowIds = $derived.by<ReadonlySet<string>>(() => {
 		const set = new SvelteSet<string>();
-		for (const thread of this.currentFileThreads) {
-			if (thread.resolved) {
-				continue;
-			}
-			const hunkIdx = this.rowHunkIndexById.get(thread.afterRowId);
+		const markRowOrHunk = (rowId: string): void => {
+			const hunkIdx = this.rowHunkIndexById.get(rowId);
 			if (hunkIdx !== undefined) {
 				for (const id of this.currentFileHunks[hunkIdx]?.rowIds ?? []) {
 					set.add(id);
 				}
 			} else {
-				set.add(thread.afterRowId);
+				set.add(rowId);
+			}
+		};
+
+		for (const thread of this.currentFileThreads) {
+			if (!thread.resolved) {
+				markRowOrHunk(thread.afterRowId);
 			}
 		}
 		if (
@@ -325,14 +330,7 @@ export class TwinController {
 			this.composer.location === "inline" &&
 			this.composer.filename === this.currentFile?.path
 		) {
-			const hunkIdx = this.rowHunkIndexById.get(this.composer.afterRowId);
-			if (hunkIdx !== undefined) {
-				for (const id of this.currentFileHunks[hunkIdx]?.rowIds ?? []) {
-					set.add(id);
-				}
-			} else {
-				set.add(this.composer.afterRowId);
-			}
+			markRowOrHunk(this.composer.afterRowId);
 		}
 		return set;
 	});
@@ -608,15 +606,20 @@ export class TwinController {
 		if (!thread || thread.filename !== this.currentFile?.path) {
 			return;
 		}
+		const focusHunkStop = (hunkIdx: number): boolean => {
+			const stopIdx = this.navStops.findIndex(
+				(stop) => stop.kind === "hunk" && stop.hunkIndex === hunkIdx,
+			);
+			if (stopIdx >= 0) {
+				this.focusIndex = stopIdx;
+				return true;
+			}
+			return false;
+		};
+
 		for (const [hunkIdx, linked] of this.linkedThreadByHunk) {
-			if (linked.id === threadId) {
-				const stopIdx = this.navStops.findIndex(
-					(stop) => stop.kind === "hunk" && stop.hunkIndex === hunkIdx,
-				);
-				if (stopIdx >= 0) {
-					this.focusIndex = stopIdx;
-					return;
-				}
+			if (linked.id === threadId && focusHunkStop(hunkIdx)) {
+				return;
 			}
 		}
 		const directIdx = this.navStops.findIndex(
@@ -628,12 +631,7 @@ export class TwinController {
 		}
 		const hunkIdx = this.rowHunkIndexById.get(thread.afterRowId);
 		if (hunkIdx !== undefined) {
-			const stopIdx = this.navStops.findIndex(
-				(stop) => stop.kind === "hunk" && stop.hunkIndex === hunkIdx,
-			);
-			if (stopIdx >= 0) {
-				this.focusIndex = stopIdx;
-			}
+			focusHunkStop(hunkIdx);
 		}
 	}
 
@@ -845,14 +843,16 @@ export class TwinController {
 		this.statusNotice = null;
 	}
 
+	private selectedListThreadId(): string | null {
+		if (!this.threadsModalOpen) {
+			return null;
+		}
+		return this.listedThreads[this.clampedThreadsModalSelectedIndex]?.id ?? null;
+	}
+
 	toggleResolveThread(threadId?: string): void {
 		const targetId =
-			threadId ??
-			this.openModalThreadId ??
-			(this.threadsModalOpen
-				? this.listedThreads[this.clampedThreadsModalSelectedIndex]?.id
-				: undefined) ??
-			this.highlightedThreadId;
+			threadId ?? this.openModalThreadId ?? this.selectedListThreadId() ?? this.highlightedThreadId;
 		if (!targetId) {
 			this.statusNotice = "no thread here";
 			return;
@@ -870,11 +870,7 @@ export class TwinController {
 	}
 
 	deleteThread(threadId?: string): void {
-		const targetId =
-			threadId ??
-			(this.threadsModalOpen
-				? this.listedThreads[this.clampedThreadsModalSelectedIndex]?.id
-				: undefined);
+		const targetId = threadId ?? this.selectedListThreadId();
 		if (!targetId) {
 			return;
 		}
@@ -891,29 +887,6 @@ export class TwinController {
 		if (this.focusIndex >= this.navStops.length) {
 			this.focusIndex = Math.max(0, this.navStops.length - 1);
 		}
-		this.statusNotice = null;
-	}
-
-	reset(): void {
-		this.currentFileIndex = 0;
-		this.activePane = "diff";
-		this.showSidebar = true;
-		this.viewMode = "hunks";
-		this.diffFullscreen = "none";
-		this.viewedPaths.clear();
-		for (const path of initialViewedPaths()) {
-			this.viewedPaths.add(path);
-		}
-		this.collapsedDirs.clear();
-		this.sidebarSelectedIndex = 1;
-		this.threads = cloneInitialThreads();
-		this.focusIndex = 3;
-		this.openModalThreadId = null;
-		this.threadsModalOpen = false;
-		this.showResolvedInList = false;
-		this.threadsModalSelectedIndex = 0;
-		this.returnToThreadsList = false;
-		this.composer = null;
 		this.statusNotice = null;
 	}
 }

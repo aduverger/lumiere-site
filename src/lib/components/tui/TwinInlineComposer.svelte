@@ -14,6 +14,14 @@ $effect(() => {
 	textareaEl?.focus({ preventScroll: true });
 });
 
+function submitOrCancel(): void {
+	if (value.trim()) {
+		onSubmit(value);
+	} else {
+		onCancel();
+	}
+}
+
 function handleKeydown(event: KeyboardEvent): void {
 	if (event.key === "Escape" || (event.ctrlKey && event.key.toLowerCase() === "c")) {
 		event.preventDefault();
@@ -24,11 +32,7 @@ function handleKeydown(event: KeyboardEvent): void {
 	if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
 		event.preventDefault();
 		event.stopPropagation();
-		if (value.trim()) {
-			onSubmit(value);
-		} else {
-			onCancel();
-		}
+		submitOrCancel();
 	}
 }
 </script>
@@ -45,17 +49,7 @@ function handleKeydown(event: KeyboardEvent): void {
 		></textarea>
 	</div>
 	<div class="composer-hint">
-		<button
-			type="button"
-			class="hint-btn"
-			onclick={() => {
-				if (value.trim()) {
-					onSubmit(value);
-				} else {
-					onCancel();
-				}
-			}}
-		>
+		<button type="button" class="hint-btn" onclick={submitOrCancel}>
 			<strong>Enter</strong> send
 		</button>
 		<span aria-hidden="true">·</span>

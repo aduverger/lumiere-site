@@ -131,7 +131,6 @@ function blurFocusedButton(): void {
 }
 
 function handleArrowKey(direction: 1 | -1): boolean {
-	blurFocusedButton();
 	if (twin.activePane === "files") {
 		twin.moveSidebarCursor(direction);
 	} else {
@@ -147,56 +146,44 @@ function handleMainKey(event: KeyboardEvent): boolean {
 	switch (event.key) {
 		case "Tab":
 			if (!event.shiftKey) {
-				blurFocusedButton();
 				twin.toggleSidebar();
 				return true;
 			}
 			return false;
 		case "1":
-			blurFocusedButton();
 			twin.focusPane("files");
 			return true;
 		case "2":
-			blurFocusedButton();
 			twin.focusPane("diff");
 			return true;
 		case "z":
-			blurFocusedButton();
 			twin.toggleViewMode();
 			return true;
 		case "0":
-			blurFocusedButton();
 			twin.toggleFullscreenOld();
 			return true;
 		case "-":
-			blurFocusedButton();
 			twin.toggleFullscreenNew();
 			return true;
 		case "=":
-			blurFocusedButton();
 			twin.resetFullscreen();
 			return true;
 		case "[":
-			blurFocusedButton();
 			twin.stepFocus(-1);
 			bumpScroll();
 			return true;
 		case "]":
-			blurFocusedButton();
 			twin.stepFocus(1);
 			bumpScroll();
 			return true;
 		case "i":
-			blurFocusedButton();
 			twin.openInlineComposer();
 			bumpScroll();
 			return true;
 		case "I":
-			blurFocusedButton();
 			twin.openThreadsModal();
 			return true;
 		case "x":
-			blurFocusedButton();
 			twin.toggleResolveThread();
 			return true;
 		case "ArrowDown":
@@ -220,13 +207,11 @@ function handleMainKey(event: KeyboardEvent): boolean {
 				return false;
 			}
 			if (twin.activePane === "files") {
-				blurFocusedButton();
 				twin.activateSidebarSelection();
 				bumpScroll();
 				return true;
 			}
 			if (twin.highlightedThreadId) {
-				blurFocusedButton();
 				twin.openThreadModal();
 				return true;
 			}
@@ -236,11 +221,9 @@ function handleMainKey(event: KeyboardEvent): boolean {
 				return false;
 			}
 			if (twin.activePane === "files") {
-				blurFocusedButton();
 				twin.toggleSidebarSelectionViewed();
 				return true;
 			}
-			blurFocusedButton();
 			twin.markCurrentFileViewedAndAdvance();
 			bumpScroll();
 			return true;
@@ -259,7 +242,11 @@ function handleKeydown(event: KeyboardEvent): boolean {
 	if (twin.threadsModalOpen) {
 		return handleThreadsListKey(event.key);
 	}
-	return handleMainKey(event);
+	const handled = handleMainKey(event);
+	if (handled) {
+		blurFocusedButton();
+	}
+	return handled;
 }
 
 const bridge: ActiveTuiBridge = {
