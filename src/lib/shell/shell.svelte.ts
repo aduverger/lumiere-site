@@ -1,19 +1,13 @@
-export type ModalMode = "none" | "search" | "help";
-
 class ShellController {
-	modal = $state<ModalMode>("none");
+	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
 
 	openSearch(): void {
-		this.modal = "search";
+		this.searchOpen = true;
 	}
 
-	openHelp(): void {
-		this.modal = "help";
-	}
-
-	closeModal(): void {
-		this.modal = "none";
+	closeSearch(): void {
+		this.searchOpen = false;
 	}
 
 	toggleSidebar(): void {
@@ -21,7 +15,7 @@ class ShellController {
 	}
 
 	reset(): void {
-		this.modal = "none";
+		this.searchOpen = false;
 		this.sidebarOpen = true;
 	}
 }

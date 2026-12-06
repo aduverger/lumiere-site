@@ -1,21 +1,19 @@
 <script lang="ts">
 import { filterSearchEntries, type SearchEntry, type SearchResult } from "#lib/docs/nav.ts";
-import type { ModalMode } from "#lib/shell/shell.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
-	mode: ModalMode;
+	open: boolean;
 	searchEntries?: readonly SearchEntry[];
 	onClose: () => void;
 	onNavigate: (href: string) => void;
 }
 
-const { mode, searchEntries, onClose, onNavigate }: Props = $props();
+const { open, searchEntries, onClose, onNavigate }: Props = $props();
 
 let query = $state("");
 let selectedIndex = $state(0);
 let dialogEl = $state<HTMLDivElement | undefined>(undefined);
-let closeButton = $state<HTMLButtonElement | undefined>(undefined);
 let searchInput = $state<HTMLInputElement | undefined>(undefined);
 let resultsListEl = $state<HTMLUListElement | undefined>(undefined);
 let previousFocus: HTMLElement | null = null;
@@ -24,18 +22,8 @@ let shouldRestoreFocus = true;
 const results = $derived(filterSearchEntries(query, searchEntries));
 const activeOptionId = $derived(results.length > 0 ? `command-result-${selectedIndex}` : undefined);
 
-const SHORTCUTS = [
-	{ keys: ["/"], description: "Open quick jump & docs search" },
-	{ keys: ["?"], description: "Show keyboard shortcuts" },
-	{ keys: ["t"], description: "Toggle Carbon (dark) / Warm Paper (light)" },
-	{ keys: ["Tab"], description: "Toggle file tree (docs & interactive TUI)" },
-	{ keys: ["[", "]"], description: "Step hunks/threads in TUI or prev/next doc" },
-	{ keys: ["z"], description: "Toggle hunks-only / full-file inside TUI" },
-	{ keys: ["Esc"], description: "Close active modal" },
-] as const;
-
 $effect(() => {
-	if (mode === "none") {
+	if (!open) {
 		if (shouldRestoreFocus && previousFocus?.isConnected) {
 			previousFocus.focus();
 		}
@@ -48,18 +36,11 @@ $effect(() => {
 		previousFocus = document.activeElement;
 	}
 	shouldRestoreFocus = true;
-
-	if (mode === "search") {
-		query = "";
-		selectedIndex = 0;
-		queueMicrotask(() => {
-			searchInput?.focus();
-		});
-	} else {
-		queueMicrotask(() => {
-			closeButton?.focus();
-		});
-	}
+	query = "";
+	selectedIndex = 0;
+	queueMicrotask(() => {
+		searchInput?.focus();
+	});
 });
 
 $effect(() => {
@@ -69,7 +50,7 @@ $effect(() => {
 });
 
 $effect(() => {
-	if (mode !== "search" || !resultsListEl || !activeOptionId) {
+	if (!open || !resultsListEl || !activeOptionId) {
 		return;
 	}
 	const activeEl = resultsListEl.querySelector<HTMLElement>(`#${CSS.escape(activeOptionId)}`);
@@ -128,7 +109,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 }
 </script>
 
-{#if mode !== "none"}
+{#if open}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="backdrop"
@@ -144,15 +125,12 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 			role="dialog"
 			aria-modal="true"
 			tabindex="-1"
-			aria-label={mode === "search" ? "Quick jump and search" : "Keyboard shortcuts"}
+			aria-label="Quick jump and search"
 			onkeydown={handleDialogKeydown}
 		>
 			<div class="dialog-header">
-				<span class="dialog-title">
-					{mode === "search" ? "SEARCH / QUICK JUMP" : "KEYBINDINGS"}
-				</span>
+				<span class="dialog-title">SEARCH / QUICK JUMP</span>
 				<button
-					bind:this={closeButton}
 					type="button"
 					class="close"
 					aria-label="Close modal"
@@ -162,80 +140,65 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 				</button>
 			</div>
 
-			{#if mode === "search"}
-				<div class="search-row">
-					<span class="search-prompt" aria-hidden="true">/</span>
-					<input
-						bind:this={searchInput}
-						bind:value={query}
-						class="search-input"
-						type="search"
-						role="combobox"
-						aria-expanded={results.length > 0}
-						aria-controls="command-search-results"
-						aria-activedescendant={activeOptionId}
-						placeholder="Search docs, headings, flags, or keybindings..."
-						aria-label="Search documentation"
-						oninput={() => {
-							selectedIndex = 0;
-						}}
-						onkeydown={handleSearchKeydown}
-					/>
-				</div>
+			<div class="search-row">
+				<span class="search-prompt" aria-hidden="true">/</span>
+				<input
+					bind:this={searchInput}
+					bind:value={query}
+					class="search-input"
+					type="search"
+					role="combobox"
+					aria-expanded={results.length > 0}
+					aria-controls="command-search-results"
+					aria-activedescendant={activeOptionId}
+					placeholder="Search docs, headings, flags, or keybindings..."
+					aria-label="Search documentation"
+					oninput={() => {
+						selectedIndex = 0;
+					}}
+					onkeydown={handleSearchKeydown}
+				/>
+			</div>
 
-				{#if results.length === 0}
-					<p class="empty" role="status">No matching pages for “{query}”.</p>
-				{:else}
-					<ul
-						bind:this={resultsListEl}
-						id="command-search-results"
-						class="results"
-						role="listbox"
-						aria-label="Search results"
-					>
-						{#each results as entry, index (entry.href)}
-							{@const selected = index === selectedIndex}
-							<li role="none">
-								<button
-									id={`command-result-${index}`}
-									type="button"
-									role="option"
-									aria-selected={selected}
-									class="result"
-									class:is-selected={selected}
-									onmouseenter={() => {
-										selectedIndex = index;
-									}}
-									onclick={() => selectEntry(entry)}
-								>
-									<span class="result-top">
-										<span class="result-main">
-											<span class="result-dot" class:is-selected={selected} aria-hidden="true"></span>
-											<span class="result-title">{entry.title}</span>
-										</span>
-										<span class="result-meta">{entry.section} · {entry.subtitle}</span>
-									</span>
-									{#if entry.snippet}
-										<span class="result-snippet">{entry.snippet}</span>
-									{/if}
-								</button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
+			{#if results.length === 0}
+				<p class="empty" role="status">No matching pages for “{query}”.</p>
 			{:else}
-				<div class="shortcuts">
-					{#each SHORTCUTS as item (item.description)}
-						<div class="shortcut-row">
-							<span class="shortcut-keys">
-								{#each item.keys as key (key)}
-									<Kbd>{key}</Kbd>
-								{/each}
-							</span>
-							<span class="shortcut-desc">{item.description}</span>
-						</div>
+				<ul
+					bind:this={resultsListEl}
+					id="command-search-results"
+					class="results"
+					role="listbox"
+					aria-label="Search results"
+				>
+					{#each results as entry, index (entry.href)}
+						{@const selected = index === selectedIndex}
+						<li role="none">
+							<button
+								id={`command-result-${index}`}
+								type="button"
+								role="option"
+								aria-selected={selected}
+								class="result"
+								class:is-selected={selected}
+								onmouseenter={() => {
+									selectedIndex = index;
+								}}
+								onclick={() => selectEntry(entry)}
+							>
+								<span class="result-top">
+									<span class="result-main">
+										<span class="result-dot" class:is-selected={selected} aria-hidden="true"></span>
+										<span class="result-title">{entry.title}</span>
+									</span>
+									<span class="result-meta">{entry.section} · {entry.subtitle}</span>
+								</span>
+								{#if entry.snippet}
+									<span class="result-snippet">{entry.snippet}</span>
+								{/if}
+							</button>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			{/if}
 		</div>
 	</div>
@@ -393,32 +356,5 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 		font-family: var(--font-mono);
 		font-size: 0.82rem;
 		color: var(--text-muted);
-	}
-
-	.shortcuts {
-		padding: 0.75rem 1rem 0.95rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.6rem;
-	}
-
-	.shortcut-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.2rem 0;
-	}
-
-	.shortcut-keys {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-	}
-
-	.shortcut-desc {
-		color: var(--text-secondary);
-		font-size: 0.86rem;
-		text-align: right;
 	}
 </style>

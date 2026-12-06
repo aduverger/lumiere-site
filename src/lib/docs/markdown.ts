@@ -1,7 +1,7 @@
 import { Marked, type Tokens } from "marked";
 import { createHighlighter, type Highlighter } from "shiki";
 import { type DocBlock, type DocHeading, findDocByFile } from "./nav.ts";
-import { LUMIERE_DARK_THEME, LUMIERE_LIGHT_THEME } from "./shiki-themes.ts";
+import { LUMIERE_DARK_THEME } from "./shiki-themes.ts";
 
 export interface RenderedDocContent {
 	readonly description: string;
@@ -35,7 +35,7 @@ let highlighterPromise: Promise<Highlighter> | undefined;
 function getHighlighter(): Promise<Highlighter> {
 	if (!highlighterPromise) {
 		highlighterPromise = createHighlighter({
-			themes: [LUMIERE_DARK_THEME, LUMIERE_LIGHT_THEME],
+			themes: [LUMIERE_DARK_THEME],
 			langs: [...SUPPORTED_LANGS],
 		});
 	}
@@ -196,8 +196,7 @@ function renderCodeBlock(
 	const codeHtml = shikiLang
 		? highlighter.codeToHtml(text, {
 				lang: shikiLang,
-				themes: { dark: "lumiere-dark", light: "lumiere-light" },
-				defaultColor: false,
+				theme: "lumiere-dark",
 			})
 		: `<pre class="shiki doc-pre-plain"><code>${escapeHtml(text)}</code></pre>`;
 

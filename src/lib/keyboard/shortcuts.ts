@@ -1,7 +1,5 @@
 export type ShortcutAction =
-	| "toggle-theme"
 	| "open-search"
-	| "open-help"
 	| "close-modal"
 	| "toggle-sidebar"
 	| "prev-item"
@@ -70,12 +68,8 @@ export function classifyShortcut(
 	}
 
 	switch (event.key) {
-		case "t":
-			return "toggle-theme";
 		case "/":
 			return "open-search";
-		case "?":
-			return "open-help";
 		case "Tab":
 			if (!event.shiftKey && context.hasSidebar && !context.targetInteractive) {
 				return "toggle-sidebar";

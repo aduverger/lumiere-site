@@ -42,7 +42,7 @@ describe("docs markdown and Shiki pipeline", () => {
 		);
 	});
 
-	it("renders dual-theme Shiki blocks, callouts, install-tabs embeds, and deduplicated TOC", async () => {
+	it("renders Shiki blocks, callouts, install-tabs embeds, and deduplicated TOC", async () => {
 		const sample = `# Sample Page
 
 Lead paragraph with [config](../reference/configuration.md#built-in-themes) and [GitHub](https://github.com/aduverger/lumiere).
@@ -86,8 +86,8 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 		expect(allHtml).toContain('href="/docs/reference/configuration/#built-in-themes"');
 		expect(allHtml).toContain('target="_blank" rel="noreferrer"');
 		expect(allHtml).toContain("doc-callout-tip");
-		expect(allHtml).toContain("--shiki-dark:");
-		expect(allHtml).toContain("--shiki-light:");
+		expect(allHtml).toContain('class="shiki lumiere-dark"');
+		expect(allHtml).toContain("color:#E9E5D8");
 		expect(allHtml).toContain("data-copy-code");
 		expect(allHtml).toContain("doc-codeblock is-diagram");
 		expect(allHtml).toContain('src="/assets/screenshots/thread.png"');

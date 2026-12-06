@@ -3,9 +3,6 @@
 	--lumiere-carbon: #111418;
 	--lumiere-ivory: #e9e5d8;
 	--lumiere-amber: #f0b849;
-	--lumiere-paper: #f5f3ed;
-	--lumiere-graphite: #292d30;
-	--lumiere-amber-deep: #b67b15;
 
 	/* Typography */
 	--font-sans: "IBM Plex Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -15,8 +12,7 @@
 	--radius-sm: 4px;
 	--radius-md: 6px;
 	--radius-lg: 10px;
-	--header-height: 56px;
-	--statusbar-height: 30px;
+	--statusbar-height: 36px;
 	--max-content-width: 1280px;
 
 	/* Default theme: lumiere-dark (Carbon) */
@@ -73,60 +69,4 @@
 	--syn-attribute: #8ec2f0;
 	--syn-label: #f0a07e;
 	--syn-punctuation: #c8c5bc;
-}
-
-:root[data-theme="light"] {
-	color-scheme: light;
-	--bg: #f5f3ed;
-	--surface-code: #ece8de;
-	--surface-raised: #e9e4d8;
-	--selection-bg: #e6decd;
-	--border: #c0b9aa;
-	--border-subtle: #ddd7c9;
-	--border-focused: #b67b15;
-	--text-primary: #292d30;
-	--text-secondary: #54585b;
-	--text-muted: #707375;
-	--line-number: #929490;
-	--accent: #8e5e0c;
-	--accent-brand: #b67b15;
-	--accent-muted: #b67b15;
-	--accent-soft: rgba(182, 123, 21, 0.12);
-	--inline-code-fg: #85560a;
-	--added: #2e7239;
-	--modified: #94610b;
-	--deleted: #b83b37;
-	--search-match-bg: #f0dca8;
-	--search-current-bg: #94610b;
-	--search-current-fg: #f5f3ed;
-
-	/* Diff tokens (lumiere-light) */
-	--diff-added-bg: #e6f0e4;
-	--diff-added-gutter-bg: #cbe0c7;
-	--diff-added-gutter-fg: #265e2f;
-	--diff-deleted-bg: #f7e5e3;
-	--diff-deleted-gutter-bg: #efcbc7;
-	--diff-deleted-gutter-fg: #9b2c29;
-	--diff-context-bg: #ece8de;
-	--diff-empty-placeholder-fg: #dfdad0;
-	--diff-added-word-bg: #c5dec0;
-	--diff-deleted-word-bg: #ebc3be;
-	--diff-selection-tint: #c9a45c;
-
-	/* Syntax tokens (lumiere-light) */
-	--syn-comment: #6e7378;
-	--syn-keyword: #c22e37;
-	--syn-string: #1c4d8c;
-	--syn-number: #0e57a6;
-	--syn-function: #7546c7;
-	--syn-macro: #1e6b47;
-	--syn-type: #96550b;
-	--syn-builtin: #c22e37;
-	--syn-member: #0e57a6;
-	--syn-module: #96550b;
-	--syn-operator: #c22e37;
-	--syn-tag: #1f6e3d;
-	--syn-attribute: #0e57a6;
-	--syn-label: #a84f0c;
-	--syn-punctuation: #54585b;
 }

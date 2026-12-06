@@ -22,18 +22,15 @@ const DEFAULT_CONTEXT: ShortcutContext = {
 
 describe("classifyShortcut", () => {
 	it("maps global single-key shortcuts when idle", () => {
-		expect(classifyShortcut(makeEvent("t"), DEFAULT_CONTEXT)).toBe("toggle-theme");
 		expect(classifyShortcut(makeEvent("/"), DEFAULT_CONTEXT)).toBe("open-search");
-		expect(classifyShortcut(makeEvent("?"), DEFAULT_CONTEXT)).toBe("open-help");
+		expect(classifyShortcut(makeEvent("t"), DEFAULT_CONTEXT)).toBeNull();
+		expect(classifyShortcut(makeEvent("?"), DEFAULT_CONTEXT)).toBeNull();
 	});
 
 	it("ignores modifier combinations and editable targets", () => {
-		expect(classifyShortcut(makeEvent("t", { ctrlKey: true }), DEFAULT_CONTEXT)).toBeNull();
-		expect(classifyShortcut(makeEvent("t", { metaKey: true }), DEFAULT_CONTEXT)).toBeNull();
+		expect(classifyShortcut(makeEvent("/", { ctrlKey: true }), DEFAULT_CONTEXT)).toBeNull();
+		expect(classifyShortcut(makeEvent("/", { metaKey: true }), DEFAULT_CONTEXT)).toBeNull();
 		expect(classifyShortcut(makeEvent("/", { altKey: true }), DEFAULT_CONTEXT)).toBeNull();
-		expect(
-			classifyShortcut(makeEvent("t"), { ...DEFAULT_CONTEXT, targetEditable: true }),
-		).toBeNull();
 		expect(
 			classifyShortcut(makeEvent("/"), { ...DEFAULT_CONTEXT, targetEditable: true }),
 		).toBeNull();
@@ -46,7 +43,7 @@ describe("classifyShortcut", () => {
 			targetEditable: true,
 		};
 		expect(classifyShortcut(makeEvent("Escape"), modalContext)).toBe("close-modal");
-		expect(classifyShortcut(makeEvent("t"), modalContext)).toBeNull();
+		expect(classifyShortcut(makeEvent("/"), modalContext)).toBeNull();
 		expect(classifyShortcut(makeEvent("Tab"), { ...modalContext, hasSidebar: true })).toBeNull();
 		expect(classifyShortcut(makeEvent("Escape"), DEFAULT_CONTEXT)).toBeNull();
 	});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,22 +13,10 @@
 		<meta property="og:image:height" content="630" />
 		<meta
 			property="og:image:alt"
-			content="Lumiere — Review diffs in the terminal and discuss them live with your coding agent."
+			content="Lumiere: Review diffs in the terminal and discuss them live with your coding agent."
 		/>
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content="https://lumiere.computer/og-dark.png" />
-		<script>
-			(() => {
-				try {
-					const stored = localStorage.getItem("lumiere-theme");
-					if (stored === "light" || stored === "dark") {
-						document.documentElement.dataset.theme = stored;
-					}
-				} catch {
-					// Ignore storage errors in restricted contexts.
-				}
-			})();
-		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

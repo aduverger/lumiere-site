@@ -6,7 +6,6 @@ import AppShell from "#lib/components/AppShell.svelte";
 import FileTreeNav from "#lib/components/FileTreeNav.svelte";
 import { DOCS_NAV } from "#lib/docs/nav.ts";
 import { shell } from "#lib/shell/shell.svelte.ts";
-import { theme } from "#lib/theme/theme.svelte.ts";
 import Page from "./+page.svelte";
 
 function renderApp(currentPath = "/", onNavigate: (href: string) => void = () => {}) {
@@ -30,7 +29,7 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 				target,
 				props: {
 					sections: DOCS_NAV,
-					currentPath: "/docs",
+					currentPath: "/docs/",
 					get open() {
 						return shell.sidebarOpen;
 					},
@@ -42,109 +41,65 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 			};
 		},
 	}));
-	return render(AppShell, { currentPath: "/docs", onNavigate, children });
+	return render(AppShell, { currentPath: "/docs/", onNavigate, children });
 }
 
 afterEach(() => {
-	document.documentElement.dataset.theme = "dark";
-	theme.syncFromDocument();
 	shell.reset();
-	localStorage.clear();
 });
 
-describe("Lumiere app shell and primitives", () => {
-	it("defaults to Carbon dark, persists theme toggles via keyboard and button, and swaps wordmark and surface tokens", async () => {
+describe("Lumiere app shell and homepage", () => {
+	it("renders headerless Carbon hero with Install/Documentation links and minimal StatusBar", async () => {
 		await renderApp();
 
-		const header = page.getByRole("banner");
-		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
+		await expect.element(page.getByRole("banner")).not.toBeInTheDocument();
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect
+			.element(statusbar.getByRole("link", { name: "Docs" }))
+			.toHaveAttribute("href", "/docs/");
+		await expect.element(statusbar.getByRole("button", { name: "Open search" })).toBeVisible();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle file tree" }))
+			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
+		await expect
+			.element(
+				page.getByRole("region", { name: "Introduction" }).getByRole("link", { name: "Install" }),
+			)
+			.toHaveAttribute("href", "/docs/getting-started/installation/");
+		await expect
+			.element(
+				page.getByRole("region", { name: "Introduction" }).getByRole("link", {
+					name: "Documentation",
+				}),
+			)
+			.toHaveAttribute("href", "/docs/");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
-
-		await userEvent.keyboard("t");
-
-		await expect.element(header.getByRole("button", { name: /Warm Paper/i })).toBeVisible();
-		await expect
-			.element(page.getByRole("img", { name: "lumiere" }))
-			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
-		expect(document.documentElement.dataset.theme).toBe("light");
-		expect(localStorage.getItem("lumiere-theme")).toBe("light");
-		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
-
-		await header.getByRole("button", { name: /Warm Paper/i }).click();
-
-		await expect.element(header.getByRole("button", { name: /Carbon/i })).toBeVisible();
-		expect(document.documentElement.dataset.theme).toBe("dark");
-		expect(localStorage.getItem("lumiere-theme")).toBe("dark");
 	});
 
-	it("syncs to pre-set Warm Paper theme after mount and updates the wordmark SVG", async () => {
-		document.documentElement.dataset.theme = "light";
-		expect(theme.mode).toBe("dark");
-
-		await renderApp();
-
-		await expect
-			.element(page.getByRole("banner").getByRole("button", { name: /Warm Paper/i }))
-			.toBeVisible();
-		await expect
-			.element(page.getByRole("img", { name: "lumiere" }))
-			.toHaveAttribute("src", "/brand/logo-wordmark-light.svg");
-		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(245, 243, 237)");
-	});
-
-	it("opens search with /, navigates via keyboard Enter, and traps/restores focus in help modal", async () => {
+	it("opens search with /, navigates via keyboard Enter, and restores focus on Escape", async () => {
 		const onNavigate = vi.fn();
 		await renderApp("/", onNavigate);
 
-		await userEvent.keyboard("/");
+		const searchTrigger = page.getByRole("button", { name: "Open search" });
+		await searchTrigger.click();
 		const searchBox = page.getByRole("combobox", { name: "Search documentation" });
 		await expect.element(searchBox).toBeVisible();
 		await expect.element(searchBox).toHaveAttribute("aria-activedescendant", "command-result-0");
 
+		await userEvent.keyboard("{Escape}");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+		await expect.element(searchTrigger).toHaveFocus();
+
+		await userEvent.keyboard("/");
 		await userEvent.fill(searchBox, "intro");
 		await expect.element(page.getByRole("option", { name: /Introduction/i })).toBeVisible();
 		await userEvent.keyboard("{Enter}");
 
 		expect(onNavigate).toHaveBeenCalledWith("/docs/");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-
-		const helpTrigger = page.getByRole("button", { name: "Show keyboard shortcuts" });
-		await helpTrigger.click();
-		await expect.element(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
-		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
-
-		await userEvent.keyboard("{Tab}");
-		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
-
-		await page.getByText("KEYBINDINGS").click();
-		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-		await expect.element(page.getByRole("button", { name: "Close modal" })).toHaveFocus();
-
-		await userEvent.keyboard("{Escape}");
-		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-		await expect.element(helpTrigger).toHaveFocus();
-	});
-
-	it("switches install tabs with clicks and arrow keys and toggles folded blocks", async () => {
-		await renderApp();
-
-		const panel = page.getByRole("tabpanel");
-		await expect.element(panel.getByText(/curl -fsSL/)).toBeVisible();
-
-		const homebrewTab = page.getByRole("tab", { name: "homebrew" });
-		await homebrewTab.click();
-		await expect.element(panel.getByText(/brew install/)).toBeVisible();
-
-		await userEvent.keyboard("{ArrowRight}");
-		await expect.element(panel.getByText(/cargo install/)).toBeVisible();
-
-		const unfoldBtn = page.getByRole("button", { name: /unfold 4 lines/i });
-		await expect.element(unfoldBtn).toHaveAttribute("aria-expanded", "false");
-		await unfoldBtn.click();
-		await expect.element(page.getByText(/lumiere thread list/i)).toBeVisible();
 	});
 
 	it("drives the interactive Lumiere TUI twin: files, hunks/full toggle, thread modal, and live agent patch", async () => {
@@ -198,16 +153,6 @@ describe("Lumiere app shell and primitives", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("switches the benchmark comparison chart between dark and light SVGs on theme toggle", async () => {
-		await renderApp();
-
-		const chart = page.getByRole("img", { name: /End-to-end PTY benchmark comparison/i });
-		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-dark.svg");
-
-		await userEvent.keyboard("t");
-		await expect.element(chart).toHaveAttribute("src", "/assets/benchmarks-light.svg");
-	});
-
 	it("toggles FileTreeNav on /docs via Tab and highlights the active doc", async () => {
 		await renderDocsShell();
 
@@ -215,10 +160,20 @@ describe("Lumiere app shell and primitives", () => {
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.toBeVisible();
 		await expect
+			.element(
+				page
+					.getByRole("complementary", { name: "Documentation navigation" })
+					.getByRole("link", { name: "Lumiere home" }),
+			)
+			.toHaveAttribute("href", "/");
+		await expect
 			.element(page.getByRole("link", { name: "Introduction" }))
 			.toHaveAttribute("aria-current", "page");
 
-		await userEvent.keyboard("{Tab}");
+		await page
+			.getByRole("contentinfo", { name: "Status bar" })
+			.getByRole("button", { name: "Toggle file tree" })
+			.click();
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.not.toBeInTheDocument();
@@ -228,21 +183,26 @@ describe("Lumiere app shell and primitives", () => {
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.toBeVisible();
+
+		await userEvent.keyboard("{Tab}");
+		await expect
+			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
+			.not.toBeInTheDocument();
 	});
 
-	it("ignores theme shortcut when modifier keys are held or an input is focused", async () => {
+	it("ignores global shortcuts when modifier keys are held or an input is focused", async () => {
 		await renderApp();
 
-		await userEvent.keyboard("{Control>}t{/Control}");
-		expect(theme.mode).toBe("dark");
+		await userEvent.keyboard("{Control>}/{/Control}");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
 		const input = document.createElement("input");
 		document.body.append(input);
 		try {
 			input.focus();
-			await userEvent.keyboard("t");
-			expect(theme.mode).toBe("dark");
-			expect(input.value).toBe("t");
+			await userEvent.keyboard("/");
+			await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+			expect(input.value).toBe("/");
 		} finally {
 			input.remove();
 		}

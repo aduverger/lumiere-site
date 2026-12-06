@@ -35,8 +35,7 @@ These end-to-end benchmarks come from [`bench/bench.py`](https://github.com/aduv
 - **plannotator-tui** `0.15.1` (`plannotator-tui review`)
 - **lumen** `2.32.0` (`lumen diff`)
 
-<img class="bench-chart bench-chart-dark" src="assets/benchmarks-dark.svg" alt="Lumiere benchmark comparison chart" />
-<img class="bench-chart bench-chart-light" src="assets/benchmarks-light.svg" alt="Lumiere benchmark comparison chart" />
+<img class="bench-chart" src="assets/benchmarks-dark.svg" alt="Lumiere benchmark comparison chart" />
 
 <div class="comparison-perf">
 
