@@ -1,6 +1,5 @@
 <script lang="ts">
 import { type DocNavSection, normalizeDocPath } from "#lib/docs/nav.ts";
-import { theme } from "#lib/theme/theme.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
@@ -13,17 +12,13 @@ interface Props {
 const { sections, currentPath, open, onToggle }: Props = $props();
 
 const normalizedPath = $derived(normalizeDocPath(currentPath));
-const wordmarkSrc = $derived(
-	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
-);
-const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/brand/logo-light.svg");
 </script>
 
 {#if open}
 	<aside class="tree" aria-label="Documentation navigation">
 		<div class="tree-header">
 			<a class="tree-brand" href="/" aria-label="Lumiere home">
-				<img src={wordmarkSrc} alt="lumiere" height="19" />
+				<img src="/brand/logo-wordmark-dark.svg" alt="lumiere" height="19" />
 			</a>
 			<button
 				type="button"
@@ -62,7 +57,7 @@ const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/bran
 {:else}
 	<div class="collapsed-rail">
 		<a class="rail-brand" href="/" aria-label="Lumiere home">
-			<img src={markSrc} alt="lumiere" height="18" />
+			<img src="/brand/logo-dark.svg" alt="lumiere" height="18" />
 		</a>
 		<button
 			type="button"

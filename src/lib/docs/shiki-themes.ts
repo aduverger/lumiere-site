@@ -123,22 +123,3 @@ export const LUMIERE_DARK_THEME = buildLumiereShikiTheme("lumiere-dark", "dark",
 	label: "#f0a07e",
 	punctuation: "#c8c5bc",
 });
-
-export const LUMIERE_LIGHT_THEME = buildLumiereShikiTheme("lumiere-light", "light", {
-	bg: "#ece8de",
-	fg: "#292d30",
-	comment: "#6e7378",
-	keyword: "#c22e37",
-	string: "#1c4d8c",
-	number: "#0e57a6",
-	func: "#7546c7",
-	macro: "#1e6b47",
-	type: "#96550b",
-	member: "#0e57a6",
-	module: "#96550b",
-	operator: "#c22e37",
-	tag: "#1f6e3d",
-	attribute: "#0e57a6",
-	label: "#a84f0c",
-	punctuation: "#54585b",
-});

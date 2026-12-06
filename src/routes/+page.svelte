@@ -1,20 +1,15 @@
 <script lang="ts">
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
-import { theme } from "#lib/theme/theme.svelte.ts";
 import type { CodeSpan } from "#lib/tui/fixtures.ts";
-
-const wordmarkSrc = $derived(
-	theme.mode === "dark" ? "/brand/logo-wordmark-dark.svg" : "/brand/logo-wordmark-light.svg",
-);
-const markSrc = $derived(theme.mode === "dark" ? "/brand/logo-dark.svg" : "/brand/logo-light.svg");
 
 interface CanvasDiffRow {
 	readonly id: string;
 	readonly num?: number;
-	readonly kind: "context" | "add" | "del" | "fold" | "file";
+	readonly kind: "context" | "add" | "del" | "fold" | "file" | "resolved-note" | "active-thread";
 	readonly indent?: number;
 	readonly label?: string;
+	readonly activeHunk?: boolean;
 	readonly spans?: readonly CodeSpan[];
 }
 
@@ -66,6 +61,11 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 			{ text: "toUpperCase", kind: "fn" },
 			{ text: "(), rate };", kind: "punct" },
 		],
+	},
+	{
+		id: "n1",
+		kind: "resolved-note",
+		label: "Clamp coupon rate to (0, 1] before normalizing",
 	},
 	{ id: "c4", num: 15, kind: "context", spans: [{ text: "}", kind: "punct" }] },
 	{ id: "fold1", kind: "fold", label: "·· 28 unchanged lines" },
@@ -130,6 +130,7 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 		num: 41,
 		kind: "del",
 		indent: 1,
+		activeHunk: true,
 		spans: [
 			{ text: "return", kind: "kw" },
 			{ text: " { ", kind: "punct" },
@@ -148,6 +149,7 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 		num: 57,
 		kind: "add",
 		indent: 1,
+		activeHunk: true,
 		spans: [
 			{ text: "const", kind: "kw" },
 			{ text: " free " },
@@ -168,6 +170,7 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 		num: 58,
 		kind: "add",
 		indent: 1,
+		activeHunk: true,
 		spans: [
 			{ text: "return", kind: "kw" },
 			{ text: " { ", kind: "punct" },
@@ -184,6 +187,7 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 			{ text: " };", kind: "punct" },
 		],
 	},
+	{ id: "t-active", kind: "active-thread" },
 	{ id: "r9", num: 59, kind: "context", spans: [{ text: "}", kind: "punct" }] },
 	{ id: "fold2", kind: "fold", label: "·· 19 unchanged lines" },
 	{ id: "f3", kind: "file", label: "tests/cart.test.ts  +16 -0" },
@@ -243,6 +247,11 @@ const HERO_CANVAS_ROWS: readonly CanvasDiffRow[] = [
 			{ text: ");", kind: "punct" },
 		],
 	},
+	{
+		id: "n2",
+		kind: "resolved-note",
+		label: "Verify 50 EUR threshold after 10% coupon",
+	},
 	{ id: "t5", num: 23, kind: "add", spans: [{ text: "});", kind: "punct" }] },
 ];
 
@@ -287,93 +296,89 @@ const CODE_SOURCES = [
 	/>
 </svelte:head>
 
+{#snippet diffCanvas()}
+	<div class="canvas-rows">
+		{#each HERO_CANVAS_ROWS as row (row.id)}
+			{#if row.kind === "file"}
+				<div class="canvas-file">{row.label}</div>
+			{:else if row.kind === "fold"}
+				<div class="canvas-fold">{row.label}</div>
+			{:else if row.kind === "resolved-note"}
+				<div class="inline-resolved">
+					<span class="ir-check">✓ resolved</span>
+					<span class="ir-sep">·</span>
+					<span class="ir-text">{row.label}</span>
+				</div>
+			{:else if row.kind === "active-thread"}
+				<div class="inline-thread-row">
+					<div class="inline-thread">
+						<div class="it-turn">
+							<div class="it-meta">
+								<span class="it-author">you</span>
+								<span class="it-sep">·</span>
+								<span>17:16</span>
+							</div>
+							<p>
+								Should free shipping check <code>subtotal()</code> after <code>discount()</code>?
+							</p>
+						</div>
+						<div class="it-turn is-reply">
+							<div class="it-meta">
+								<span class="it-author is-agent">pi</span>
+								<span class="it-sep">·</span>
+								<span>17:16</span>
+							</div>
+							<p>
+								Apply the threshold after <code>discount()</code>. Want me to patch
+								<code>shipping()</code> and add a test?
+							</p>
+						</div>
+					</div>
+				</div>
+			{:else}
+				<div
+					class="canvas-line"
+					class:is-add={row.kind === "add"}
+					class:is-del={row.kind === "del"}
+					class:is-active-hunk={row.activeHunk}
+				>
+					<span class="canvas-gutter">{row.num ?? ""}</span>
+					<span class="canvas-sign">
+						{row.kind === "add" ? "+" : row.kind === "del" ? "-" : ""}
+					</span>
+					<span
+						class="canvas-src"
+						style={row.indent ? `padding-left: ${row.indent * 1.35}rem` : undefined}
+					>
+						{#if row.spans}
+							<TwinCodeSpans
+								spans={row.spans}
+								wordHighlight={row.kind === "add"
+									? "added"
+									: row.kind === "del"
+										? "deleted"
+										: null}
+							/>
+						{/if}
+					</span>
+				</div>
+			{/if}
+		{/each}
+	</div>
+{/snippet}
+
 <main class="home">
 	<section class="hero" aria-label="Introduction">
 		<div class="hero-canvas" aria-hidden="true">
-			<div class="canvas-rows">
-				{#each HERO_CANVAS_ROWS as row (row.id)}
-					{#if row.kind === "file"}
-						<div class="canvas-file">{row.label}</div>
-					{:else if row.kind === "fold"}
-						<div class="canvas-fold">{row.label}</div>
-					{:else}
-						<div
-							class="canvas-line"
-							class:is-add={row.kind === "add"}
-							class:is-del={row.kind === "del"}
-						>
-							<span class="canvas-gutter">{row.num ?? ""}</span>
-							<span class="canvas-sign">
-								{row.kind === "add" ? "+" : row.kind === "del" ? "-" : ""}
-							</span>
-							<span
-								class="canvas-src"
-								style={row.indent ? `padding-left: ${row.indent * 1.4}rem` : undefined}
-							>
-								{#if row.spans}
-									<TwinCodeSpans
-										spans={row.spans}
-										wordHighlight={row.kind === "add"
-											? "added"
-											: row.kind === "del"
-												? "deleted"
-												: null}
-									/>
-								{/if}
-							</span>
-						</div>
-					{/if}
-				{/each}
+			<div class="diff-field">
+				{@render diffCanvas()}
 			</div>
-
-			<div class="canvas-vignette"></div>
-
-			<div class="canvas-threads">
-				<div class="hero-thread is-quiet is-top">
-					<div class="ht-head">
-						<code class="ht-anchor">src/coupon.ts:13–14</code>
-						<span class="ht-resolved">✓ resolved</span>
-					</div>
-					<p class="ht-body">Clamp coupon rate to <code>(0, 1]</code> before normalizing the code.</p>
-				</div>
-
-				<div class="hero-thread is-active">
-					<div class="ht-head">
-						<span class="ht-anchor-active">
-							<span class="amber-dot"></span>
-							<code>src/cart.ts:57–58</code>
-						</span>
-						<span class="ht-agent">pi · idle</span>
-					</div>
-					<div class="ht-turn">
-						<span class="ht-author">you</span>
-						<p>
-							Free shipping from 50 EUR — should this check <code>subtotal()</code> after
-							<code>discount()</code>?
-						</p>
-					</div>
-					<div class="ht-turn is-reply">
-						<span class="ht-author is-agent">pi</span>
-						<p>
-							Apply the threshold after <code>discount()</code>. Want me to patch
-							<code>shipping()</code> and add a test?
-						</p>
-					</div>
-				</div>
-
-				<div class="hero-thread is-quiet is-bottom">
-					<div class="ht-head">
-						<code class="ht-anchor">tests/cart.test.ts:22</code>
-						<span class="ht-resolved">✓ resolved</span>
-					</div>
-					<p class="ht-body">Added regression case for 52 EUR subtotal with 10% coupon.</p>
-				</div>
-			</div>
+			<div class="beam-wash"></div>
 		</div>
 
 		<div class="hero-inner">
 			<div class="hero-copy">
-				<img class="hero-logo" src={wordmarkSrc} alt="lumiere" />
+				<img class="hero-logo" src="/brand/logo-wordmark-dark.svg" alt="lumiere" />
 
 				<h1 class="hero-title">
 					<span class="title-primary">Your agent,</span>
@@ -389,8 +394,6 @@ const CODE_SOURCES = [
 					<a class="btn-primary" href="/docs/getting-started/installation/">Install</a>
 					<a class="btn-secondary" href="/docs/">Documentation</a>
 				</div>
-
-				<p class="hero-platforms">macOS &amp; Linux · Git · Jujutsu · GitHub PRs</p>
 			</div>
 		</div>
 	</section>
@@ -483,7 +486,7 @@ const CODE_SOURCES = [
 			</div>
 
 			<div class="topo-core">
-				<img src={markSrc} alt="" width="28" height="28" aria-hidden="true" />
+				<img src="/brand/logo-dark.svg" alt="" width="28" height="28" aria-hidden="true" />
 				<div class="topo-core-name">lumiere</div>
 				<div class="topo-core-sub">hunks-only · local threads</div>
 			</div>
@@ -577,7 +580,7 @@ const CODE_SOURCES = [
 		width: 100%;
 	}
 
-	/* Unified full-bleed diff canvas hero */
+	/* Unified diff canvas with continuous left->mid->right lighting & I3-angle sunlit wash */
 	.hero {
 		position: relative;
 		min-height: calc(100svh - var(--statusbar-height));
@@ -595,32 +598,115 @@ const CODE_SOURCES = [
 		overflow: hidden;
 	}
 
+	.diff-field {
+		position: absolute;
+		inset: 0;
+		-webkit-mask-image: linear-gradient(
+			180deg,
+			transparent 0%,
+			rgba(0, 0, 0, 0.55) 7%,
+			rgba(0, 0, 0, 1) 16%,
+			rgba(0, 0, 0, 1) 84%,
+			rgba(0, 0, 0, 0.55) 93%,
+			transparent 100%
+		);
+		mask-image: linear-gradient(
+			180deg,
+			transparent 0%,
+			rgba(0, 0, 0, 0.55) 7%,
+			rgba(0, 0, 0, 1) 16%,
+			rgba(0, 0, 0, 1) 84%,
+			rgba(0, 0, 0, 0.55) 93%,
+			transparent 100%
+		);
+	}
+
+	.beam-wash {
+		position: absolute;
+		inset: 0;
+		mix-blend-mode: screen;
+		background: linear-gradient(
+			113deg,
+			transparent 0%,
+			transparent 44%,
+			color-mix(in srgb, var(--accent-brand) 2%, transparent) 48%,
+			color-mix(in srgb, var(--accent-brand) 5.5%, transparent) 54%,
+			color-mix(in srgb, var(--accent-brand) 4.2%, transparent) 68%,
+			color-mix(in srgb, var(--accent-brand) 1.5%, transparent) 84%,
+			transparent 98%
+		);
+		-webkit-mask-image: linear-gradient(
+			180deg,
+			rgba(0, 0, 0, 0.95) 0%,
+			rgba(0, 0, 0, 0.78) 56%,
+			rgba(0, 0, 0, 0.2) 100%
+		);
+		mask-image: linear-gradient(
+			180deg,
+			rgba(0, 0, 0, 0.95) 0%,
+			rgba(0, 0, 0, 0.78) 56%,
+			rgba(0, 0, 0, 0.2) 100%
+		);
+	}
+
 	.canvas-rows {
 		position: absolute;
-		top: -1rem;
-		right: -4rem;
-		bottom: -1rem;
-		left: 36%;
+		top: 50%;
+		left: max(43%, calc(50% - 72px));
+		right: 0;
+		transform: translateY(-50%);
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		font-family: var(--font-mono);
-		font-size: 0.86rem;
-		line-height: 2.05;
-		opacity: 0.82;
+		font-size: 0.84rem;
+		line-height: 1.9;
+		-webkit-mask-image: linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.78) 0px,
+			rgba(0, 0, 0, 0.94) 44px,
+			rgba(0, 0, 0, 1) 88px,
+			rgba(0, 0, 0, 1) 76%,
+			rgba(0, 0, 0, 0.75) 90%,
+			rgba(0, 0, 0, 0.42) 100%
+		);
+		mask-image: linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.78) 0px,
+			rgba(0, 0, 0, 0.94) 44px,
+			rgba(0, 0, 0, 1) 88px,
+			rgba(0, 0, 0, 1) 76%,
+			rgba(0, 0, 0, 0.75) 90%,
+			rgba(0, 0, 0, 0.42) 100%
+		);
+	}
+
+	.canvas-file,
+	.canvas-fold,
+	.canvas-line,
+	.inline-resolved,
+	.inline-thread-row {
+		flex-shrink: 0;
 	}
 
 	.canvas-file {
-		padding: 0.2rem 1.25rem 0.2rem 4.2rem;
+		padding: 0.24rem 1.25rem 0.2rem 66px;
 		font-size: 0.72rem;
 		letter-spacing: 0.04em;
 		color: var(--line-number);
-		border-top: 1px solid var(--border-subtle);
-		margin-top: 0.35rem;
+		background-image: linear-gradient(
+			90deg,
+			transparent 0px,
+			var(--border-subtle) 64px,
+			var(--border-subtle) 100%
+		);
+		background-size: 100% 1px;
+		background-repeat: no-repeat;
+		background-position: top;
+		margin-top: 0.34rem;
 	}
 
 	.canvas-fold {
-		padding: 0.1rem 1.25rem 0.1rem 4.2rem;
+		padding: 0.1rem 1.25rem 0.1rem 66px;
 		font-size: 0.72rem;
 		color: var(--line-number);
 		font-style: italic;
@@ -631,13 +717,26 @@ const CODE_SOURCES = [
 		grid-template-columns: 44px 22px minmax(0, 1fr);
 		align-items: baseline;
 		white-space: pre;
+		border-left: 3px solid transparent;
+	}
+
+	.canvas-line.is-active-hunk {
+		border-left-color: var(--accent-brand);
 	}
 
 	.canvas-line.is-add {
-		background: var(--diff-added-bg);
+		background: linear-gradient(90deg, transparent 0px, var(--diff-added-bg) 56px);
 	}
 
 	.canvas-line.is-del {
+		background: linear-gradient(90deg, transparent 0px, var(--diff-deleted-bg) 56px);
+	}
+
+	.canvas-line.is-active-hunk.is-add {
+		background: var(--diff-added-bg);
+	}
+
+	.canvas-line.is-active-hunk.is-del {
 		background: var(--diff-deleted-bg);
 	}
 
@@ -651,17 +750,16 @@ const CODE_SOURCES = [
 	.canvas-sign {
 		text-align: center;
 		font-size: 0.78rem;
+		color: var(--line-number);
 	}
 
 	.canvas-line.is-add .canvas-gutter,
 	.canvas-line.is-add .canvas-sign {
-		background: var(--diff-added-gutter-bg);
 		color: var(--diff-added-gutter-fg);
 	}
 
 	.canvas-line.is-del .canvas-gutter,
 	.canvas-line.is-del .canvas-sign {
-		background: var(--diff-deleted-gutter-bg);
 		color: var(--diff-deleted-gutter-fg);
 	}
 
@@ -669,160 +767,107 @@ const CODE_SOURCES = [
 		padding-left: 0.75rem;
 	}
 
-	.canvas-vignette {
-		position: absolute;
-		inset: 0;
-		background:
-			linear-gradient(
-				90deg,
-				var(--bg) 0%,
-				var(--bg) 35%,
-				color-mix(in srgb, var(--bg) 72%, transparent) 47%,
-				transparent 64%,
-				color-mix(in srgb, var(--bg) 28%, transparent) 100%
-			),
-			linear-gradient(
-				180deg,
-				var(--bg) 0%,
-				transparent 12%,
-				transparent 86%,
-				var(--bg) 100%
-			);
-	}
-
-	.canvas-threads {
-		position: absolute;
-		top: 0;
-		right: clamp(1.5rem, 4vw, 4.5rem);
-		bottom: 0;
-		width: min(540px, 44vw);
+	/* Inline quiet resolved annotations inside the diff */
+	.inline-resolved {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 1.5rem;
-	}
-
-	.hero-thread {
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-sm);
-		background: color-mix(in srgb, var(--bg) 92%, transparent);
-		backdrop-filter: blur(8px);
-		overflow: hidden;
-	}
-
-	.hero-thread.is-quiet {
-		opacity: 0.68;
-		border-left: 2px solid var(--added);
-		padding: 0.7rem 0.9rem;
-		width: 82%;
-	}
-
-	.hero-thread.is-top {
-		align-self: flex-end;
-	}
-
-	.hero-thread.is-bottom {
-		align-self: flex-start;
-		margin-left: 1.5rem;
-	}
-
-	.hero-thread.is-active {
-		border: 1px solid var(--border-focused);
-		border-left: 3px solid var(--accent-brand);
-		background: var(--bg);
-		box-shadow:
-			0 24px 64px rgba(0, 0, 0, 0.36),
-			0 0 0 1px color-mix(in srgb, var(--accent-brand) 16%, transparent);
-	}
-
-	:global(:root[data-theme="light"]) .hero-thread.is-active {
-		box-shadow:
-			0 18px 44px rgba(41, 45, 48, 0.12),
-			0 0 0 1px color-mix(in srgb, var(--accent-brand) 22%, transparent);
-	}
-
-	.ht-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-	}
-
-	.hero-thread.is-active .ht-head {
-		padding: 0.5rem 0.9rem;
-		border-bottom: 1px solid var(--border-subtle);
-		background: var(--selection-bg);
-	}
-
-	.ht-anchor {
-		color: var(--inline-code-fg);
-		font-size: 0.72rem;
-	}
-
-	.ht-anchor-active {
-		display: inline-flex;
-		align-items: center;
+		align-items: baseline;
 		gap: 0.45rem;
-		color: var(--text-primary);
-	}
-
-	.ht-anchor-active code {
-		color: var(--text-primary);
-		font-size: 0.72rem;
-	}
-
-	.ht-resolved {
-		color: var(--added);
-	}
-
-	.ht-agent {
-		color: var(--accent);
-	}
-
-	.ht-body {
-		margin: 0.35rem 0 0;
-		font-size: 0.84rem;
-		line-height: 1.45;
-		color: var(--text-secondary);
-	}
-
-	.ht-body code,
-	.ht-turn code {
+		margin: 0.22rem 2rem 0.26rem 0;
+		padding: 0.2rem 0.65rem 0.2rem 14px;
+		max-width: 540px;
+		border-left: 3px solid color-mix(in srgb, var(--added) 48%, transparent);
+		background: linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--surface-code) 46%, transparent) 0%,
+			color-mix(in srgb, var(--surface-code) 18%, transparent) 80%,
+			transparent 100%
+		);
 		font-family: var(--font-mono);
-		font-size: 0.88em;
-		color: var(--inline-code-fg);
+		font-size: 0.72rem;
+		line-height: 1.45;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		opacity: 0.72;
 	}
 
-	.ht-turn {
-		padding: 0.72rem 0.9rem;
+	.ir-check {
+		color: var(--added);
+		flex-shrink: 0;
+	}
+
+	.ir-sep {
+		color: var(--line-number);
+		flex-shrink: 0;
+	}
+
+	.ir-text {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--text-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/* Faithful Lumiere inline thread: continuous left amber rail (hunk + thread) + sharp mono box near gutter */
+	.inline-thread-row {
+		border-left: 3px solid var(--accent-brand);
+		padding: 0.34rem 2rem 0.42rem 10px;
+	}
+
+	.inline-thread {
+		max-width: 530px;
+		border: 1px solid color-mix(in srgb, var(--accent-brand) 42%, var(--border-subtle));
+		border-radius: 0;
+		background: var(--bg);
+		font-family: var(--font-mono);
+		white-space: normal;
+	}
+
+	.it-turn {
+		padding: 0.48rem 0.76rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.22rem;
+		gap: 0.16rem;
 	}
 
-	.ht-turn.is-reply {
-		border-top: 1px solid var(--border-subtle);
-		background: var(--surface-code);
+	.it-turn.is-reply {
+		border-top: 1px solid color-mix(in srgb, var(--border-subtle) 75%, transparent);
 	}
 
-	.ht-author {
-		font-family: var(--font-mono);
+	.it-meta {
+		display: flex;
+		align-items: baseline;
+		gap: 0.35rem;
 		font-size: 0.72rem;
-		font-weight: 600;
-		color: var(--text-muted);
+		line-height: 1.3;
+		color: var(--line-number);
 	}
 
-	.ht-author.is-agent {
+	.it-sep {
+		opacity: 0.6;
+	}
+
+	.it-author {
+		font-weight: 600;
+		color: var(--text-primary);
+	}
+
+	.it-author.is-agent {
 		color: var(--accent);
 	}
 
-	.ht-turn p {
+	.it-turn p {
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: 0.79rem;
 		line-height: 1.5;
 		color: var(--text-secondary);
+	}
+
+	.it-turn code {
+		font-family: var(--font-mono);
+		font-size: 1em;
+		color: var(--inline-code-fg);
 	}
 
 	/* Foreground left column directly on unified canvas */
@@ -880,7 +925,6 @@ const CODE_SOURCES = [
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem;
-		margin-bottom: 2rem;
 	}
 
 	.btn-primary,
@@ -919,13 +963,6 @@ const CODE_SOURCES = [
 		border-color: var(--border-focused);
 		color: var(--accent);
 		text-decoration: none;
-	}
-
-	.hero-platforms {
-		margin: 0;
-		font-family: var(--font-mono);
-		font-size: 0.74rem;
-		color: var(--line-number);
 	}
 
 	/* Scroll stop 1: Mini-TUI */
@@ -1326,22 +1363,39 @@ const CODE_SOURCES = [
 	}
 
 	@media (max-width: 1040px) {
-		.canvas-threads {
+		.beam-wash {
 			display: none;
 		}
 
-		.canvas-rows {
-			left: 12%;
-			opacity: 0.24;
+		.diff-field {
+			opacity: 0.22;
+			-webkit-mask-image: linear-gradient(
+				90deg,
+				rgba(0, 0, 0, 0.25) 0%,
+				rgba(0, 0, 0, 0.55) 55%,
+				rgba(0, 0, 0, 0.85) 100%
+			);
+			mask-image: linear-gradient(
+				90deg,
+				rgba(0, 0, 0, 0.25) 0%,
+				rgba(0, 0, 0, 0.55) 55%,
+				rgba(0, 0, 0, 0.85) 100%
+			);
 		}
 
-		.canvas-vignette {
-			background: linear-gradient(
-				90deg,
-				var(--bg) 0%,
-				color-mix(in srgb, var(--bg) 88%, transparent) 55%,
-				color-mix(in srgb, var(--bg) 55%, transparent) 100%
-			);
+		.canvas-rows {
+			left: 6%;
+			-webkit-mask-image: none;
+			mask-image: none;
+		}
+
+		.canvas-line.is-active-hunk {
+			border-left-color: transparent;
+		}
+
+		.inline-thread-row,
+		.inline-resolved {
+			display: none;
 		}
 	}
 

@@ -7,7 +7,6 @@ import DocPage from "#lib/components/DocPage.svelte";
 import FileTreeNav from "#lib/components/FileTreeNav.svelte";
 import { DOCS_NAV, type LoadedDoc, type SearchEntry } from "#lib/docs/nav.ts";
 import { shell } from "#lib/shell/shell.svelte.ts";
-import { theme } from "#lib/theme/theme.svelte.ts";
 
 const SAMPLE_DOC: LoadedDoc = {
 	item: {
@@ -28,10 +27,9 @@ const SAMPLE_DOC: LoadedDoc = {
 		<span class="doc-codeblock-lang">json</span>
 		<button type="button" class="doc-codeblock-copy" data-copy-code aria-label="Copy code">Copy</button>
 	</div>
-	<pre class="shiki" tabindex="0"><code><span class="line"><span style="--shiki-dark:#94C6F5;--shiki-light:#0E57A6">"theme"</span></span></code></pre>
+	<pre class="shiki lumiere-dark" tabindex="0"><code><span class="line"><span style="color:#94C6F5">"theme"</span></span></code></pre>
 </div>
-<img class="bench-chart bench-chart-dark" src="/assets/benchmarks-dark.svg" alt="Benchmark dark" />
-<img class="bench-chart bench-chart-light" src="/assets/benchmarks-light.svg" alt="Benchmark light" />
+<img class="bench-chart" src="/assets/benchmarks-dark.svg" alt="Benchmark chart" />
 `,
 		},
 		{ kind: "install-tabs" },
@@ -112,10 +110,7 @@ function renderDocsApp(onNavigate: (href: string) => void = () => {}) {
 
 afterEach(() => {
 	vi.restoreAllMocks();
-	document.documentElement.dataset.theme = "dark";
-	theme.syncFromDocument();
 	shell.reset();
-	localStorage.clear();
 });
 
 describe("Documentation page experience", () => {
@@ -170,7 +165,7 @@ describe("Documentation page experience", () => {
 		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli/");
 	});
 
-	it("searches doc headings and body snippets with / and re-themes Shiki and benchmark charts on t", async () => {
+	it("renders Shiki Carbon tokens, benchmark chart, and searches doc headings with /", async () => {
 		await page.viewport(1280, 860);
 		const onNavigate = vi.fn();
 		await renderDocsApp(onNavigate);
@@ -178,11 +173,7 @@ describe("Documentation page experience", () => {
 		const token = document.querySelector<HTMLElement>(".shiki span[style]");
 		expect(token).not.toBeNull();
 		expect(getComputedStyle(token as HTMLElement).color).toBe("rgb(148, 198, 245)");
-		await expect.element(page.getByRole("img", { name: "Benchmark dark" })).toBeVisible();
-
-		await userEvent.keyboard("t");
-		expect(getComputedStyle(token as HTMLElement).color).toBe("rgb(14, 87, 166)");
-		await expect.element(page.getByRole("img", { name: "Benchmark light" })).toBeVisible();
+		await expect.element(page.getByRole("img", { name: "Benchmark chart" })).toBeVisible();
 
 		await userEvent.keyboard("/");
 		const searchBox = page.getByRole("combobox", { name: "Search documentation" });

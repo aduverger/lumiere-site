@@ -5,21 +5,11 @@ interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
 	hasSidebar: boolean;
-	themeLabel: string;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
-	onToggleTheme: () => void;
 }
 
-const {
-	currentPath,
-	isDocsRoute,
-	hasSidebar,
-	themeLabel,
-	onToggleSidebar,
-	onOpenSearch,
-	onToggleTheme,
-}: Props = $props();
+const { currentPath, isDocsRoute, hasSidebar, onToggleSidebar, onOpenSearch }: Props = $props();
 </script>
 
 <footer class="statusbar" aria-label="Status bar">
@@ -63,15 +53,6 @@ const {
 		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
 			<span>search</span>
-		</button>
-		<button
-			type="button"
-			class="hint"
-			aria-label={`Theme: ${themeLabel}`}
-			onclick={onToggleTheme}
-		>
-			<Kbd>t</Kbd>
-			<span>{themeLabel.toLowerCase()}</span>
 		</button>
 	</div>
 </footer>

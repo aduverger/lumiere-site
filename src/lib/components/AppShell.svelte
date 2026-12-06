@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, type Snippet } from "svelte";
+import type { Snippet } from "svelte";
 import { findAdjacentDocs, type SearchEntry } from "#lib/docs/nav.ts";
 import {
 	classifyShortcut,
@@ -7,8 +7,6 @@ import {
 	isInteractiveElement,
 } from "#lib/keyboard/shortcuts.ts";
 import { shell } from "#lib/shell/shell.svelte.ts";
-import { THEME_PROFILES } from "#lib/theme/palette.ts";
-import { theme } from "#lib/theme/theme.svelte.ts";
 import CommandModal from "./CommandModal.svelte";
 import StatusBar from "./StatusBar.svelte";
 
@@ -21,16 +19,11 @@ interface Props {
 
 const { currentPath, searchEntries, onNavigate, children }: Props = $props();
 
-const currentProfile = $derived(THEME_PROFILES[theme.mode]);
 const isDocsRoute = $derived(currentPath === "/docs" || currentPath.startsWith("/docs/"));
 const adjacentDocs = $derived(
 	isDocsRoute ? findAdjacentDocs(currentPath) : { prev: null, next: null },
 );
 const hasItemNav = $derived(adjacentDocs.prev !== null || adjacentDocs.next !== null);
-
-onMount(() => {
-	theme.syncFromDocument();
-});
 
 let lastPath: string | undefined;
 
@@ -55,9 +48,6 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 
 	event.preventDefault();
 	switch (action) {
-		case "toggle-theme":
-			theme.toggle();
-			break;
 		case "open-search":
 			shell.openSearch();
 			break;
@@ -92,10 +82,8 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		{currentPath}
 		{isDocsRoute}
 		hasSidebar={isDocsRoute}
-		themeLabel={currentProfile.label}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
-		onToggleTheme={() => theme.toggle()}
 	/>
 
 	<CommandModal

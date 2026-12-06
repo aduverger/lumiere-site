@@ -353,7 +353,7 @@ function handleProseClick(event: MouseEvent): void {
 		vertical-align: 0.04em;
 	}
 
-	/* Code blocks with Shiki dual theme */
+	/* Code blocks with Shiki (lumiere-dark) */
 	.doc-prose :global(.doc-codeblock) {
 		margin: 1.15rem 0 1.35rem;
 		border: 1px solid var(--border-subtle);
@@ -415,16 +415,6 @@ function handleProseClick(event: MouseEvent): void {
 	.doc-prose :global(.doc-codeblock.is-diagram pre.shiki) {
 		font-size: 0.78rem;
 		line-height: 1.15;
-	}
-
-	.doc-prose :global(.shiki span) {
-		color: var(--shiki-dark);
-		font-style: var(--shiki-dark-font-style, normal);
-	}
-
-	:global(:root[data-theme="light"]) .doc-prose :global(.shiki span) {
-		color: var(--shiki-light);
-		font-style: var(--shiki-light-font-style, normal);
 	}
 
 	/* Lumiere ThreadNote-styled callouts */
@@ -537,7 +527,7 @@ function handleProseClick(event: MouseEvent): void {
 		white-space: normal;
 	}
 
-	/* Screenshot cards & theme-switched benchmark SVGs */
+	/* Screenshot cards & benchmark SVGs */
 	.doc-prose :global(.screenshot-grid) {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -570,6 +560,7 @@ function handleProseClick(event: MouseEvent): void {
 	}
 
 	.doc-prose :global(.bench-chart) {
+		display: block;
 		width: 100%;
 		height: auto;
 		margin: 1.15rem 0 1.35rem;
@@ -577,22 +568,6 @@ function handleProseClick(event: MouseEvent): void {
 		border: 1px solid var(--border-subtle);
 		border-radius: var(--radius-md);
 		background: var(--surface-code);
-	}
-
-	.doc-prose :global(.bench-chart-dark) {
-		display: block;
-	}
-
-	.doc-prose :global(.bench-chart-light) {
-		display: none;
-	}
-
-	:global(:root[data-theme="light"]) .doc-prose :global(.bench-chart-dark) {
-		display: none;
-	}
-
-	:global(:root[data-theme="light"]) .doc-prose :global(.bench-chart-light) {
-		display: block;
 	}
 
 	/* Prev / Next pager */
