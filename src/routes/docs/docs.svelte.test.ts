@@ -126,6 +126,10 @@ describe("Documentation page experience", () => {
 
 		const installPanel = page.getByRole("tabpanel");
 		await expect.element(installPanel.getByText(/curl -fsSL/)).toBeVisible();
+		const installCmd = installPanel.element().querySelector<HTMLElement>("code");
+		expect(installCmd).not.toBeNull();
+		expect(getComputedStyle(installCmd as HTMLElement).borderTopWidth).toBe("0px");
+		expect(getComputedStyle(installCmd as HTMLElement).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		await page.getByRole("tab", { name: "homebrew" }).click();
 		await expect.element(installPanel.getByText(/brew install/)).toBeVisible();
 		await userEvent.keyboard("{ArrowRight}");
@@ -163,6 +167,12 @@ describe("Documentation page experience", () => {
 
 		await userEvent.keyboard("[[");
 		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli/");
+
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await statusbar.getByRole("button", { name: "Next page" }).click();
+		expect(onNavigate).toHaveBeenLastCalledWith("/docs/reference/keybindings/");
+		await statusbar.getByRole("button", { name: "Previous page" }).click();
+		expect(onNavigate).toHaveBeenLastCalledWith("/docs/reference/cli/");
 	});
 
 	it("renders Shiki Carbon tokens, benchmark chart, and searches doc headings with /", async () => {

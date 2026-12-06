@@ -153,29 +153,30 @@ $effect(() => {
 
 <style>
 	.install {
-		border: 1px solid var(--border);
+		border: 1px solid var(--border-subtle);
 		border-radius: var(--radius-md);
-		background: var(--bg);
+		background: var(--surface-code);
 		overflow: hidden;
 	}
 
 	.tabbar {
 		display: flex;
+		gap: 0.25rem;
+		padding: 0 0.5rem;
 		overflow-x: auto;
 		border-bottom: 1px solid var(--border-subtle);
-		background: var(--surface-code);
+		background: var(--surface-raised);
 	}
 
 	.tab {
 		appearance: none;
 		border: 0;
-		border-right: 1px solid var(--border-subtle);
 		border-bottom: 2px solid transparent;
-		padding: 0.55rem 0.95rem;
+		padding: 0.5rem 0.65rem;
 		background: transparent;
 		color: var(--text-muted);
 		font-family: var(--font-mono);
-		font-size: 0.76rem;
+		font-size: 0.74rem;
 		font-weight: 500;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -185,26 +186,24 @@ $effect(() => {
 
 	.tab:hover {
 		color: var(--text-primary);
-		background: var(--accent-soft);
 	}
 
 	.tab[aria-selected="true"] {
 		color: var(--text-primary);
 		border-bottom-color: var(--accent-brand);
-		background: var(--selection-bg);
 	}
 
 	.body {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.7rem;
 		padding: 0.85rem 1rem;
 	}
 
 	.prompt {
 		color: var(--accent);
 		font-family: var(--font-mono);
-		font-size: 0.9rem;
+		font-size: 0.88rem;
 		user-select: none;
 		flex-shrink: 0;
 	}
@@ -215,26 +214,27 @@ $effect(() => {
 		overflow-x: auto;
 		white-space: nowrap;
 		color: var(--text-primary);
-		font-size: 0.88rem;
+		font-size: 0.86rem;
 	}
 
 	.copy {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		width: 30px;
+		height: 30px;
 		flex-shrink: 0;
-		border: 1px solid var(--border-subtle);
+		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
-		background: var(--surface-code);
-		color: var(--text-secondary);
+		background: transparent;
+		color: var(--text-muted);
 		cursor: pointer;
 	}
 
 	.copy:hover {
-		border-color: var(--border-focused);
-		color: var(--accent);
+		border-color: var(--border-subtle);
+		background: var(--surface-raised);
+		color: var(--text-primary);
 	}
 
 	.copy.is-copied {

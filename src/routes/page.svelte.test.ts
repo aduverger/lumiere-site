@@ -62,6 +62,9 @@ describe("Lumiere app shell and homepage", () => {
 			.element(statusbar.getByRole("button", { name: "Toggle file tree" }))
 			.not.toBeInTheDocument();
 		await expect
+			.element(statusbar.getByRole("group", { name: "Page navigation" }))
+			.not.toBeInTheDocument();
+		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
 		await expect
@@ -153,8 +156,14 @@ describe("Lumiere app shell and homepage", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("toggles FileTreeNav on /docs via Tab and highlights the active doc", async () => {
-		await renderDocsShell();
+	it("toggles FileTreeNav on /docs via Tab, shows [ / ] pager in StatusBar, and highlights the active doc", async () => {
+		const onNavigate = vi.fn();
+		await renderDocsShell(onNavigate);
+
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect.element(statusbar.getByRole("button", { name: "Previous page" })).toBeDisabled();
+		await statusbar.getByRole("button", { name: "Next page" }).click();
+		expect(onNavigate).toHaveBeenCalledWith("/docs/getting-started/installation/");
 
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
@@ -170,14 +179,14 @@ describe("Lumiere app shell and homepage", () => {
 			.element(page.getByRole("link", { name: "Introduction" }))
 			.toHaveAttribute("aria-current", "page");
 
-		await page
-			.getByRole("contentinfo", { name: "Status bar" })
-			.getByRole("button", { name: "Toggle file tree" })
-			.click();
+		await statusbar.getByRole("button", { name: "Toggle file tree" }).click();
 		await expect
 			.element(page.getByRole("complementary", { name: "Documentation navigation" }))
 			.not.toBeInTheDocument();
 		await expect.element(page.getByRole("button", { name: "Show file tree" })).toBeVisible();
+		await expect
+			.element(page.getByRole("button", { name: "Show file tree" }))
+			.not.toHaveTextContent("Tab");
 
 		await page.getByRole("button", { name: "Show file tree" }).click();
 		await expect

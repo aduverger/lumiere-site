@@ -6,9 +6,14 @@ interface Props {
 	isDocsRoute: boolean;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
+	onPrevPage?: () => void;
+	onNextPage?: () => void;
 }
 
-const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch }: Props = $props();
+const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch, onPrevPage, onNextPage }: Props =
+	$props();
+
+const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 </script>
 
 <footer class="statusbar" aria-label="Status bar">
@@ -48,6 +53,31 @@ const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch }: Props = $prop
 				<Kbd>Tab</Kbd>
 				<span>files</span>
 			</button>
+		{/if}
+		{#if hasItemNav}
+			<span class="hint-group" role="group" aria-label="Page navigation">
+				<span class="hint-keys">
+					<button
+						type="button"
+						class="hint-key"
+						aria-label="Previous page"
+						disabled={!onPrevPage}
+						onclick={onPrevPage}
+					>
+						<Kbd>[</Kbd>
+					</button>
+					<button
+						type="button"
+						class="hint-key"
+						aria-label="Next page"
+						disabled={!onNextPage}
+						onclick={onNextPage}
+					>
+						<Kbd>]</Kbd>
+					</button>
+				</span>
+				<span class="hint-label">pages</span>
+			</span>
 		{/if}
 		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
@@ -166,6 +196,41 @@ const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch }: Props = $prop
 		color: var(--text-primary);
 	}
 
+	.hint-group {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		color: var(--text-muted);
+	}
+
+	.hint-keys {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+
+	.hint-key {
+		display: inline-flex;
+		align-items: center;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.hint-key:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.hint-key:not(:disabled):hover :global(.kbd),
+	.hint:hover :global(.kbd) {
+		border-color: var(--border-focused);
+		color: var(--text-primary);
+	}
+
 	@media (max-width: 900px) {
 		.status-path {
 			display: none;
@@ -181,7 +246,8 @@ const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch }: Props = $prop
 			gap: 0.55rem;
 		}
 
-		.hint span {
+		.hint span,
+		.hint-label {
 			display: none;
 		}
 	}
