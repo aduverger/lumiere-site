@@ -1,111 +1,7 @@
 import type { ThemeRegistration } from "shiki";
 
-interface LumiereSyntaxColors {
-	readonly bg: string;
-	readonly fg: string;
-	readonly comment: string;
-	readonly keyword: string;
-	readonly string: string;
-	readonly number: string;
-	readonly func: string;
-	readonly macro: string;
-	readonly type: string;
-	readonly member: string;
-	readonly module: string;
-	readonly operator: string;
-	readonly tag: string;
-	readonly attribute: string;
-	readonly label: string;
-	readonly punctuation: string;
-}
-
-function buildLumiereShikiTheme(
-	name: string,
-	type: "dark" | "light",
-	colors: LumiereSyntaxColors,
-): ThemeRegistration {
-	return {
-		name,
-		type,
-		colors: {
-			"editor.background": colors.bg,
-			"editor.foreground": colors.fg,
-		},
-		tokenColors: [
-			{
-				scope: ["comment", "punctuation.definition.comment"],
-				settings: { foreground: colors.comment, fontStyle: "italic" },
-			},
-			{
-				scope: ["keyword", "storage", "storage.type", "storage.modifier"],
-				settings: { foreground: colors.keyword },
-			},
-			{
-				scope: ["keyword.operator", "punctuation.accessor"],
-				settings: { foreground: colors.operator },
-			},
-			{
-				scope: ["string", "punctuation.definition.string", "meta.embedded.line"],
-				settings: { foreground: colors.string },
-			},
-			{
-				scope: ["constant.numeric", "constant.language", "constant.character.escape"],
-				settings: { foreground: colors.number },
-			},
-			{
-				scope: ["entity.name.function", "support.function", "meta.function-call.generic"],
-				settings: { foreground: colors.func },
-			},
-			{
-				scope: ["entity.name.function.macro", "support.macro", "meta.macro"],
-				settings: { foreground: colors.macro },
-			},
-			{
-				scope: [
-					"entity.name.type",
-					"support.type",
-					"entity.other.inherited-class",
-					"support.class",
-				],
-				settings: { foreground: colors.type },
-			},
-			{
-				scope: [
-					"variable.other.property",
-					"variable.other.member",
-					"meta.object-literal.key",
-					"support.type.property-name.json",
-					"entity.name.section.group-title.ini",
-					"keyword.other.definition.ini",
-				],
-				settings: { foreground: colors.member },
-			},
-			{
-				scope: ["entity.name.namespace", "entity.name.module", "support.module"],
-				settings: { foreground: colors.module },
-			},
-			{
-				scope: ["entity.name.tag"],
-				settings: { foreground: colors.tag },
-			},
-			{
-				scope: ["entity.other.attribute-name", "variable.parameter", "variable.other.option"],
-				settings: { foreground: colors.attribute },
-			},
-			{
-				scope: ["entity.name.label", "storage.modifier.lifetime", "entity.name.lifetime"],
-				settings: { foreground: colors.label },
-			},
-			{
-				scope: ["punctuation", "meta.brace"],
-				settings: { foreground: colors.punctuation },
-			},
-		],
-	};
-}
-
 // 1:1 mirror of src/lib/styles/tokens.css (and lumiere/src/ui/theme.rs).
-export const LUMIERE_DARK_THEME = buildLumiereShikiTheme("lumiere-dark", "dark", {
+const COLORS = {
 	bg: "#181c22",
 	fg: "#e9e5d8",
 	comment: "#7d8590",
@@ -122,4 +18,78 @@ export const LUMIERE_DARK_THEME = buildLumiereShikiTheme("lumiere-dark", "dark",
 	attribute: "#8ec2f0",
 	label: "#f0a07e",
 	punctuation: "#c8c5bc",
-});
+} as const;
+
+export const LUMIERE_DARK_THEME: ThemeRegistration = {
+	name: "lumiere-dark",
+	type: "dark",
+	colors: {
+		"editor.background": COLORS.bg,
+		"editor.foreground": COLORS.fg,
+	},
+	tokenColors: [
+		{
+			scope: ["comment", "punctuation.definition.comment"],
+			settings: { foreground: COLORS.comment, fontStyle: "italic" },
+		},
+		{
+			scope: ["keyword", "storage", "storage.type", "storage.modifier"],
+			settings: { foreground: COLORS.keyword },
+		},
+		{
+			scope: ["keyword.operator", "punctuation.accessor"],
+			settings: { foreground: COLORS.operator },
+		},
+		{
+			scope: ["string", "punctuation.definition.string", "meta.embedded.line"],
+			settings: { foreground: COLORS.string },
+		},
+		{
+			scope: ["constant.numeric", "constant.language", "constant.character.escape"],
+			settings: { foreground: COLORS.number },
+		},
+		{
+			scope: ["entity.name.function", "support.function", "meta.function-call.generic"],
+			settings: { foreground: COLORS.func },
+		},
+		{
+			scope: ["entity.name.function.macro", "support.macro", "meta.macro"],
+			settings: { foreground: COLORS.macro },
+		},
+		{
+			scope: ["entity.name.type", "support.type", "entity.other.inherited-class", "support.class"],
+			settings: { foreground: COLORS.type },
+		},
+		{
+			scope: [
+				"variable.other.property",
+				"variable.other.member",
+				"meta.object-literal.key",
+				"support.type.property-name.json",
+				"entity.name.section.group-title.ini",
+				"keyword.other.definition.ini",
+			],
+			settings: { foreground: COLORS.member },
+		},
+		{
+			scope: ["entity.name.namespace", "entity.name.module", "support.module"],
+			settings: { foreground: COLORS.module },
+		},
+		{
+			scope: ["entity.name.tag"],
+			settings: { foreground: COLORS.tag },
+		},
+		{
+			scope: ["entity.other.attribute-name", "variable.parameter", "variable.other.option"],
+			settings: { foreground: COLORS.attribute },
+		},
+		{
+			scope: ["entity.name.label", "storage.modifier.lifetime", "entity.name.lifetime"],
+			settings: { foreground: COLORS.label },
+		},
+		{
+			scope: ["punctuation", "meta.brace"],
+			settings: { foreground: COLORS.punctuation },
+		},
+	],
+};

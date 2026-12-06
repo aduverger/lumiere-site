@@ -81,7 +81,6 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 	<StatusBar
 		{currentPath}
 		{isDocsRoute}
-		hasSidebar={isDocsRoute}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
 	/>

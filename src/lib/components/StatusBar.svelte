@@ -4,12 +4,11 @@ import Kbd from "./Kbd.svelte";
 interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
-	hasSidebar: boolean;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
 }
 
-const { currentPath, isDocsRoute, hasSidebar, onToggleSidebar, onOpenSearch }: Props = $props();
+const { currentPath, isDocsRoute, onToggleSidebar, onOpenSearch }: Props = $props();
 </script>
 
 <footer class="statusbar" aria-label="Status bar">
@@ -39,7 +38,7 @@ const { currentPath, isDocsRoute, hasSidebar, onToggleSidebar, onOpenSearch }: P
 	</div>
 
 	<div class="status-right">
-		{#if hasSidebar}
+		{#if isDocsRoute}
 			<button
 				type="button"
 				class="hint"

@@ -5,9 +5,19 @@ import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
 interface SideCell {
 	readonly num?: number;
-	readonly kind: "context" | "add" | "del" | "hatch" | "empty";
+	readonly kind: "context" | "add" | "del" | "hatch";
 	readonly indent?: number;
 	readonly spans?: readonly CodeSpan[];
+}
+
+function wordHighlightFor(kind: SideCell["kind"]): "added" | "deleted" | null {
+	if (kind === "add") {
+		return "added";
+	}
+	if (kind === "del") {
+		return "deleted";
+	}
+	return null;
 }
 
 interface PairedDiffRow {
@@ -453,7 +463,7 @@ const CODE_SOURCES = [
 	side: "old" | "new",
 	activeHunk?: "start" | "mid",
 )}
-	{#if !cell || cell.kind === "empty"}
+	{#if !cell}
 		<div class="diff-cell is-empty" class:is-old={side === "old"} class:is-new={side === "new"}></div>
 	{:else if cell.kind === "hatch"}
 		<div class="diff-cell is-hatch" class:is-old={side === "old"} class:is-new={side === "new"}></div>
@@ -474,10 +484,7 @@ const CODE_SOURCES = [
 				style={cell.indent ? `padding-left: ${cell.indent * 1.35 + 0.75}rem` : undefined}
 			>
 				{#if cell.spans}
-					<TwinCodeSpans
-						spans={cell.spans}
-						wordHighlight={cell.kind === "add" ? "added" : cell.kind === "del" ? "deleted" : null}
-					/>
+					<TwinCodeSpans spans={cell.spans} wordHighlight={wordHighlightFor(cell.kind)} />
 				{/if}
 			</span>
 		</div>
@@ -557,8 +564,8 @@ const CODE_SOURCES = [
 				<img class="hero-logo" src="/brand/logo-wordmark-dark.svg" alt="lumiere" />
 
 				<h1 class="hero-title">
-					<span class="title-primary">Your agent,</span>
-					<span class="title-muted">inside the diff.</span>
+					<span>Your agent,</span>
+					<span>inside the diff.</span>
 				</h1>
 
 				<p class="hero-tagline">
@@ -574,7 +581,7 @@ const CODE_SOURCES = [
 		</div>
 	</section>
 
-	<section id="preview" class="preview-stage" aria-label="Interactive preview">
+	<section class="preview-stage" aria-label="Interactive preview">
 		<LumiereTwin />
 	</section>
 
@@ -861,7 +868,7 @@ const CODE_SOURCES = [
 	.split-row {
 		flex-shrink: 0;
 		display: grid;
-		grid-template-columns: minmax(0, max(50%, calc(50% + 4px))) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
 	}
 
 	.split-row.is-file {
@@ -1150,13 +1157,6 @@ const CODE_SOURCES = [
 		font-weight: 600;
 		line-height: 1.03;
 		letter-spacing: -0.04em;
-	}
-
-	.title-primary {
-		color: var(--text-primary);
-	}
-
-	.title-muted {
 		color: var(--text-primary);
 	}
 
