@@ -640,6 +640,12 @@ export class TwinController {
 		if (!file) {
 			return;
 		}
+		this.threadsModalOpen = false;
+		this.openModalThreadId = null;
+		this.returnToThreadsList = false;
+		if (this.diffFullscreen === "old") {
+			this.diffFullscreen = "none";
+		}
 		this.activePane = "diff";
 		const existingThreadId = this.highlightedThreadId;
 		if (existingThreadId) {

@@ -168,17 +168,17 @@ describe("Lumiere app shell and homepage", () => {
 			.element(twin.getByRole("complementary", { name: "Changed files" }))
 			.not.toBeInTheDocument();
 
-		// Pressing 1 after clicking hero cue + ArrowDown + Enter switches cleanly to coupon.ts.
+		// Pressing 1 after clicking demo cue + k/j (down/up) + Enter switches cleanly to coupon.ts.
 		await userEvent.keyboard("1");
 		await expect.element(twin.getByRole("complementary", { name: "Changed files" })).toBeVisible();
-		await userEvent.keyboard("{ArrowDown}");
+		await userEvent.keyboard("k");
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] New File")).toBeVisible();
 		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
 
-		// Switch back to cart.ts via 1 + ArrowUp + Enter.
+		// Switch back to cart.ts via 1 + j (up) + Enter.
 		await userEvent.keyboard("1");
-		await userEvent.keyboard("{ArrowUp}");
+		await userEvent.keyboard("j");
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
 
@@ -190,9 +190,17 @@ describe("Lumiere app shell and homepage", () => {
 		await userEvent.keyboard("=");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
 
-		// Step with ] to hunk 1 (line 12) and annotate with i; typing / inside textarea does not open search.
+		// Clicking a StatusBar TUI hint blurs itself so Enter on a threadless hunk does not re-trigger it.
 		await userEvent.keyboard("]");
 		await expect.element(twin.getByText("(2/4 hunks)")).toBeVisible();
+		await statusbar.getByRole("button", { name: "Show full file" }).click();
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		await userEvent.keyboard("{Enter}");
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("hunks only")).toBeVisible();
+
+		// Annotate hunk 1 (line 12) with i; typing / inside textarea does not open search.
 		await userEvent.keyboard("i");
 		const commentInput = twin.getByRole("textbox", { name: "Review comment" });
 		await expect.element(commentInput).toBeVisible();

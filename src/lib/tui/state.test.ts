@@ -1,6 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { COUPON_THREAD_ID, SHIPPING_THREAD_ID, TWIN_FILES } from "./fixtures.ts";
+import { COUPON_THREAD_ID, SHIPPING_THREAD_ID, TWIN_FILES, type TwinFile } from "./fixtures.ts";
 import { TwinController } from "./state.svelte.ts";
+
+function assertContiguousFileLines(file: TwinFile): void {
+	let expectedOld = 1;
+	let expectedNew = 1;
+	let prevVisibleOld: number | null = null;
+	let prevVisibleNew: number | null = null;
+	let sawFoldSinceVisible = true;
+
+	for (const row of file.rows) {
+		if (row.kind === "fold") {
+			sawFoldSinceVisible = true;
+			continue;
+		}
+		if (row.old) {
+			expect(row.old.number, `${file.path} old line (${row.id})`).toBe(expectedOld++);
+		}
+		if (row.new) {
+			expect(row.new.number, `${file.path} new line (${row.id})`).toBe(expectedNew++);
+		}
+		if (row.fullOnly) {
+			continue;
+		}
+		if (!sawFoldSinceVisible && row.old && prevVisibleOld !== null) {
+			expect(row.old.number, `${file.path} visible old gap (${row.id})`).toBe(prevVisibleOld + 1);
+		}
+		if (!sawFoldSinceVisible && row.new && prevVisibleNew !== null) {
+			expect(row.new.number, `${file.path} visible new gap (${row.id})`).toBe(prevVisibleNew + 1);
+		}
+		prevVisibleOld = row.old?.number ?? prevVisibleOld;
+		prevVisibleNew = row.new?.number ?? prevVisibleNew;
+		sawFoldSinceVisible = false;
+	}
+	expect(expectedNew).toBeGreaterThan(1);
+	if (!file.isNewFile) {
+		expect(expectedOld).toBeGreaterThan(1);
+	}
+}
 
 describe("TwinController state machine", () => {
 	it("derives distinct hunks for separated changes and links single open thread to its hunk", () => {
@@ -23,25 +60,9 @@ describe("TwinController state machine", () => {
 		expect(twin.footerFocusLabel).toBe("(4/4 hunks)");
 	});
 
-	it("ensures every fixture file starts at line 1 with contiguous old/new line numbers", () => {
+	it("ensures every fixture file starts at line 1 with contiguous line numbers and explicit folds", () => {
 		for (const file of TWIN_FILES) {
-			let expectedOld = 1;
-			let expectedNew = 1;
-			for (const row of file.rows) {
-				if (row.kind !== "code") {
-					continue;
-				}
-				if (row.old) {
-					expect(row.old.number, `${file.path} old line (${row.id})`).toBe(expectedOld++);
-				}
-				if (row.new) {
-					expect(row.new.number, `${file.path} new line (${row.id})`).toBe(expectedNew++);
-				}
-			}
-			expect(expectedNew).toBeGreaterThan(1);
-			if (!file.isNewFile) {
-				expect(expectedOld).toBeGreaterThan(1);
-			}
+			assertContiguousFileLines(file);
 		}
 	});
 
@@ -141,7 +162,12 @@ describe("TwinController state machine", () => {
 		twin.stepFocus(1);
 		expect(twin.focusedHunkIndex).toBe(1);
 
+		// Opening the inline composer exits old-only fullscreen and closes any open threads modal.
+		twin.toggleFullscreenOld();
+		twin.openThreadsModal();
 		twin.openInlineComposer();
+		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.threadsModalOpen).toBe(false);
 		expect(twin.composer).toMatchObject({
 			filename: "src/cart.ts",
 			afterRowId: "cart-12",

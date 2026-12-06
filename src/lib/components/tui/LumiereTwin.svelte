@@ -187,8 +187,10 @@ function handleMainKey(event: KeyboardEvent): boolean {
 			twin.toggleResolveThread();
 			return true;
 		case "ArrowDown":
+		case "k":
 			return handleArrowKey(1);
 		case "ArrowUp":
+		case "j":
 			return handleArrowKey(-1);
 		case "PageDown":
 			if (twin.activePane === "diff") {
@@ -236,17 +238,23 @@ function handleKeydown(event: KeyboardEvent): boolean {
 	if (event.metaKey || event.ctrlKey || event.altKey || isEditableElement(event.target)) {
 		return false;
 	}
+	let handled: boolean;
 	if (twin.modalThread) {
-		return handleThreadViewKey(event.key);
+		handled = handleThreadViewKey(event.key);
+	} else if (twin.threadsModalOpen) {
+		handled = handleThreadsListKey(event.key);
+	} else {
+		handled = handleMainKey(event);
 	}
-	if (twin.threadsModalOpen) {
-		return handleThreadsListKey(event.key);
-	}
-	const handled = handleMainKey(event);
 	if (handled) {
 		blurFocusedButton();
 	}
 	return handled;
+}
+
+function runBridgeAction(action: () => void): void {
+	blurFocusedButton();
+	action();
 }
 
 const bridge: ActiveTuiBridge = {
@@ -260,25 +268,27 @@ const bridge: ActiveTuiBridge = {
 		return twin.diffFullscreen;
 	},
 	handleKeydown,
-	toggleSidebar: () => twin.toggleSidebar(),
-	toggleViewMode: () => twin.toggleViewMode(),
-	toggleFullscreenOld: () => twin.toggleFullscreenOld(),
-	toggleFullscreenNew: () => twin.toggleFullscreenNew(),
-	resetFullscreen: () => twin.resetFullscreen(),
-	focusPane: (pane) => twin.focusPane(pane),
-	stepFocus: (delta) => {
-		twin.stepFocus(delta);
-		bumpScroll();
-	},
-	openComment: () => {
-		if (twin.modalThread) {
-			twin.openModalReplyComposer();
-		} else {
-			twin.openInlineComposer();
+	toggleSidebar: () => runBridgeAction(() => twin.toggleSidebar()),
+	toggleViewMode: () => runBridgeAction(() => twin.toggleViewMode()),
+	toggleFullscreenOld: () => runBridgeAction(() => twin.toggleFullscreenOld()),
+	toggleFullscreenNew: () => runBridgeAction(() => twin.toggleFullscreenNew()),
+	resetFullscreen: () => runBridgeAction(() => twin.resetFullscreen()),
+	focusPane: (pane) => runBridgeAction(() => twin.focusPane(pane)),
+	stepFocus: (delta) =>
+		runBridgeAction(() => {
+			twin.stepFocus(delta);
 			bumpScroll();
-		}
-	},
-	openThreads: () => twin.openThreadsModal(),
+		}),
+	openComment: () =>
+		runBridgeAction(() => {
+			if (twin.modalThread) {
+				twin.openModalReplyComposer();
+			} else {
+				twin.openInlineComposer();
+				bumpScroll();
+			}
+		}),
+	openThreads: () => runBridgeAction(() => twin.openThreadsModal()),
 };
 
 $effect(() => {
