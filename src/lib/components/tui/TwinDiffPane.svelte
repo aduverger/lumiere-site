@@ -690,6 +690,11 @@ function isHunkFocusedRow(rowId: string): boolean {
 	}
 
 	@media (max-width: 820px) {
+		.diff-pane.has-sidebar:not(.is-focused) {
+			border-left-color: var(--border);
+			border-top-color: var(--border-focused);
+		}
+
 		.title-desktop,
 		.pane-title-right {
 			display: none;

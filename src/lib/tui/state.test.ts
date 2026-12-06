@@ -175,6 +175,12 @@ describe("TwinController state machine", () => {
 			location: "inline",
 		});
 
+		// Entering old-only cancels an open inline composer so it cannot remain active while hidden.
+		twin.toggleFullscreenOld();
+		expect(twin.composer).toBeNull();
+		twin.openInlineComposer();
+		expect(twin.diffFullscreen).toBe("none");
+
 		expect(twin.submitComment("Should coupon be immutable?")).toBe(true);
 		expect(twin.composer).toBeNull();
 		expect(twin.threads).toHaveLength(3);

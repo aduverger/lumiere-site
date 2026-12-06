@@ -533,6 +533,9 @@ export class TwinController {
 			return;
 		}
 		this.diffFullscreen = this.diffFullscreen === "old" ? "none" : "old";
+		if (this.diffFullscreen === "old" && this.composer?.location === "inline") {
+			this.composer = null;
+		}
 		this.statusNotice = this.diffFullscreen === "old" ? "old only" : "side-by-side";
 	}
 
