@@ -1,246 +1,403 @@
 <script lang="ts">
-import Kbd from "#lib/components/Kbd.svelte";
-import { isEditableElement, isInteractiveElement } from "#lib/keyboard/shortcuts.ts";
+import { isEditableElement } from "#lib/keyboard/shortcuts.ts";
+import { type ActiveTuiBridge, shell } from "#lib/shell/shell.svelte.ts";
 import { TwinController } from "#lib/tui/state.svelte.ts";
 import TwinDiffPane from "./TwinDiffPane.svelte";
 import TwinFooter from "./TwinFooter.svelte";
 import TwinSidebar from "./TwinSidebar.svelte";
 import TwinThreadModal from "./TwinThreadModal.svelte";
+import TwinThreadsListModal from "./TwinThreadsListModal.svelte";
 
 interface Props {
 	twin?: TwinController;
-	agentDelayMs?: number;
 }
 
-const { twin = new TwinController(), agentDelayMs = 850 }: Props = $props();
+const { twin = new TwinController() }: Props = $props();
 
-let agentTimer: ReturnType<typeof setTimeout> | undefined;
 let shellEl = $state<HTMLElement | undefined>(undefined);
-let terminalEl = $state<HTMLDivElement | undefined>(undefined);
-let previousModalFocus: HTMLElement | null = null;
+let diffPaneRef = $state<ReturnType<typeof TwinDiffPane> | undefined>(undefined);
+let threadModalRef = $state<ReturnType<typeof TwinThreadModal> | undefined>(undefined);
+let isOnScreen = $state(false);
+let scrollRevision = $state(0);
 
-function clearAgentTimer(): void {
-	if (agentTimer !== undefined) {
-		clearTimeout(agentTimer);
-		agentTimer = undefined;
+const focusScrollTargetId = $derived.by<string | null>(() => {
+	if (twin.composer?.location === "inline") {
+		return twin.composer.afterRowId;
 	}
+	if (twin.focusedHunk) {
+		return twin.focusedHunk.firstRowId;
+	}
+	if (twin.highlightedThreadId) {
+		return twin.threads.find((t) => t.id === twin.highlightedThreadId)?.afterRowId ?? null;
+	}
+	return null;
+});
+
+const focusScrollEndId = $derived.by<string | null>(() => {
+	if (twin.composer?.location === "inline") {
+		return twin.composer.afterRowId;
+	}
+	if (twin.focusedHunk) {
+		return twin.focusedHunk.afterRowId;
+	}
+	if (twin.highlightedThreadId) {
+		return twin.threads.find((t) => t.id === twin.highlightedThreadId)?.afterRowId ?? null;
+	}
+	return null;
+});
+function bumpScroll(): void {
+	scrollRevision += 1;
 }
 
-function openThreadModal(threadId?: string): void {
-	if (
-		!twin.modalThread &&
-		document.activeElement instanceof HTMLElement &&
-		shellEl?.contains(document.activeElement)
-	) {
-		previousModalFocus = document.activeElement;
-	}
-	twin.openThreadModal(threadId);
-}
-
-function closeThreadModal(): void {
-	twin.closeThreadModal();
-	const returnTarget = previousModalFocus?.isConnected ? previousModalFocus : terminalEl;
-	previousModalFocus = null;
-	queueMicrotask(() => {
-		returnTarget?.focus({ preventScroll: true });
-	});
-}
-
-function triggerAgentPatch(): void {
-	if (!twin.requestAgentPatch()) {
-		return;
-	}
-	clearAgentTimer();
-	if (agentDelayMs <= 0) {
-		twin.completeAgentPatch();
-		return;
-	}
-	agentTimer = setTimeout(() => {
-		agentTimer = undefined;
-		twin.completeAgentPatch();
-	}, agentDelayMs);
-}
-
-function resetDemo(): void {
-	clearAgentTimer();
-	previousModalFocus = null;
-	twin.reset();
-}
-
-function handleStageKeydown(event: KeyboardEvent): void {
-	if (event.metaKey || event.ctrlKey || event.altKey) {
-		return;
-	}
-	const editable = isEditableElement(event.target);
-	const interactive = isInteractiveElement(event.target);
-
-	if (twin.modalThread) {
-		if (event.key === "Escape") {
-			event.preventDefault();
-			event.stopPropagation();
-			closeThreadModal();
-		} else if (editable) {
-			return;
-		} else if (event.key === "x") {
-			event.preventDefault();
+function handleThreadViewKey(key: string): boolean {
+	switch (key) {
+		case "Escape":
+		case "q":
+			twin.closeThreadModal();
+			return true;
+		case "ArrowDown":
+		case "k":
+			threadModalRef?.scrollBody(48);
+			return true;
+		case "ArrowUp":
+		case "j":
+			threadModalRef?.scrollBody(-48);
+			return true;
+		case "PageDown":
+			threadModalRef?.scrollBody(240);
+			return true;
+		case "PageUp":
+			threadModalRef?.scrollBody(-240);
+			return true;
+		case "i":
+		case "Enter":
+			twin.openModalReplyComposer();
+			return true;
+		case "x":
 			twin.toggleResolveThread();
-		} else if (
-			(event.key === "i" || (event.key === "Enter" && !interactive)) &&
-			twin.agentPhase === "idle"
-		) {
-			event.preventDefault();
-			triggerAgentPatch();
-		}
-		return;
+			return true;
+		case "g":
+			twin.jumpToThread();
+			bumpScroll();
+			return true;
+		case "/":
+			return true;
+		default:
+			return false;
 	}
+}
 
-	if (editable) {
-		return;
+function handleThreadsListKey(key: string): boolean {
+	switch (key) {
+		case "Escape":
+		case "q":
+			twin.closeThreadsModal();
+			return true;
+		case "ArrowDown":
+		case "k":
+			twin.moveThreadsModalSelection(1);
+			return true;
+		case "ArrowUp":
+		case "j":
+			twin.moveThreadsModalSelection(-1);
+			return true;
+		case "Enter":
+			twin.openSelectedThreadFromList();
+			return true;
+		case "g":
+			twin.jumpToThread();
+			bumpScroll();
+			return true;
+		case "x":
+			twin.toggleResolveThread();
+			return true;
+		case "r":
+			twin.toggleShowResolvedInList();
+			return true;
+		case "d":
+			twin.deleteThread();
+			return true;
+		case "/":
+			return true;
+		default:
+			return false;
 	}
+}
+
+function blurFocusedButton(): void {
+	if (document.activeElement instanceof HTMLButtonElement) {
+		document.activeElement.blur();
+	}
+}
+
+function handleArrowKey(direction: 1 | -1): boolean {
+	if (twin.activePane === "files") {
+		twin.moveSidebarCursor(direction);
+	} else {
+		diffPaneRef?.scrollByLines(direction * 3);
+	}
+	return true;
+}
+
+function handleMainKey(event: KeyboardEvent): boolean {
+	const isExternalLink =
+		event.target instanceof HTMLAnchorElement && !shellEl?.contains(event.target);
 
 	switch (event.key) {
 		case "Tab":
-			if (!event.shiftKey && !interactive) {
-				event.preventDefault();
+			if (!event.shiftKey) {
 				twin.toggleSidebar();
+				return true;
 			}
-			break;
+			return false;
+		case "1":
+			twin.focusPane("files");
+			return true;
+		case "2":
+			twin.focusPane("diff");
+			return true;
 		case "z":
-			event.preventDefault();
 			twin.toggleViewMode();
-			break;
+			return true;
+		case "0":
+			twin.toggleFullscreenOld();
+			return true;
+		case "-":
+			twin.toggleFullscreenNew();
+			return true;
+		case "=":
+			twin.resetFullscreen();
+			return true;
 		case "[":
-			event.preventDefault();
 			twin.stepFocus(-1);
-			break;
+			bumpScroll();
+			return true;
 		case "]":
-			event.preventDefault();
 			twin.stepFocus(1);
-			break;
-		case "v":
-			event.preventDefault();
-			twin.toggleViewed();
-			break;
-		case "Enter":
-			if (!interactive) {
-				event.preventDefault();
-				openThreadModal();
+			bumpScroll();
+			return true;
+		case "i":
+			twin.openInlineComposer();
+			bumpScroll();
+			return true;
+		case "I":
+			twin.openThreadsModal();
+			return true;
+		case "x":
+			twin.toggleResolveThread();
+			return true;
+		case "ArrowDown":
+		case "k":
+			return handleArrowKey(1);
+		case "ArrowUp":
+		case "j":
+			return handleArrowKey(-1);
+		case "PageDown":
+			if (twin.activePane === "diff") {
+				diffPaneRef?.scrollPage(1);
+				return true;
 			}
-			break;
+			return false;
+		case "PageUp":
+			if (twin.activePane === "diff") {
+				diffPaneRef?.scrollPage(-1);
+				return true;
+			}
+			return false;
+		case "Enter":
+			if (isExternalLink) {
+				return false;
+			}
+			if (twin.activePane === "files") {
+				twin.activateSidebarSelection();
+				bumpScroll();
+				return true;
+			}
+			if (twin.highlightedThreadId) {
+				twin.openThreadModal();
+				return true;
+			}
+			return false;
+		case " ":
+			if (isExternalLink) {
+				return false;
+			}
+			if (twin.activePane === "files") {
+				twin.toggleSidebarSelectionViewed();
+				return true;
+			}
+			twin.markCurrentFileViewedAndAdvance();
+			bumpScroll();
+			return true;
+		default:
+			return false;
 	}
 }
 
+function handleKeydown(event: KeyboardEvent): boolean {
+	if (event.metaKey || event.ctrlKey || event.altKey || isEditableElement(event.target)) {
+		return false;
+	}
+	let handled: boolean;
+	if (twin.modalThread) {
+		handled = handleThreadViewKey(event.key);
+	} else if (twin.threadsModalOpen) {
+		handled = handleThreadsListKey(event.key);
+	} else {
+		handled = handleMainKey(event);
+	}
+	if (handled) {
+		blurFocusedButton();
+	}
+	return handled;
+}
+
+function runBridgeAction(action: () => void): void {
+	blurFocusedButton();
+	action();
+}
+
+const bridge: ActiveTuiBridge = {
+	get viewMode() {
+		return twin.viewMode;
+	},
+	get activePane() {
+		return twin.activePane;
+	},
+	get diffFullscreen() {
+		return twin.diffFullscreen;
+	},
+	handleKeydown,
+	toggleSidebar: () => runBridgeAction(() => twin.toggleSidebar()),
+	toggleViewMode: () => runBridgeAction(() => twin.toggleViewMode()),
+	toggleFullscreenOld: () => runBridgeAction(() => twin.toggleFullscreenOld()),
+	toggleFullscreenNew: () => runBridgeAction(() => twin.toggleFullscreenNew()),
+	resetFullscreen: () => runBridgeAction(() => twin.resetFullscreen()),
+	focusPane: (pane) => runBridgeAction(() => twin.focusPane(pane)),
+	stepFocus: (delta) =>
+		runBridgeAction(() => {
+			twin.stepFocus(delta);
+			bumpScroll();
+		}),
+	openComment: () =>
+		runBridgeAction(() => {
+			if (twin.modalThread) {
+				twin.openModalReplyComposer();
+			} else {
+				twin.openInlineComposer();
+				bumpScroll();
+			}
+		}),
+	openThreads: () => runBridgeAction(() => twin.openThreadsModal()),
+};
+
 $effect(() => {
+	const el = shellEl;
+	if (!el) {
+		return;
+	}
+
+	const checkVisible = (): void => {
+		const rect = el.getBoundingClientRect();
+		const usableBottom = Math.max(0, window.innerHeight - 36);
+		const visibleTop = Math.max(0, rect.top);
+		const visibleBottom = Math.min(usableBottom, rect.bottom);
+		const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+		const referenceHeight = Math.min(rect.height, usableBottom);
+		const nextVisible = referenceHeight > 0 && visibleHeight / referenceHeight >= 0.58;
+		isOnScreen = nextVisible;
+		if (!nextVisible) {
+			if (twin.modalThread) {
+				twin.closeThreadModal();
+			}
+			if (twin.threadsModalOpen) {
+				twin.closeThreadsModal();
+			}
+			if (twin.composer) {
+				twin.cancelComposer();
+			}
+			twin.resetViewModeToHunks();
+		}
+	};
+
+	checkVisible();
+	window.addEventListener("scroll", checkVisible, { passive: true });
+	window.addEventListener("resize", checkVisible, { passive: true });
+
+	const observer =
+		typeof IntersectionObserver !== "undefined"
+			? new IntersectionObserver(checkVisible, { threshold: [0, 0.25, 0.5, 0.75, 1] })
+			: null;
+	observer?.observe(el);
+
 	return () => {
-		clearAgentTimer();
+		window.removeEventListener("scroll", checkVisible);
+		window.removeEventListener("resize", checkVisible);
+		observer?.disconnect();
+	};
+});
+
+$effect(() => {
+	if (isOnScreen) {
+		shell.setActiveTui(bridge);
+	} else {
+		shell.clearActiveTui(bridge);
+	}
+	return () => {
+		shell.clearActiveTui(bridge);
 	};
 });
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
 	bind:this={shellEl}
 	class="twin-shell"
 	aria-label="Interactive Lumiere terminal preview"
-	onkeydown={handleStageKeydown}
 >
-	<div class="twin-bar">
-		<div class="bar-left">
-			<span class="bar-dot" aria-hidden="true"></span>
-			<span class="bar-cmd">lumiere diff</span>
-			<span class="bar-sep" aria-hidden="true">·</span>
-			<span class="bar-repo">acme/checkout</span>
-		</div>
-
-		<div class="bar-controls">
-			<button
-				type="button"
-				class="ctrl"
-				class:is-active={twin.showSidebar}
-				aria-pressed={twin.showSidebar}
-				onclick={() => twin.toggleSidebar()}
-			>
-				<Kbd>Tab</Kbd>
-				<span>Files</span>
-			</button>
-			<button
-				type="button"
-				class="ctrl"
-				class:is-active={twin.viewMode === "full"}
-				aria-pressed={twin.viewMode === "full"}
-				onclick={() => twin.toggleViewMode()}
-			>
-				<Kbd>z</Kbd>
-				<span>{twin.viewMode === "hunks" ? "Full file" : "Hunks only"}</span>
-			</button>
-			<button
-				type="button"
-				class="ctrl"
-				aria-label="Previous hunk or thread"
-				onclick={() => twin.stepFocus(-1)}
-			>
-				<Kbd>[</Kbd>
-			</button>
-			<button
-				type="button"
-				class="ctrl"
-				aria-label="Next hunk or thread"
-				onclick={() => twin.stepFocus(1)}
-			>
-				<Kbd>]</Kbd>
-			</button>
-			<button
-				type="button"
-				class="ctrl"
-				onclick={() => openThreadModal()}
-			>
-				<Kbd>Enter</Kbd>
-				<span>Thread</span>
-			</button>
-			{#if twin.agentPhase === "idle"}
-				<button type="button" class="ctrl ctrl-accent" onclick={triggerAgentPatch}>
-					<span>Ask pi to apply</span>
-				</button>
-			{:else if twin.agentPhase === "awaiting"}
-				<span class="ctrl ctrl-busy" role="status">pi working...</span>
-			{:else}
-				<button type="button" class="ctrl" onclick={resetDemo}>
-					<span>Reset demo</span>
-				</button>
-			{/if}
-		</div>
-	</div>
-
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div
-		bind:this={terminalEl}
-		class="terminal"
-		role="region"
-		aria-label="Lumiere TUI canvas"
-		tabindex="0"
-	>
+	<div class="terminal" role="region" aria-label="Lumiere TUI canvas">
 		<div class="workspace">
 			{#if twin.showSidebar}
 				<TwinSidebar
-					files={twin.files}
+					entries={twin.sidebarEntries}
+					fileCount={twin.files.length}
 					currentFileIndex={twin.currentFileIndex}
-					viewedPaths={twin.viewedPaths}
+					selectedIndex={twin.clampedSidebarSelectedIndex}
+					focused={twin.activePane === "files"}
 					totalAdded={twin.totalAdded}
 					totalRemoved={twin.totalRemoved}
-					onSelectFile={(index) => twin.selectFile(index)}
+					onFocusPane={() => twin.focusPane("files")}
+					onSelectFile={(index) => {
+						twin.selectFile(index);
+						twin.focusPane("diff");
+						bumpScroll();
+					}}
+					onToggleDir={(dir) => twin.toggleDirectory(dir)}
 					onToggleViewed={(path) => twin.toggleViewed(path)}
 				/>
 			{/if}
 
 			{#if twin.currentFile}
 				<TwinDiffPane
+					bind:this={diffPaneRef}
 					file={twin.currentFile}
 					rows={twin.visibleRows}
+					rowHunkIndexById={twin.rowHunkIndexById}
+					annotatedRowIds={twin.annotatedRowIds}
 					threads={twin.currentFileThreads}
+					focused={twin.activePane === "diff"}
+					sidebarVisible={twin.showSidebar}
+					diffFullscreen={twin.diffFullscreen}
 					focusedHunkIndex={twin.focusedHunkIndex}
-					focusedThreadId={twin.focusedThreadId}
+					highlightedThreadId={twin.highlightedThreadId}
+					{focusScrollTargetId}
+					{focusScrollEndId}
+					{scrollRevision}
+					composer={twin.composer}
+					onFocusPane={() => twin.focusPane("diff")}
 					onToggleViewMode={() => twin.toggleViewMode()}
-					onOpenThreadModal={(threadId) => openThreadModal(threadId)}
+					onOpenThreadModal={(threadId) => twin.openThreadModal(threadId)}
+					onSubmitComment={(body) => twin.submitComment(body)}
+					onCancelComposer={() => twin.cancelComposer()}
 				/>
 			{/if}
 		</div>
@@ -249,10 +406,8 @@ $effect(() => {
 			<TwinFooter
 				filename={twin.currentFile.path}
 				viewed={twin.isFileViewed(twin.currentFile.path)}
-				added={twin.currentFileStats.added}
-				removed={twin.currentFileStats.removed}
-				agentStatus={twin.agentStatusLabel}
-				agentWorking={twin.agentPhase === "awaiting"}
+				added={twin.currentFile.added}
+				removed={twin.currentFile.removed}
 				focusLabel={twin.footerFocusLabel}
 				statusNotice={twin.statusNotice}
 			/>
@@ -260,12 +415,37 @@ $effect(() => {
 
 		{#if twin.modalThread}
 			<TwinThreadModal
+				bind:this={threadModalRef}
 				thread={twin.modalThread}
-				isPatched={twin.isPatched}
-				agentPhase={twin.agentPhase}
-				onClose={closeThreadModal}
+				replying={twin.composer?.location === "modal"}
+				onClose={() => twin.closeThreadModal()}
+				onStartReply={() => twin.openModalReplyComposer()}
+				onSubmitReply={(body) => twin.submitComment(body)}
+				onCancelReply={() => twin.cancelComposer()}
 				onToggleResolve={() => twin.toggleResolveThread()}
-				onTriggerAgentPatch={triggerAgentPatch}
+				onJump={() => {
+					twin.jumpToThread();
+					bumpScroll();
+				}}
+			/>
+		{:else if twin.threadsModalOpen}
+			<TwinThreadsListModal
+				threads={twin.listedThreads}
+				hiddenResolvedCount={twin.hiddenResolvedCount}
+				showResolved={twin.showResolvedInList}
+				selectedIndex={twin.clampedThreadsModalSelectedIndex}
+				onSelect={(index) => {
+					twin.threadsModalSelectedIndex = index;
+				}}
+				onOpen={(threadId) => twin.openThreadModal(threadId, true)}
+				onJump={(threadId) => {
+					twin.jumpToThread(threadId);
+					bumpScroll();
+				}}
+				onToggleResolve={(threadId) => twin.toggleResolveThread(threadId)}
+				onToggleShowResolved={() => twin.toggleShowResolvedInList()}
+				onDelete={(threadId) => twin.deleteThread(threadId)}
+				onClose={() => twin.closeThreadsModal()}
 			/>
 		{/if}
 	</div>
@@ -273,113 +453,47 @@ $effect(() => {
 
 <style>
 	.twin-shell {
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
+		width: 100%;
+		height: calc(100svh - var(--statusbar-height) - 2.5rem);
+		min-height: 460px;
+		display: flex;
+		flex-direction: column;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
 		background: var(--bg);
 		overflow: hidden;
-		box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+		box-shadow: 0 22px 60px rgba(0, 0, 0, 0.34);
 	}
 
-	.twin-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.65rem 1rem;
-		padding: 0.55rem 0.9rem;
-		border-bottom: 1px solid var(--border-subtle);
-		background: var(--surface-code);
-		font-family: var(--font-mono);
-		font-size: 0.74rem;
-	}
-
-	.bar-left {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-	}
-
-	.bar-dot {
-		width: 7px;
-		height: 7px;
-		background: var(--accent-brand);
-	}
-
-	.bar-cmd {
-		color: var(--text-primary);
-		font-weight: 500;
-	}
-
-	.bar-sep,
-	.bar-repo {
-		color: var(--text-muted);
-	}
-
-	.bar-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.35rem;
-	}
-
-	.ctrl {
-		appearance: none;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0.22rem 0.5rem;
-		border: 1px solid var(--border-subtle);
-		border-radius: var(--radius-sm);
-		background: var(--bg);
-		color: var(--text-secondary);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		cursor: pointer;
-	}
-
-	.ctrl:hover,
-	.ctrl.is-active {
-		border-color: var(--border-focused);
-		color: var(--text-primary);
-	}
-
-	.ctrl-accent {
-		border-color: var(--border-focused);
-		background: var(--selection-bg);
-		color: var(--accent);
-		font-weight: 500;
-	}
-
-	.ctrl-accent:hover {
-		border-color: var(--accent-brand);
-		color: var(--text-primary);
-	}
-
-	.ctrl-busy {
-		border-color: var(--border-focused);
-		color: var(--modified);
-		cursor: default;
+	.twin-shell :global(button:focus-visible) {
+		outline: none;
 	}
 
 	.terminal {
 		position: relative;
-		padding: 0.95rem 0.7rem 0.4rem;
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		padding: 0.95rem 0.65rem 0.35rem;
 		background: var(--bg);
-		outline: none;
-	}
-
-	.terminal:focus-visible {
-		box-shadow: inset 0 0 0 1px var(--accent-brand);
 	}
 
 	.workspace {
+		flex: 1;
+		min-height: 0;
 		display: flex;
 		align-items: stretch;
 	}
 
 	@media (max-width: 820px) {
+		.twin-shell {
+			height: calc(100svh - var(--statusbar-height) - 1.5rem);
+			min-height: 420px;
+		}
+
 		.terminal {
-			padding: 0.85rem 0.45rem 0.35rem;
+			padding: 0.85rem 0.45rem 0.3rem;
 		}
 
 		.workspace {

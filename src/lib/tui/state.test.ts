@@ -1,25 +1,105 @@
 import { describe, expect, it } from "vitest";
-import { SHIPPING_THREAD_ID } from "./fixtures.ts";
+import { COUPON_THREAD_ID, SHIPPING_THREAD_ID, TWIN_FILES, type TwinFile } from "./fixtures.ts";
 import { TwinController } from "./state.svelte.ts";
 
-describe("TwinController deterministic state machine", () => {
-	it("starts on src/cart.ts in hunks mode with sidebar visible and thread focused", () => {
+function assertContiguousFileLines(file: TwinFile): void {
+	let expectedOld = 1;
+	let expectedNew = 1;
+	let prevVisibleOld: number | null = null;
+	let prevVisibleNew: number | null = null;
+	let sawFoldSinceVisible = true;
+
+	for (const row of file.rows) {
+		if (row.kind === "fold") {
+			sawFoldSinceVisible = true;
+			continue;
+		}
+		if (row.old) {
+			expect(row.old.number, `${file.path} old line (${row.id})`).toBe(expectedOld++);
+		}
+		if (row.new) {
+			expect(row.new.number, `${file.path} new line (${row.id})`).toBe(expectedNew++);
+		}
+		if (row.fullOnly) {
+			continue;
+		}
+		if (!sawFoldSinceVisible && row.old && prevVisibleOld !== null) {
+			expect(row.old.number, `${file.path} visible old gap (${row.id})`).toBe(prevVisibleOld + 1);
+		}
+		if (!sawFoldSinceVisible && row.new && prevVisibleNew !== null) {
+			expect(row.new.number, `${file.path} visible new gap (${row.id})`).toBe(prevVisibleNew + 1);
+		}
+		prevVisibleOld = row.old?.number ?? prevVisibleOld;
+		prevVisibleNew = row.new?.number ?? prevVisibleNew;
+		sawFoldSinceVisible = false;
+	}
+	expect(expectedNew).toBeGreaterThan(1);
+	if (!file.isNewFile) {
+		expect(expectedOld).toBeGreaterThan(1);
+	}
+}
+
+describe("TwinController state machine", () => {
+	it("derives distinct hunks for separated changes and links single open thread to its hunk", () => {
 		const twin = new TwinController();
 
 		expect(twin.currentFile?.path).toBe("src/cart.ts");
+		expect(twin.activePane).toBe("diff");
 		expect(twin.showSidebar).toBe(true);
 		expect(twin.viewMode).toBe("hunks");
-		expect(twin.isFileViewed("src/money.ts")).toBe(true);
-		expect(twin.isFileViewed("src/cart.ts")).toBe(false);
+		expect(twin.currentFileHunks).toHaveLength(4);
+
+		// Line 12 (cart-12) and lines 16-18 (cart-16..18) are distinct hunks.
+		expect(twin.currentFileHunks[1]?.rowIds).toEqual(["cart-12"]);
+		expect(twin.currentFileHunks[2]?.rowIds).toEqual(["cart-16", "cart-17", "cart-18"]);
+
+		// Starts focused on hunk 3 (shipping), linked to the pre-seeded shipping thread.
 		expect(twin.navStops).toHaveLength(4);
-		expect(twin.focusedStop).toEqual({ kind: "thread", threadId: SHIPPING_THREAD_ID });
-		expect(twin.footerFocusLabel).toBe("(4/4 · thread)");
-		expect(twin.totalAdded).toBe(34);
-		expect(twin.totalRemoved).toBe(3);
+		expect(twin.focusedHunkIndex).toBe(3);
+		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
+		expect(twin.footerFocusLabel).toBe("(4/4 hunks)");
 	});
 
-	it("toggles hunks-only and full-file rows deterministically", () => {
+	it("ensures every fixture file starts at line 1 with contiguous line numbers and explicit folds", () => {
+		for (const file of TWIN_FILES) {
+			assertContiguousFileLines(file);
+		}
+	});
+
+	it("toggles old-only (0), new-only (-), and side-by-side (=) diff panels", () => {
 		const twin = new TwinController();
+		expect(twin.diffFullscreen).toBe("none");
+
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("old");
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("none");
+
+		twin.toggleFullscreenNew();
+		expect(twin.diffFullscreen).toBe("new");
+		twin.resetFullscreen();
+		expect(twin.diffFullscreen).toBe("none");
+
+		// New files ignore old/new fullscreen toggles.
+		twin.selectFile(1);
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("none");
+	});
+
+	it("steps across hunks with [ / ] and toggles hunks-only vs full-file rows", () => {
+		const twin = new TwinController();
+
+		twin.stepFocus(1);
+		expect(twin.focusedHunkIndex).toBe(0);
+		expect(twin.highlightedThreadId).toBeNull();
+		expect(twin.footerFocusLabel).toBe("(1/4 hunks)");
+
+		twin.stepFocus(1);
+		expect(twin.focusedHunkIndex).toBe(1);
+		expect(twin.footerFocusLabel).toBe("(2/4 hunks)");
+
+		twin.stepFocus(-1);
+		expect(twin.focusedHunkIndex).toBe(0);
 
 		expect(twin.visibleRows.some((row) => row.kind === "fold")).toBe(true);
 		expect(twin.visibleRows.some((row) => row.kind === "code" && row.fullOnly)).toBe(false);
@@ -30,79 +110,130 @@ describe("TwinController deterministic state machine", () => {
 		expect(twin.visibleRows.some((row) => row.kind === "fold")).toBe(false);
 		expect(twin.visibleRows.some((row) => row.kind === "code" && row.fullOnly)).toBe(true);
 
-		twin.toggleViewMode();
+		twin.toggleFullscreenOld();
+		twin.resetViewModeToHunks();
 		expect(twin.viewMode).toBe("hunks");
-		expect(twin.statusNotice).toBe("hunks only");
+		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.statusNotice).toBeNull();
 	});
 
-	it("steps through unified DiffFocus stops wrapping around hunks and threads", () => {
-		const twin = new TwinController();
-
-		twin.stepFocus(1);
-		expect(twin.focusedStop).toEqual({ kind: "hunk", hunkIndex: 0 });
-		expect(twin.footerFocusLabel).toBe("(1/4 · hunk)");
-
-		twin.stepFocus(1);
-		expect(twin.focusedStop).toEqual({ kind: "hunk", hunkIndex: 1 });
-
-		twin.stepFocus(-1);
-		expect(twin.focusedStop).toEqual({ kind: "hunk", hunkIndex: 0 });
-
-		twin.stepFocus(-1);
-		expect(twin.focusedStop).toEqual({ kind: "thread", threadId: SHIPPING_THREAD_ID });
-	});
-
-	it("toggles sidebar, viewed marks, file selection, and thread modal resolution", () => {
+	it("switches panes with 1/2, navigates sidebar tree, collapses dirs, and opens files on Enter", () => {
 		const twin = new TwinController();
 
 		twin.toggleSidebar();
 		expect(twin.showSidebar).toBe(false);
 
-		twin.toggleViewed();
-		expect(twin.isFileViewed("src/cart.ts")).toBe(true);
+		twin.focusPane("files");
+		expect(twin.showSidebar).toBe(true);
+		expect(twin.activePane).toBe("files");
+		expect(twin.sidebarEntries[twin.clampedSidebarSelectedIndex]).toMatchObject({
+			kind: "file",
+			fileIndex: 0,
+		});
 
-		twin.selectFile(1);
+		twin.moveSidebarCursor(1);
+		expect(twin.sidebarEntries[twin.clampedSidebarSelectedIndex]).toMatchObject({
+			kind: "file",
+			fileIndex: 1,
+		});
+
+		twin.activateSidebarSelection();
 		expect(twin.currentFile?.path).toBe("src/coupon.ts");
-		expect(twin.footerFocusLabel).toBe("(1/1 hunk)");
+		expect(twin.activePane).toBe("diff");
 
-		twin.openThreadModal();
-		expect(twin.currentFile?.path).toBe("src/cart.ts");
-		expect(twin.modalThread?.id).toBe(SHIPPING_THREAD_ID);
+		twin.focusPane("files");
+		twin.moveSidebarCursor(-1);
+		twin.moveSidebarCursor(-1);
+		expect(twin.sidebarEntries[twin.clampedSidebarSelectedIndex]).toMatchObject({
+			kind: "dir",
+			dir: "src",
+		});
+		twin.activateSidebarSelection();
+		expect(twin.collapsedDirs.has("src")).toBe(true);
+		twin.activateSidebarSelection();
+		expect(twin.collapsedDirs.has("src")).toBe(false);
+	});
 
+	it("creates inline comments on any hunk and replies to existing threads", () => {
+		const twin = new TwinController();
+
+		// Focus hunk 1 (line 12, no thread yet) and annotate it.
+		twin.stepFocus(1);
+		twin.stepFocus(1);
+		expect(twin.focusedHunkIndex).toBe(1);
+
+		// Opening the inline composer exits old-only fullscreen and closes any open threads modal.
+		twin.toggleFullscreenOld();
+		twin.openThreadsModal();
+		twin.openInlineComposer();
+		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.threadsModalOpen).toBe(false);
+		expect(twin.composer).toMatchObject({
+			filename: "src/cart.ts",
+			afterRowId: "cart-12",
+			threadId: null,
+			location: "inline",
+		});
+
+		// Entering old-only cancels an open inline composer so it cannot remain active while hidden.
+		twin.toggleFullscreenOld();
+		expect(twin.composer).toBeNull();
+		twin.openInlineComposer();
+		expect(twin.diffFullscreen).toBe("none");
+
+		expect(twin.submitComment("Should coupon be immutable?")).toBe(true);
+		expect(twin.composer).toBeNull();
+		expect(twin.threads).toHaveLength(3);
+		expect(twin.highlightedThreadId).not.toBeNull();
+
+		// Blank comments cancel without adding an empty entry.
+		twin.openInlineComposer();
+		expect(twin.submitComment("   ")).toBe(false);
+		expect(twin.composer).toBeNull();
+
+		// Replying on the same hunk appends to that thread instead of creating a duplicate.
+		const createdId = twin.highlightedThreadId;
+		twin.openInlineComposer();
+		expect(twin.composer?.threadId).toBe(createdId);
+		expect(twin.submitComment("Yes, make it readonly.")).toBe(true);
+		const updated = twin.threads.find((t) => t.id === createdId);
+		expect(updated?.comments).toHaveLength(2);
+
+		// Resolving the focused thread collapses it from open hunk-linked focus.
 		twin.toggleResolveThread();
-		expect(twin.modalThread?.resolved).toBe(true);
-		expect(twin.navStops).toHaveLength(3);
+		expect(twin.threads.find((t) => t.id === createdId)?.resolved).toBe(true);
+		expect(twin.highlightedThreadId).toBeNull();
+	});
+
+	it("drives the I Threads list modal, resolved toggle, Thread View round-trip, jump, and delete", () => {
+		const twin = new TwinController();
+
+		twin.openThreadsModal();
+		expect(twin.threadsModalOpen).toBe(true);
+		expect(twin.listedThreads.map((t) => t.id)).toEqual([SHIPPING_THREAD_ID]);
+		expect(twin.hiddenResolvedCount).toBe(1);
+
+		twin.toggleShowResolvedInList();
+		expect(twin.listedThreads.map((t) => t.id)).toEqual([SHIPPING_THREAD_ID, COUPON_THREAD_ID]);
+		expect(twin.hiddenResolvedCount).toBe(0);
+
+		twin.moveThreadsModalSelection(1);
+		twin.openSelectedThreadFromList();
+		expect(twin.threadsModalOpen).toBe(false);
+		expect(twin.modalThread?.id).toBe(COUPON_THREAD_ID);
+		expect(twin.currentFile?.path).toBe("src/coupon.ts");
 
 		twin.closeThreadModal();
 		expect(twin.modalThread).toBeNull();
-	});
+		expect(twin.threadsModalOpen).toBe(true);
 
-	it("runs the live agent reply and diff patch loop and resets cleanly", () => {
-		const twin = new TwinController();
+		twin.jumpToThread(SHIPPING_THREAD_ID);
+		expect(twin.threadsModalOpen).toBe(false);
+		expect(twin.currentFile?.path).toBe("src/cart.ts");
+		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
 
-		expect(twin.requestAgentPatch()).toBe(true);
-		expect(twin.requestAgentPatch()).toBe(false);
-		expect(twin.agentPhase).toBe("awaiting");
-		expect(twin.statusNotice).toBe("sent to pi");
-		expect(twin.agentStatusLabel).toBe("pi working");
-		expect(twin.threads[0]?.awaitingAgent).toBe(true);
-		expect(twin.threads[0]?.comments).toHaveLength(3);
-
-		expect(twin.completeAgentPatch()).toBe(true);
-		expect(twin.agentPhase).toBe("patched");
-		expect(twin.statusNotice).toBe("diff updated live");
-		expect(twin.agentStatusLabel).toBe("pi idle");
-		expect(twin.threads[0]?.awaitingAgent).toBe(false);
-		expect(twin.threads[0]?.comments).toHaveLength(4);
-		expect(twin.visibleRows.some((row) => row.kind === "code" && row.id === "cart-57a")).toBe(true);
-		expect(twin.totalAdded).toBe(40);
-
-		twin.reset();
-		expect(twin.agentPhase).toBe("idle");
-		expect(twin.threads[0]?.comments).toHaveLength(2);
-		expect(twin.totalAdded).toBe(34);
-		expect(twin.visibleRows.some((row) => row.kind === "code" && row.id === "cart-57a")).toBe(
-			false,
-		);
+		twin.openThreadsModal();
+		twin.deleteThread(SHIPPING_THREAD_ID);
+		expect(twin.threads.some((t) => t.id === SHIPPING_THREAD_ID)).toBe(false);
 	});
 });

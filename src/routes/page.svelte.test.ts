@@ -46,10 +46,12 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 
 afterEach(() => {
 	shell.reset();
+	window.scrollTo({ top: 0, behavior: "instant" });
 });
 
 describe("Lumiere app shell and homepage", () => {
-	it("renders headerless Carbon hero with Install/Documentation links and minimal StatusBar", async () => {
+	it("renders headerless Carbon hero with Install/Documentation links, scroll cue, and minimal StatusBar", async () => {
+		await page.viewport(1280, 820);
 		await renderApp();
 
 		await expect.element(page.getByRole("banner")).not.toBeInTheDocument();
@@ -62,8 +64,11 @@ describe("Lumiere app shell and homepage", () => {
 			.element(statusbar.getByRole("button", { name: "Toggle file tree" }))
 			.not.toBeInTheDocument();
 		await expect
-			.element(statusbar.getByRole("group", { name: "Page navigation" }))
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.not.toBeInTheDocument();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
+			.toBeVisible();
 		await expect
 			.element(page.getByRole("img", { name: "lumiere" }))
 			.toHaveAttribute("src", "/brand/logo-wordmark-dark.svg");
@@ -83,6 +88,7 @@ describe("Lumiere app shell and homepage", () => {
 	});
 
 	it("opens search with /, navigates via keyboard Enter, and restores focus on Escape", async () => {
+		await page.viewport(1280, 820);
 		const onNavigate = vi.fn();
 		await renderApp("/", onNavigate);
 
@@ -105,55 +111,163 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 	});
 
-	it("drives the interactive Lumiere TUI twin: files, hunks/full toggle, thread modal, and live agent patch", async () => {
-		await page.viewport(414, 896);
+	it("activates mini-TUI automatically on scroll with StatusBar hints, fixed height, 1/2 panes, i composer, and I threads modal", async () => {
+		await page.viewport(1280, 720);
 		await renderApp();
 
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		const demoCue = statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" });
+		await expect.element(demoCue).toBeVisible();
+		await demoCue.click();
+
+		const stage = page.getByRole("region", { name: "Interactive preview" });
+		window.scrollTo({ top: (stage.element() as HTMLElement).offsetTop, behavior: "instant" });
+		window.dispatchEvent(new Event("scroll"));
+
 		const twin = page.getByRole("region", { name: "Interactive Lumiere terminal preview" });
-		await expect.element(twin.getByText("·· 3 unchanged lines")).toBeVisible();
-		await expect.element(twin.getByText("(4/4 · thread)")).toBeVisible();
-		const cartClassLines = twin.getByText("export class Cart {");
-		await expect.element(cartClassLines.first()).not.toBeVisible();
-		await expect.element(cartClassLines.nth(1)).toBeVisible();
 
-		await twin.getByRole("button", { name: /Full file/i }).click();
-		await expect.element(twin.getByText("full file")).toBeVisible();
-		await expect.element(twin.getByText("·· 3 unchanged lines")).not.toBeInTheDocument();
-
-		await twin.getByRole("button", { name: /Files/i }).click();
+		// Viewport activation replaces the hero demo cue with TUI keybindings without clicking inside the TUI.
+		await expect.element(demoCue).not.toBeInTheDocument();
 		await expect
-			.element(twin.getByRole("complementary", { name: "Changed files" }))
-			.not.toBeInTheDocument();
-		await twin.getByRole("button", { name: /Files/i }).click();
-		await expect.element(twin.getByRole("complementary", { name: "Changed files" })).toBeVisible();
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.toBeVisible();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Add review comment" }))
+			.toBeVisible();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Open threads list" }))
+			.toBeVisible();
+		await expect.element(twin.getByText("(4/4 hunks)")).toBeVisible();
+		await expect.element(twin.getByText("⋯ 2 earlier comments (enter to view)")).toBeVisible();
 
-		await twin.getByRole("button", { name: "A coupon.ts" }).click();
-		await expect.element(twin.getByText("[2] New File")).toBeVisible();
+		const initialHeight = Math.round(twin.element().getBoundingClientRect().height);
+		expect(initialHeight).toBeGreaterThan(550);
 
-		await twin.getByRole("button", { name: "M cart.ts" }).click();
+		// First file fits in hunks-only without trapping page scroll, and becomes scrollable in full-file mode.
+		const diffScroll = twin.element().querySelector<HTMLElement>(".rows-scroll");
+		expect(diffScroll).not.toBeNull();
+		if (!diffScroll) {
+			throw new Error("Expected diff scroll container");
+		}
+		expect(getComputedStyle(diffScroll).overflowY).toBe("hidden");
+		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("auto");
+
+		// Keyboard shortcuts work directly without clicking the TUI.
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
+		await expect.poll(() => getComputedStyle(diffScroll).overflowY).toBe("auto");
+		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("contain");
+		expect(diffScroll.scrollHeight).toBeGreaterThan(diffScroll.clientHeight);
+
 		await userEvent.keyboard("z");
 		await expect.element(twin.getByText("hunks only")).toBeVisible();
 
-		await twin.getByRole("button", { name: "Enter Thread" }).click();
-		const threadDialog = page.getByRole("dialog", { name: /Thread view src\/cart\.ts/i });
-		await expect.element(threadDialog).toBeVisible();
-
-		await threadDialog.getByRole("button", { name: /Send to pi/i }).click();
-		await expect.element(twin.getByText(/Patch applied live/i), { timeout: 3000 }).toBeVisible();
-
-		await userEvent.keyboard("{Escape}");
-		await expect.element(threadDialog).not.toBeInTheDocument();
-		await expect.element(twin.getByText("diff updated live")).toBeVisible();
-
-		await userEvent.keyboard("]");
-		await expect.element(twin.getByText("(1/4 · hunk)")).toBeVisible();
-
-		const canvas = twin.getByRole("region", { name: "Lumiere TUI canvas" });
-		(canvas.element() as HTMLElement).focus();
 		await userEvent.keyboard("{Tab}");
 		await expect
 			.element(twin.getByRole("complementary", { name: "Changed files" }))
 			.not.toBeInTheDocument();
+
+		// Pressing 1 after clicking demo cue + k/j (down/up) + Enter switches cleanly to coupon.ts.
+		await userEvent.keyboard("1");
+		await expect.element(twin.getByRole("complementary", { name: "Changed files" })).toBeVisible();
+		await userEvent.keyboard("k");
+		await userEvent.keyboard("{Enter}");
+		await expect.element(twin.getByText("[2] New File")).toBeVisible();
+		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
+
+		// Switch back to cart.ts via 1 + j (up) + Enter.
+		await userEvent.keyboard("1");
+		await userEvent.keyboard("j");
+		await userEvent.keyboard("{Enter}");
+		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+
+		// Toggle Old-only (0), New-only (-), and back to side-by-side (=).
+		await userEvent.keyboard("0");
+		await expect.element(twin.getByText("old only")).toBeVisible();
+		await userEvent.keyboard("-");
+		await expect.element(twin.getByText("[2] New", { exact: true })).toBeVisible();
+		await userEvent.keyboard("=");
+		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+
+		// Clicking a StatusBar TUI hint blurs itself so Enter on a threadless hunk does not re-trigger it.
+		await userEvent.keyboard("]");
+		await expect.element(twin.getByText("(2/4 hunks)")).toBeVisible();
+		await statusbar.getByRole("button", { name: "Show full file" }).click();
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		await userEvent.keyboard("{Enter}");
+		await expect.element(twin.getByText("full file")).toBeVisible();
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("hunks only")).toBeVisible();
+
+		// Annotate hunk 1 (line 12) with i; typing / inside textarea does not open search.
+		await userEvent.keyboard("i");
+		const commentInput = twin.getByRole("textbox", { name: "Review comment" });
+		await expect.element(commentInput).toBeVisible();
+		await userEvent.type(commentInput, "check / rate bounds{Enter}");
+		await expect.element(twin.getByText("check / rate bounds")).toBeVisible();
+		await expect
+			.element(page.getByRole("combobox", { name: "Search documentation" }))
+			.not.toBeInTheDocument();
+
+		// Open I Threads list modal, toggle resolved with r, open Thread View with Enter, Escape back.
+		await userEvent.keyboard("I");
+		const threadsDialog = page.getByRole("dialog", { name: /Threads \(2\) · 1 resolved hidden/i });
+		await expect.element(threadsDialog).toBeVisible();
+
+		await userEvent.keyboard("r");
+		await expect.element(page.getByRole("dialog", { name: /^Threads \(3\)$/i })).toBeVisible();
+
+		await userEvent.keyboard("{Enter}");
+		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L58-59/i });
+		await expect.element(threadView).toBeVisible();
+		await expect.element(threadView.getByText(/4 comments/)).toBeVisible();
+		await expect.element(threadView.getByText(/Free shipping from 50 EUR/i)).toBeVisible();
+		await expect.element(threadView.getByText(/net\.amount/)).toBeVisible();
+		const anchorPreview = threadView.element().querySelector<HTMLElement>(".anchor-preview");
+		expect(anchorPreview).not.toBeNull();
+		if (anchorPreview) {
+			expect(anchorPreview.clientHeight).toBeGreaterThanOrEqual(anchorPreview.scrollHeight);
+		}
+
+		await userEvent.keyboard("{Escape}");
+		await expect.element(threadView).not.toBeInTheDocument();
+		await expect.element(page.getByRole("dialog", { name: /^Threads \(3\)$/i })).toBeVisible();
+
+		await userEvent.keyboard("{Escape}");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+		// Scrolling away while in full-file mode unfocuses the TUI and resets viewMode back to hunks-only.
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("full file")).toBeVisible();
+
+		window.scrollTo({ top: 0, behavior: "instant" });
+		window.dispatchEvent(new Event("scroll"));
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.not.toBeInTheDocument();
+
+		stage.element().scrollIntoView({ behavior: "instant", block: "start" });
+		window.dispatchEvent(new Event("scroll"));
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.toBeVisible();
+		await expect
+			.element(twin.getByRole("button", { name: /Unfold \d+ unchanged lines/i }).first())
+			.toBeVisible();
+		await expect.element(twin.getByText("check / rate bounds")).toBeVisible();
+
+		// Arrow keys clamp inside the active TUI without scrolling the outer webpage.
+		const settledScrollY = window.scrollY;
+		await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowDown}{ArrowDown}");
+		expect(window.scrollY).toBe(settledScrollY);
+
+		window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
+		window.dispatchEvent(new Event("scroll"));
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.not.toBeInTheDocument();
+		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
 	it("toggles FileTreeNav on /docs via Tab, shows [ / ] pager in StatusBar, and highlights the active doc", async () => {
@@ -197,6 +311,7 @@ describe("Lumiere app shell and homepage", () => {
 	});
 
 	it("ignores global shortcuts when modifier keys are held or an input is focused", async () => {
+		await page.viewport(1280, 820);
 		await renderApp();
 
 		await userEvent.keyboard("{Control>}/{/Control}");

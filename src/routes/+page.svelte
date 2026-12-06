@@ -1,6 +1,7 @@
 <script lang="ts">
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
+import { shell } from "#lib/shell/shell.svelte.ts";
 import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
 interface SideCell {
@@ -448,6 +449,37 @@ const CODE_SOURCES = [
 	{ cmd: "--pr 123", note: "GitHub PR sync" },
 	{ cmd: "workspace/", note: "Multi-repo" },
 ] as const;
+
+let previewStageEl = $state<HTMLElement | undefined>(undefined);
+
+function scrollToTui(): void {
+	previewStageEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$effect(() => {
+	const stage = previewStageEl;
+	if (!stage) {
+		return;
+	}
+
+	const updateDemoCue = (): void => {
+		if (stage.getBoundingClientRect().top > 40) {
+			shell.setScrollToDemo(scrollToTui);
+		} else {
+			shell.clearScrollToDemo(scrollToTui);
+		}
+	};
+
+	updateDemoCue();
+	window.addEventListener("scroll", updateDemoCue, { passive: true });
+	window.addEventListener("resize", updateDemoCue, { passive: true });
+
+	return () => {
+		window.removeEventListener("scroll", updateDemoCue);
+		window.removeEventListener("resize", updateDemoCue);
+		shell.clearScrollToDemo(scrollToTui);
+	};
+});
 </script>
 
 <svelte:head>
@@ -581,7 +613,7 @@ const CODE_SOURCES = [
 		</div>
 	</section>
 
-	<section class="preview-stage" aria-label="Interactive preview">
+	<section bind:this={previewStageEl} id="preview-stage" class="preview-stage" aria-label="Interactive preview">
 		<LumiereTwin />
 	</section>
 
@@ -1229,11 +1261,14 @@ const CODE_SOURCES = [
 		text-decoration: none;
 	}
 
-	/* Scroll stop 1: Mini-TUI */
+	/* Scroll stop 1: Viewport-sized Mini-TUI */
 	.preview-stage {
-		max-width: 1120px;
+		min-height: calc(100svh - var(--statusbar-height));
+		max-width: 1280px;
 		margin: 0 auto;
-		padding: 5rem 1.5rem 5.5rem;
+		padding: 1.25rem 1.5rem;
+		display: flex;
+		align-items: center;
 	}
 
 	/* Architectural bands */
@@ -1716,7 +1751,7 @@ const CODE_SOURCES = [
 		}
 
 		.preview-stage {
-			padding: 2.5rem 1rem 4rem;
+			padding: 0.75rem 0.75rem;
 		}
 	}
 </style>

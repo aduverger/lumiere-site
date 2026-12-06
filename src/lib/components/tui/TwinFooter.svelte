@@ -4,22 +4,11 @@ interface Props {
 	viewed: boolean;
 	added: number;
 	removed: number;
-	agentStatus: string;
-	agentWorking: boolean;
 	focusLabel: string;
 	statusNotice: string | null;
 }
 
-const {
-	filename,
-	viewed,
-	added,
-	removed,
-	agentStatus,
-	agentWorking,
-	focusLabel,
-	statusNotice,
-}: Props = $props();
+const { filename, viewed, added, removed, focusLabel, statusNotice }: Props = $props();
 </script>
 
 <div class="tui-footer">
@@ -31,27 +20,27 @@ const {
 		{/if}
 		<span class="stat-add">+{added}</span>
 		<span class="stat-del">-{removed}</span>
-		<span class="agent" class:is-working={agentWorking}>· {agentStatus}</span>
+		<span class="agent">· pi idle</span>
 	</div>
 	<div class="right">
 		{#if statusNotice}
 			<span class="notice">{statusNotice}</span>
 		{:else}
 			<span class="focus">{focusLabel}</span>
-			<span class="help">? help</span>
 		{/if}
 	</div>
 </div>
 
 <style>
 	.tui-footer {
+		flex-shrink: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.3rem 0.55rem 0.15rem;
+		padding: 0.32rem 0.45rem 0.05rem;
 		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		font-size: 0.73rem;
 		color: var(--text-muted);
 		overflow-x: auto;
 		white-space: nowrap;
@@ -65,7 +54,7 @@ const {
 	}
 
 	.branch-pill {
-		padding: 0.05rem 0.4rem;
+		padding: 0.05rem 0.45rem;
 		background: var(--surface-raised);
 		color: var(--text-secondary);
 	}
@@ -83,16 +72,11 @@ const {
 		color: var(--deleted);
 	}
 
-	.agent.is-working {
-		color: var(--modified);
-	}
-
 	.notice {
 		color: var(--accent);
 	}
 
-	.focus,
-	.help {
+	.focus {
 		color: var(--text-muted);
 	}
 </style>
