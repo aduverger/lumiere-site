@@ -51,42 +51,30 @@ let scrollEl = $state<HTMLDivElement | undefined>(undefined);
 
 const LINE_STEP_PX = 24;
 
-export function scrollByLines(deltaLines: number): boolean {
+export function scrollByLines(deltaLines: number): void {
 	if (!scrollEl) {
-		return false;
+		return;
 	}
 	const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
 	if (maxScroll <= 1) {
-		return false;
+		return;
 	}
-	if (deltaLines > 0 && scrollEl.scrollTop >= maxScroll - 1) {
-		return false;
-	}
-	if (deltaLines < 0 && scrollEl.scrollTop <= 1) {
-		return false;
-	}
-	const next = Math.max(0, Math.min(maxScroll, scrollEl.scrollTop + deltaLines * LINE_STEP_PX));
-	scrollEl.scrollTop = next;
-	return true;
+	scrollEl.scrollTop = Math.max(
+		0,
+		Math.min(maxScroll, scrollEl.scrollTop + deltaLines * LINE_STEP_PX),
+	);
 }
 
-export function scrollPage(direction: 1 | -1): boolean {
+export function scrollPage(direction: 1 | -1): void {
 	if (!scrollEl) {
-		return false;
+		return;
 	}
 	const step = Math.max(120, Math.floor(scrollEl.clientHeight * 0.75));
 	const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
 	if (maxScroll <= 1) {
-		return false;
-	}
-	if (direction > 0 && scrollEl.scrollTop >= maxScroll - 1) {
-		return false;
-	}
-	if (direction < 0 && scrollEl.scrollTop <= 1) {
-		return false;
+		return;
 	}
 	scrollEl.scrollTop = Math.max(0, Math.min(maxScroll, scrollEl.scrollTop + direction * step));
-	return true;
 }
 
 function scrollTargetIntoContainer(startRowId: string, endRowId: string | null): void {
@@ -405,6 +393,7 @@ function isHunkFocusedRow(rowId: string): boolean {
 		min-height: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
+		overscroll-behavior: contain;
 		scrollbar-width: thin;
 		scrollbar-color: var(--border) transparent;
 	}

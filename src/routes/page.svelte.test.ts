@@ -123,7 +123,7 @@ describe("Lumiere app shell and homepage", () => {
 		await heroCue.click();
 
 		const stage = page.getByRole("region", { name: "Interactive preview" });
-		stage.element().scrollIntoView({ behavior: "instant", block: "start" });
+		window.scrollTo({ top: (stage.element() as HTMLElement).offsetTop, behavior: "instant" });
 		window.dispatchEvent(new Event("scroll"));
 
 		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
@@ -147,13 +147,17 @@ describe("Lumiere app shell and homepage", () => {
 		// First file fits in hunks-only without trapping page scroll, and becomes scrollable in full-file mode.
 		const diffScroll = twin.element().querySelector<HTMLElement>(".rows-scroll");
 		expect(diffScroll).not.toBeNull();
-		expect(diffScroll?.scrollHeight).toBeLessThanOrEqual((diffScroll?.clientHeight ?? 0) + 2);
+		if (!diffScroll) {
+			throw new Error("Expected diff scroll container");
+		}
+		expect(getComputedStyle(diffScroll).overscrollBehaviorY).toBe("contain");
+		expect(diffScroll.scrollHeight).toBeLessThanOrEqual(diffScroll.clientHeight + 2);
 
 		// Keyboard shortcuts work directly without clicking the TUI.
 		await userEvent.keyboard("z");
 		await expect.element(twin.getByText("full file")).toBeVisible();
 		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
-		expect(diffScroll?.scrollHeight).toBeGreaterThan(diffScroll?.clientHeight ?? 0);
+		expect(diffScroll.scrollHeight).toBeGreaterThan(diffScroll.clientHeight);
 
 		await userEvent.keyboard("z");
 		await expect.element(twin.getByText("hunks only")).toBeVisible();
@@ -208,7 +212,10 @@ describe("Lumiere app shell and homepage", () => {
 		await userEvent.keyboard("{Escape}");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
-		// Scrolling back to top or down to the bottom immediately unfocuses the TUI and removes footer hints.
+		// Scrolling away while in full-file mode unfocuses the TUI and resets viewMode back to hunks-only.
+		await userEvent.keyboard("z");
+		await expect.element(twin.getByText("full file")).toBeVisible();
+
 		window.scrollTo({ top: 0, behavior: "instant" });
 		window.dispatchEvent(new Event("scroll"));
 		await expect
@@ -220,6 +227,13 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
 			.toBeVisible();
+		await expect.element(twin.getByText("·· 34 unchanged lines")).toBeVisible();
+		await expect.element(twin.getByText("check / rate bounds")).toBeVisible();
+
+		// Arrow keys clamp inside the active TUI without scrolling the outer webpage.
+		const settledScrollY = window.scrollY;
+		await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowDown}{ArrowDown}");
+		expect(window.scrollY).toBe(settledScrollY);
 
 		window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" });
 		window.dispatchEvent(new Event("scroll"));

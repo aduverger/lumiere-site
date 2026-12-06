@@ -528,6 +528,13 @@ export class TwinController {
 		this.statusNotice = this.viewMode === "hunks" ? "hunks only" : "full file";
 	}
 
+	resetViewModeToHunks(): void {
+		if (this.viewMode !== "hunks") {
+			this.viewMode = "hunks";
+			this.statusNotice = null;
+		}
+	}
+
 	toggleViewed(path?: string): void {
 		const target = path ?? this.currentFile?.path;
 		if (!target) {

@@ -131,12 +131,13 @@ function blurFocusedButton(): void {
 }
 
 function handleArrowKey(direction: 1 | -1): boolean {
+	blurFocusedButton();
 	if (twin.activePane === "files") {
-		blurFocusedButton();
 		twin.moveSidebarCursor(direction);
-		return true;
+	} else {
+		diffPaneRef?.scrollByLines(direction * 3);
 	}
-	return diffPaneRef?.scrollByLines(direction * 3) ?? false;
+	return true;
 }
 
 function handleMainKey(event: KeyboardEvent): boolean {
@@ -191,9 +192,17 @@ function handleMainKey(event: KeyboardEvent): boolean {
 		case "ArrowUp":
 			return handleArrowKey(-1);
 		case "PageDown":
-			return twin.activePane === "diff" && (diffPaneRef?.scrollPage(1) ?? false);
+			if (twin.activePane === "diff") {
+				diffPaneRef?.scrollPage(1);
+				return true;
+			}
+			return false;
 		case "PageUp":
-			return twin.activePane === "diff" && (diffPaneRef?.scrollPage(-1) ?? false);
+			if (twin.activePane === "diff") {
+				diffPaneRef?.scrollPage(-1);
+				return true;
+			}
+			return false;
 		case "Enter":
 			if (isExternalLink) {
 				return false;
@@ -292,6 +301,7 @@ $effect(() => {
 			if (twin.composer) {
 				twin.cancelComposer();
 			}
+			twin.resetViewModeToHunks();
 		}
 	};
 
