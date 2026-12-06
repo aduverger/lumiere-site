@@ -15,7 +15,7 @@ interface PairedDiffRow {
 	readonly kind: "file" | "fold" | "code" | "resolved-note" | "active-thread";
 	readonly oldLabel?: string;
 	readonly newLabel?: string;
-	readonly activeHunk?: boolean;
+	readonly activeHunk?: "start" | "mid";
 	readonly old?: SideCell;
 	readonly next?: SideCell;
 }
@@ -232,7 +232,7 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 	{
 		id: "r6",
 		kind: "code",
-		activeHunk: true,
+		activeHunk: "start",
 		old: { kind: "hatch" },
 		next: {
 			num: 57,
@@ -257,7 +257,7 @@ const HERO_DIFF_ROWS: readonly PairedDiffRow[] = [
 	{
 		id: "r7",
 		kind: "code",
-		activeHunk: true,
+		activeHunk: "mid",
 		old: { kind: "hatch" },
 		next: {
 			num: 58,
@@ -448,7 +448,11 @@ const CODE_SOURCES = [
 	/>
 </svelte:head>
 
-{#snippet sideCell(cell: SideCell | undefined, side: "old" | "new", activeHunk = false)}
+{#snippet sideCell(
+	cell: SideCell | undefined,
+	side: "old" | "new",
+	activeHunk?: "start" | "mid",
+)}
 	{#if !cell || cell.kind === "empty"}
 		<div class="diff-cell is-empty" class:is-old={side === "old"} class:is-new={side === "new"}></div>
 	{:else if cell.kind === "hatch"}
@@ -460,7 +464,9 @@ const CODE_SOURCES = [
 			class:is-new={side === "new"}
 			class:is-add={cell.kind === "add"}
 			class:is-del={cell.kind === "del"}
-			class:is-active-hunk={side === "new" && activeHunk}
+			class:is-active-hunk={side === "new" && Boolean(activeHunk)}
+			class:is-hunk-start={side === "new" && activeHunk === "start"}
+			class:is-hunk-mid={side === "new" && activeHunk === "mid"}
 		>
 			<span class="cell-gutter">{cell.num ?? ""}</span>
 			<span
@@ -907,21 +913,42 @@ const CODE_SOURCES = [
 	}
 
 	.diff-cell.is-line {
+		position: relative;
 		display: grid;
 		grid-template-columns: 44px minmax(0, 1fr);
 		align-items: baseline;
 		white-space: pre;
-		border-left: 2px solid transparent;
+		padding-left: 2px;
 	}
 
 	.diff-cell.is-old.is-line {
 		padding-left: max(18%, calc(100% - 415px));
 		padding-right: 1.5rem;
-		border-left: 0;
 	}
 
-	.diff-cell.is-new.is-active-hunk {
-		border-left-color: color-mix(in srgb, var(--accent-brand) 62%, transparent);
+	.diff-cell.is-new.is-active-hunk::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 2px;
+	}
+
+	.diff-cell.is-new.is-hunk-start::before {
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--accent-brand) 20%, transparent) 0%,
+			color-mix(in srgb, var(--accent-brand) 60%, transparent) 100%
+		);
+	}
+
+	.diff-cell.is-new.is-hunk-mid::before {
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--accent-brand) 60%, transparent) 0%,
+			color-mix(in srgb, var(--accent-brand) 66%, transparent) 100%
+		);
 	}
 
 	.diff-cell.is-add {
@@ -1007,10 +1034,25 @@ const CODE_SOURCES = [
 		text-overflow: ellipsis;
 	}
 
-	/* Faithful Lumiere inline thread: continuous left amber rail (hunk + thread) + sharp mono box near gutter */
+	/* Faithful Lumiere inline thread: soft-tapering amber rail (hunk + thread) + sharp mono box */
 	.inline-thread-row {
-		border-left: 2px solid color-mix(in srgb, var(--accent-brand) 62%, transparent);
-		padding: 0.34rem 2rem 0.42rem 10px;
+		position: relative;
+		padding: 0.34rem 2rem 0.42rem 12px;
+	}
+
+	.inline-thread-row::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 2px;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--accent-brand) 66%, transparent) 0%,
+			color-mix(in srgb, var(--accent-brand) 34%, transparent) 48%,
+			color-mix(in srgb, var(--accent-brand) 8%, transparent) 100%
+		);
 	}
 
 	.inline-thread {
@@ -1601,8 +1643,8 @@ const CODE_SOURCES = [
 			display: none;
 		}
 
-		.diff-cell.is-new.is-active-hunk {
-			border-left-color: transparent;
+		.diff-cell.is-new.is-active-hunk::before {
+			display: none;
 		}
 
 		.inline-thread-row,
