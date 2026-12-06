@@ -820,23 +820,21 @@ const CODE_SOURCES = [
 		background: linear-gradient(
 			113deg,
 			transparent 0%,
-			transparent 34%,
-			color-mix(in srgb, var(--accent-brand) 2%, transparent) 40%,
-			color-mix(in srgb, var(--accent-brand) 6.8%, transparent) 49%,
-			color-mix(in srgb, var(--accent-brand) 4.6%, transparent) 64%,
-			color-mix(in srgb, var(--accent-brand) 1.6%, transparent) 80%,
-			transparent 94%
+			transparent 42%,
+			color-mix(in srgb, var(--accent-brand) 3%, transparent) 52%,
+			color-mix(in srgb, var(--accent-brand) 1.6%, transparent) 64%,
+			transparent 78%
 		);
 		-webkit-mask-image: radial-gradient(
-			ellipse 54% 66% at 60% 50%,
+			ellipse 34% 40% at 64% 52%,
 			rgba(0, 0, 0, 1) 0%,
-			rgba(0, 0, 0, 0.7) 52%,
+			rgba(0, 0, 0, 0.55) 55%,
 			transparent 100%
 		);
 		mask-image: radial-gradient(
-			ellipse 54% 66% at 60% 50%,
+			ellipse 34% 40% at 64% 52%,
 			rgba(0, 0, 0, 1) 0%,
-			rgba(0, 0, 0, 0.7) 52%,
+			rgba(0, 0, 0, 0.55) 55%,
 			transparent 100%
 		);
 	}
