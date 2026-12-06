@@ -35,15 +35,15 @@ onMount(() => {
 let lastPath: string | undefined;
 
 $effect(() => {
-	if (lastPath !== undefined && lastPath !== currentPath && shell.modal !== "none") {
-		shell.closeModal();
+	if (lastPath !== undefined && lastPath !== currentPath && shell.searchOpen) {
+		shell.closeSearch();
 	}
 	lastPath = currentPath;
 });
 
 function handleWindowKeydown(event: KeyboardEvent): void {
 	const action = classifyShortcut(event, {
-		modalOpen: shell.modal !== "none",
+		modalOpen: shell.searchOpen,
 		hasSidebar: isDocsRoute,
 		hasItemNav,
 		targetEditable: isEditableElement(event.target),
@@ -61,11 +61,8 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		case "open-search":
 			shell.openSearch();
 			break;
-		case "open-help":
-			shell.openHelp();
-			break;
 		case "close-modal":
-			shell.closeModal();
+			shell.closeSearch();
 			break;
 		case "toggle-sidebar":
 			shell.toggleSidebar();
@@ -95,18 +92,16 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		{currentPath}
 		{isDocsRoute}
 		hasSidebar={isDocsRoute}
-		{hasItemNav}
 		themeLabel={currentProfile.label}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}
 		onToggleTheme={() => theme.toggle()}
-		onOpenHelp={() => shell.openHelp()}
 	/>
 
 	<CommandModal
-		mode={shell.modal}
+		open={shell.searchOpen}
 		{searchEntries}
-		onClose={() => shell.closeModal()}
+		onClose={() => shell.closeSearch()}
 		{onNavigate}
 	/>
 </div>

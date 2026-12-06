@@ -24,7 +24,7 @@ describe("classifyShortcut", () => {
 	it("maps global single-key shortcuts when idle", () => {
 		expect(classifyShortcut(makeEvent("t"), DEFAULT_CONTEXT)).toBe("toggle-theme");
 		expect(classifyShortcut(makeEvent("/"), DEFAULT_CONTEXT)).toBe("open-search");
-		expect(classifyShortcut(makeEvent("?"), DEFAULT_CONTEXT)).toBe("open-help");
+		expect(classifyShortcut(makeEvent("?"), DEFAULT_CONTEXT)).toBeNull();
 	});
 
 	it("ignores modifier combinations and editable targets", () => {

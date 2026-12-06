@@ -5,24 +5,20 @@ interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
 	hasSidebar: boolean;
-	hasItemNav: boolean;
 	themeLabel: string;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
 	onToggleTheme: () => void;
-	onOpenHelp: () => void;
 }
 
 const {
 	currentPath,
 	isDocsRoute,
 	hasSidebar,
-	hasItemNav,
 	themeLabel,
 	onToggleSidebar,
 	onOpenSearch,
 	onToggleTheme,
-	onOpenHelp,
 }: Props = $props();
 </script>
 
@@ -64,12 +60,6 @@ const {
 				<span>files</span>
 			</button>
 		{/if}
-		{#if hasItemNav}
-			<span class="hint hint-static">
-				<Kbd>[</Kbd><Kbd>]</Kbd>
-				<span>pages</span>
-			</span>
-		{/if}
 		<button type="button" class="hint" aria-label="Open search" onclick={onOpenSearch}>
 			<Kbd>/</Kbd>
 			<span>search</span>
@@ -82,10 +72,6 @@ const {
 		>
 			<Kbd>t</Kbd>
 			<span>{themeLabel.toLowerCase()}</span>
-		</button>
-		<button type="button" class="hint" aria-label="Show keyboard shortcuts" onclick={onOpenHelp}>
-			<Kbd>?</Kbd>
-			<span>keys</span>
 		</button>
 	</div>
 </footer>
@@ -198,14 +184,6 @@ const {
 
 	.hint:hover {
 		color: var(--text-primary);
-	}
-
-	.hint-static {
-		cursor: default;
-	}
-
-	.hint-static:hover {
-		color: var(--text-muted);
 	}
 
 	@media (max-width: 900px) {
