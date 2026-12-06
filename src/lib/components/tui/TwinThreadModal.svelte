@@ -190,6 +190,7 @@ $effect(() => {
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: 1.15rem 1.25rem 0.75rem;
 		display: flex;
 		flex-direction: column;
@@ -199,6 +200,7 @@ $effect(() => {
 	}
 
 	.anchor-preview {
+		flex-shrink: 0;
 		border-left: 2px solid var(--border);
 		background: var(--surface-code);
 		padding: 0.5rem 0.7rem;
@@ -212,12 +214,14 @@ $effect(() => {
 	}
 
 	.comments-list {
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 	}
 
 	.divider {
+		flex-shrink: 0;
 		border: 0;
 		border-top: 1px solid var(--border-subtle);
 		margin: 0;

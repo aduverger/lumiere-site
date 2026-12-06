@@ -462,28 +462,24 @@ const CART_DIFF = buildFileRows([
 		],
 	),
 	eq("cart-60", [s("  }", "punct")]),
-	eq("cart-61", [], true),
-	eq("cart-62", [s("  total", "fn"), s("(): "), s("Money", "type"), s(" {")], true),
-	eq(
-		"cart-63",
-		[
-			s("    return", "kw"),
-			s(" "),
-			s("add", "fn"),
-			s("("),
-			s("this", "kw"),
-			s("."),
-			s("subtotal", "fn"),
-			s("(), "),
-			s("this", "kw"),
-			s("."),
-			s("shipping", "fn"),
-			s("());"),
-		],
-		true,
-	),
-	eq("cart-64", [s("  }", "punct")], true),
-	eq("cart-65", [s("}", "punct")], true),
+	eq("cart-61", []),
+	eq("cart-62", [s("  total", "fn"), s("(): "), s("Money", "type"), s(" {")]),
+	eq("cart-63", [
+		s("    return", "kw"),
+		s(" "),
+		s("add", "fn"),
+		s("("),
+		s("this", "kw"),
+		s("."),
+		s("subtotal", "fn"),
+		s("(), "),
+		s("this", "kw"),
+		s("."),
+		s("shipping", "fn"),
+		s("());"),
+	]),
+	eq("cart-64", [s("  }", "punct")]),
+	eq("cart-65", [s("}", "punct")]),
 ]);
 
 const COUPON_DIFF = buildFileRows([
@@ -949,10 +945,11 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 					{
 						kind: "paragraph",
 						segments: [
-							{
-								kind: "text",
-								value: "Does free shipping apply to gift cards too, or only physical items?",
-							},
+							{ kind: "text", value: "Free shipping from 50 EUR: should the threshold check " },
+							{ kind: "code", value: "subtotal()" },
+							{ kind: "text", value: " before or after " },
+							{ kind: "code", value: "discount()" },
+							{ kind: "text", value: "?" },
 						],
 					},
 				],
@@ -966,61 +963,11 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 					{
 						kind: "paragraph",
 						segments: [
-							{ kind: "text", value: "Right now " },
-							{ kind: "code", value: "subtotal()" },
-							{ kind: "text", value: " sums every " },
-							{ kind: "code", value: "CartLine" },
-							{ kind: "text", value: "; products do not carry a fulfillment flag yet." },
-						],
-					},
-				],
-			},
-			{
-				id: "c-1",
-				author: "you",
-				role: "human",
-				timestamp: "20:47",
-				blocks: [
-					{
-						kind: "paragraph",
-						segments: [
-							{ kind: "text", value: "Free shipping from 50 EUR: should the threshold check " },
-							{ kind: "code", value: "subtotal()" },
-							{ kind: "text", value: " before or after " },
-							{ kind: "code", value: "discount()" },
-							{ kind: "text", value: "?" },
-						],
-					},
-				],
-			},
-			{
-				id: "c-2",
-				author: "pi",
-				role: "agent",
-				timestamp: "20:47",
-				blocks: [
-					{
-						kind: "paragraph",
-						segments: [
 							{ kind: "text", value: "Apply the threshold " },
 							{ kind: "bold", value: "after" },
 							{ kind: "text", value: " " },
 							{ kind: "code", value: "discount()" },
-							{ kind: "text", value: "." },
-						],
-					},
-					{
-						kind: "bullets",
-						items: [
-							[
-								{
-									kind: "text",
-									value: "A 52 EUR cart with a 10% coupon totals 46.80 EUR, so checking ",
-								},
-								{ kind: "code", value: "subtotal()" },
-								{ kind: "text", value: " alone still ships free." },
-							],
-							[{ kind: "text", value: "Anchor the check to net amount:" }],
+							{ kind: "text", value: " using the net amount:" },
 						],
 					},
 					{
@@ -1057,12 +1004,41 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 							],
 						],
 					},
+				],
+			},
+			{
+				id: "c-1",
+				author: "you",
+				role: "human",
+				timestamp: "20:47",
+				blocks: [
 					{
 						kind: "paragraph",
 						segments: [
-							{ kind: "text", value: "Want me to update " },
+							{
+								kind: "text",
+								value: "Good catch. Should we also cover a 52 EUR cart with a 10% coupon in tests?",
+							},
+						],
+					},
+				],
+			},
+			{
+				id: "c-2",
+				author: "pi",
+				role: "agent",
+				timestamp: "20:47",
+				blocks: [
+					{
+						kind: "paragraph",
+						segments: [
+							{
+								kind: "text",
+								value:
+									"Yes, that drops the net total to 46.80 EUR and catches the threshold bug. Want me to patch ",
+							},
 							{ kind: "code", value: "shipping()" },
-							{ kind: "text", value: " and add a test?" },
+							{ kind: "text", value: " and add the test?" },
 						],
 					},
 				],

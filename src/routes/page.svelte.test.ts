@@ -114,7 +114,7 @@ describe("Lumiere app shell and homepage", () => {
 	});
 
 	it("activates mini-TUI automatically on scroll with StatusBar hints, fixed height, 1/2 panes, i composer, and I threads modal", async () => {
-		await page.viewport(1280, 820);
+		await page.viewport(1280, 720);
 		await renderApp();
 
 		const hero = page.getByRole("region", { name: "Introduction" });
@@ -143,7 +143,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(twin.getByText("⋯ 2 earlier comments (enter to view)")).toBeVisible();
 
 		const initialHeight = Math.round(twin.element().getBoundingClientRect().height);
-		expect(initialHeight).toBeGreaterThan(600);
+		expect(initialHeight).toBeGreaterThan(550);
 
 		// First file fits in hunks-only without trapping page scroll, and becomes scrollable in full-file mode.
 		const diffScroll = twin.element().querySelector<HTMLElement>(".rows-scroll");
@@ -216,7 +216,13 @@ describe("Lumiere app shell and homepage", () => {
 		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L58-59/i });
 		await expect.element(threadView).toBeVisible();
 		await expect.element(threadView.getByText(/4 comments/)).toBeVisible();
-		await expect.element(threadView.getByText(/gift cards/i)).toBeVisible();
+		await expect.element(threadView.getByText(/Free shipping from 50 EUR/i)).toBeVisible();
+		await expect.element(threadView.getByText(/net\.amount/)).toBeVisible();
+		const anchorPreview = threadView.element().querySelector<HTMLElement>(".anchor-preview");
+		expect(anchorPreview).not.toBeNull();
+		if (anchorPreview) {
+			expect(anchorPreview.clientHeight).toBeGreaterThanOrEqual(anchorPreview.scrollHeight);
+		}
 
 		await userEvent.keyboard("{Escape}");
 		await expect.element(threadView).not.toBeInTheDocument();
