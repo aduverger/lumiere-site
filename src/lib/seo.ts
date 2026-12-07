@@ -63,11 +63,7 @@ export function buildLlmsTxt(sections: readonly LlmsDocSection[]): string {
 	return lines.join("\n");
 }
 
-export function serializeJsonLd(data: Record<string, unknown>): string {
-	return JSON.stringify(data).replaceAll("<", "\\u003c");
-}
-
-export const HOME_JSON_LD = serializeJsonLd({
+export const HOME_JSON_LD = JSON.stringify({
 	"@context": "https://schema.org",
 	"@type": "SoftwareApplication",
 	name: "Lumiere",
@@ -82,4 +78,4 @@ export const HOME_JSON_LD = serializeJsonLd({
 		price: "0",
 		priceCurrency: "USD",
 	},
-});
+}).replaceAll("<", "\\u003c");

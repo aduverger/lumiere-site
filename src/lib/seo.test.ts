@@ -5,7 +5,6 @@ import {
 	canonicalUrl,
 	HOME_DESCRIPTION,
 	HOME_JSON_LD,
-	serializeJsonLd,
 } from "./seo.ts";
 
 describe("SEO utilities", () => {
@@ -49,12 +48,11 @@ describe("SEO utilities", () => {
 		);
 	});
 
-	it("emits valid SoftwareApplication JSON-LD and escapes closing tags", () => {
+	it("emits valid SoftwareApplication JSON-LD for the homepage", () => {
 		const parsed = JSON.parse(HOME_JSON_LD) as Record<string, unknown>;
 		expect(parsed["@type"]).toBe("SoftwareApplication");
 		expect(parsed.name).toBe("Lumiere");
 		expect(parsed.url).toBe("https://lumiere.computer/");
 		expect(parsed.description).toBe(HOME_DESCRIPTION);
-		expect(serializeJsonLd({ note: "</script>" })).not.toContain("</script>");
 	});
 });
