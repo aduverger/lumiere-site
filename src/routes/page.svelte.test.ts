@@ -85,6 +85,15 @@ describe("Lumiere app shell and homepage", () => {
 			)
 			.toHaveAttribute("href", "/docs/");
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
+		expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+			"https://lumiere.computer/",
+		);
+		expect(document.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe(
+			"A diff-native interface to your coding agent session. Continue the discussion directly on the lines that changed.",
+		);
+		expect(document.querySelector('script[type="application/ld+json"]')?.textContent).toContain(
+			'"@type":"SoftwareApplication"',
+		);
 	});
 
 	it("opens search with /, navigates via keyboard Enter, and restores focus on Escape", async () => {

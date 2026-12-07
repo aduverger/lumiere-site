@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { LoadedDoc } from "#lib/docs/nav.ts";
 import InstallTabs from "./InstallTabs.svelte";
+import PageHead from "./PageHead.svelte";
 
 interface Props {
 	doc: LoadedDoc;
@@ -120,10 +121,11 @@ function handleProseClick(event: MouseEvent): void {
 }
 </script>
 
-<svelte:head>
-	<title>{doc.item.title} · Lumiere Docs</title>
-	<meta name="description" content={doc.description} />
-</svelte:head>
+<PageHead
+	title={`${doc.item.title} · Lumiere Docs`}
+	description={doc.description}
+	path={doc.item.href}
+/>
 
 <div class="doc-layout">
 	<article class="doc-main">

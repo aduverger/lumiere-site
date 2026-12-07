@@ -1,6 +1,8 @@
+import type { LlmsDocSection } from "../seo.ts";
 import { type RenderedDocContent, renderDocMarkdown } from "./markdown.ts";
 import {
 	ALL_DOCS,
+	DOCS_NAV,
 	type DocNavItem,
 	findAdjacentDocs,
 	findDocByHref,
@@ -84,4 +86,25 @@ export function loadSearchIndex(): Promise<readonly SearchEntry[]> {
 		).then((docEntries) => [HOME_SEARCH_ENTRY, ...docEntries]);
 	}
 	return searchIndexCache;
+}
+
+export function loadDocsSummary(): Promise<readonly LlmsDocSection[]> {
+	return Promise.all(
+		DOCS_NAV.map(async (section): Promise<LlmsDocSection> => {
+			const items = await Promise.all(
+				section.items.map(async (item) => {
+					const rendered = await getRenderedDoc(item);
+					return {
+						title: item.title,
+						href: item.href,
+						description: rendered.description,
+					};
+				}),
+			);
+			return {
+				title: section.title,
+				items,
+			};
+		}),
+	);
 }

@@ -122,6 +122,12 @@ describe("Documentation page experience", () => {
 		await expect
 			.element(page.getByRole("heading", { name: "Configuration & Themes" }))
 			.toBeVisible();
+		expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+			"https://lumiere.computer/docs/reference/configuration/",
+		);
+		expect(document.querySelector('meta[property="og:title"]')?.getAttribute("content")).toBe(
+			"Configuration & Themes · Lumiere Docs",
+		);
 		await expect.element(page.getByRole("complementary", { name: "On this page" })).toBeVisible();
 
 		const installPanel = page.getByRole("tabpanel");
