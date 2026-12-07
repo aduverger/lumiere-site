@@ -70,7 +70,7 @@ export const HOME_JSON_LD = JSON.stringify({
 	applicationCategory: "DeveloperApplication",
 	operatingSystem: "macOS, Linux",
 	url: canonicalUrl("/"),
-	codeRepository: REPO_URL,
+	sameAs: REPO_URL,
 	license: "https://opensource.org/licenses/MIT",
 	description: HOME_DESCRIPTION,
 	offers: {
