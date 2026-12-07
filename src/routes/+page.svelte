@@ -596,10 +596,7 @@ $effect(() => {
 					<span>inside the diff.</span>
 				</h1>
 
-				<p class="hero-tagline">
-					A diff-native interface to your coding agent session. Continue the discussion directly on
-					the lines that changed.
-				</p>
+				<p class="hero-tagline">{HOME_DESCRIPTION}</p>
 
 				<div class="hero-actions">
 					<a class="btn-primary" href="/docs/getting-started/installation/">Install</a>
