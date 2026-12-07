@@ -5,7 +5,7 @@ import "#lib/styles/tokens.css";
 import "#lib/styles/base.css";
 import type { Snippet } from "svelte";
 import AppShell from "#lib/components/AppShell.svelte";
-import { goto } from "$app/navigation";
+import { afterNavigate, goto } from "$app/navigation";
 import { page } from "$app/state";
 import type { LayoutData } from "./$types";
 
@@ -15,6 +15,18 @@ interface Props {
 }
 
 const { data, children }: Props = $props();
+
+afterNavigate(({ from, to }) => {
+	if (!from || !to) {
+		return;
+	}
+	if (from.url.pathname === to.url.pathname && from.url.search === to.url.search) {
+		return;
+	}
+	window.goatcounter?.count?.({
+		path: `${to.url.pathname}${to.url.search}`,
+	});
+});
 </script>
 
 <AppShell
