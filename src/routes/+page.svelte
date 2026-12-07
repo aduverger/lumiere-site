@@ -1,6 +1,8 @@
 <script lang="ts">
+import PageHead from "#lib/components/PageHead.svelte";
 import LumiereTwin from "#lib/components/tui/LumiereTwin.svelte";
 import TwinCodeSpans from "#lib/components/tui/TwinCodeSpans.svelte";
+import { HOME_DESCRIPTION, HOME_JSON_LD, HOME_TITLE } from "#lib/seo.ts";
 import { shell } from "#lib/shell/shell.svelte.ts";
 import type { CodeSpan } from "#lib/tui/fixtures.ts";
 
@@ -482,13 +484,7 @@ $effect(() => {
 });
 </script>
 
-<svelte:head>
-	<title>Lumiere · Your agent, inside the diff</title>
-	<meta
-		name="description"
-		content="A diff-native interface to your coding agent. Discussions organized by diff in the terminal."
-	/>
-</svelte:head>
+<PageHead title={HOME_TITLE} description={HOME_DESCRIPTION} path="/" jsonLd={HOME_JSON_LD} />
 
 {#snippet sideCell(
 	cell: SideCell | undefined,
