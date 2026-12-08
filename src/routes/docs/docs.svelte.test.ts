@@ -29,12 +29,17 @@ const SAMPLE_DOC: LoadedDoc = {
 	</div>
 	<pre class="shiki lumiere-dark" tabindex="0"><code><span class="line"><span style="color:#94C6F5">"theme"</span></span></code></pre>
 </div>
+<h2 id="environment-variables" class="doc-heading">Environment variables<a class="doc-heading-anchor" href="#environment-variables">#</a></h2>
+<p>Set <code>LUMIERE_THEME</code> to override defaults.</p>
 <img class="bench-chart" src="/assets/benchmarks-dark.svg" alt="Benchmark chart" />
 `,
 		},
 		{ kind: "install-tabs" },
 	],
-	toc: [{ id: "built-in-themes", text: "Built-in themes", level: 2 }],
+	toc: [
+		{ id: "built-in-themes", text: "Built-in themes", level: 2 },
+		{ id: "environment-variables", text: "Environment variables", level: 2 },
+	],
 	prev: {
 		title: "CLI Reference",
 		href: "/docs/reference/cli/",
@@ -114,7 +119,7 @@ afterEach(() => {
 });
 
 describe("Documentation page experience", () => {
-	it("renders TOC, prev/next pager, code copy feedback, and [ / ] keyboard navigation", async () => {
+	it("renders TOC, prev/next pager, code copy feedback, [ / ] section navigation, and { / } page navigation", async () => {
 		await page.viewport(1280, 860);
 		const onNavigate = vi.fn();
 		await renderDocsApp(onNavigate);
@@ -170,13 +175,35 @@ describe("Documentation page experience", () => {
 			.toBeVisible();
 
 		(document.activeElement as HTMLElement | null)?.blur();
-		await userEvent.keyboard("]");
-		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/keybindings/");
-
-		await userEvent.keyboard("[[");
-		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli/");
 
 		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		const toc = page.getByRole("complementary", { name: "On this page" });
+		await expect
+			.element(statusbar.getByRole("button", { name: "Previous section" }))
+			.toBeDisabled();
+		await expect.element(statusbar.getByRole("button", { name: "Next section" })).toBeEnabled();
+		await expect
+			.element(toc.getByRole("link", { name: "Built-in themes" }))
+			.toHaveClass(/is-active/);
+
+		await userEvent.keyboard("]");
+		await expect
+			.element(toc.getByRole("link", { name: "Environment variables" }))
+			.toHaveClass(/is-active/);
+		await expect.element(statusbar.getByRole("button", { name: "Previous section" })).toBeEnabled();
+		await expect.element(statusbar.getByRole("button", { name: "Next section" })).toBeDisabled();
+
+		await userEvent.keyboard("[[");
+		await expect
+			.element(toc.getByRole("link", { name: "Built-in themes" }))
+			.toHaveClass(/is-active/);
+
+		await userEvent.keyboard("}");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/keybindings/");
+
+		await userEvent.keyboard("{{");
+		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/cli/");
+
 		await statusbar.getByRole("button", { name: "Next page" }).click();
 		expect(onNavigate).toHaveBeenLastCalledWith("/docs/reference/keybindings/");
 		await statusbar.getByRole("button", { name: "Previous page" }).click();

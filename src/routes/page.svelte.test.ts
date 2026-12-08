@@ -306,7 +306,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
-	it("toggles FileTreeNav on /docs via Tab, shows [ / ] pager in StatusBar, and highlights the active doc", async () => {
+	it("toggles FileTreeNav on /docs via Tab, shows { / } pager in StatusBar, and highlights the active doc", async () => {
 		const onNavigate = vi.fn();
 		await renderDocsShell(onNavigate);
 

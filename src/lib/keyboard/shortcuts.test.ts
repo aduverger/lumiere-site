@@ -15,7 +15,8 @@ function makeEvent(key: string, overrides: Partial<KeyEventLike> = {}): KeyEvent
 const DEFAULT_CONTEXT: ShortcutContext = {
 	modalOpen: false,
 	hasSidebar: false,
-	hasItemNav: false,
+	hasSectionNav: false,
+	hasPageNav: false,
 	targetEditable: false,
 	targetInteractive: false,
 };
@@ -58,11 +59,22 @@ describe("classifyShortcut", () => {
 		expect(classifyShortcut(makeEvent("Tab"), DEFAULT_CONTEXT)).toBeNull();
 	});
 
-	it("gates [ and ] navigation to routes with adjacent items", () => {
-		const navContext: ShortcutContext = { ...DEFAULT_CONTEXT, hasItemNav: true };
-		expect(classifyShortcut(makeEvent("["), navContext)).toBe("prev-item");
-		expect(classifyShortcut(makeEvent("]"), navContext)).toBe("next-item");
+	it("gates [ / ] section navigation and { / } page navigation, including Alt-composed brackets", () => {
+		const sectionContext: ShortcutContext = { ...DEFAULT_CONTEXT, hasSectionNav: true };
+		expect(classifyShortcut(makeEvent("["), sectionContext)).toBe("prev-section");
+		expect(classifyShortcut(makeEvent("]"), sectionContext)).toBe("next-section");
+		expect(classifyShortcut(makeEvent("[", { altKey: true, shiftKey: true }), sectionContext)).toBe(
+			"prev-section",
+		);
 		expect(classifyShortcut(makeEvent("["), DEFAULT_CONTEXT)).toBeNull();
 		expect(classifyShortcut(makeEvent("]"), DEFAULT_CONTEXT)).toBeNull();
+
+		const pageContext: ShortcutContext = { ...DEFAULT_CONTEXT, hasPageNav: true };
+		expect(classifyShortcut(makeEvent("{", { shiftKey: true }), pageContext)).toBe("prev-page");
+		expect(classifyShortcut(makeEvent("}", { shiftKey: true }), pageContext)).toBe("next-page");
+		expect(classifyShortcut(makeEvent("{", { altKey: true }), pageContext)).toBe("prev-page");
+		expect(classifyShortcut(makeEvent("{", { ctrlKey: true }), pageContext)).toBeNull();
+		expect(classifyShortcut(makeEvent("{"), DEFAULT_CONTEXT)).toBeNull();
+		expect(classifyShortcut(makeEvent("}"), DEFAULT_CONTEXT)).toBeNull();
 	});
 });

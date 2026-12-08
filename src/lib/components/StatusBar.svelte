@@ -1,11 +1,12 @@
 <script lang="ts">
-import type { ActiveTuiBridge } from "#lib/shell/shell.svelte.ts";
+import type { ActiveTuiBridge, DocSectionNav } from "#lib/shell/shell.svelte.ts";
 import Kbd from "./Kbd.svelte";
 
 interface Props {
 	currentPath: string;
 	isDocsRoute: boolean;
 	activeTui?: ActiveTuiBridge | null;
+	docSectionNav?: DocSectionNav | null;
 	onScrollToDemo?: () => void;
 	onToggleSidebar: () => void;
 	onOpenSearch: () => void;
@@ -17,6 +18,7 @@ const {
 	currentPath,
 	isDocsRoute,
 	activeTui = null,
+	docSectionNav = null,
 	onScrollToDemo,
 	onToggleSidebar,
 	onOpenSearch,
@@ -24,7 +26,7 @@ const {
 	onNextPage,
 }: Props = $props();
 
-const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
+const hasPageNav = $derived(Boolean(onPrevPage || onNextPage));
 </script>
 
 <footer class="statusbar" aria-label="Status bar">
@@ -191,7 +193,32 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 				<Kbd>Tab</Kbd>
 				<span>files</span>
 			</button>
-			{#if hasItemNav}
+			{#if docSectionNav}
+				<span class="hint-group tui-secondary" role="group" aria-label="Section navigation">
+					<span class="hint-keys">
+						<button
+							type="button"
+							class="hint-key"
+							aria-label="Previous section"
+							disabled={!docSectionNav.canPrev}
+							onclick={() => docSectionNav.step(-1)}
+						>
+							<Kbd>[</Kbd>
+						</button>
+						<button
+							type="button"
+							class="hint-key"
+							aria-label="Next section"
+							disabled={!docSectionNav.canNext}
+							onclick={() => docSectionNav.step(1)}
+						>
+							<Kbd>]</Kbd>
+						</button>
+					</span>
+					<span class="hint-label">sections</span>
+				</span>
+			{/if}
+			{#if hasPageNav}
 				<span class="hint-group" role="group" aria-label="Page navigation">
 					<span class="hint-keys">
 						<button
@@ -201,7 +228,7 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 							disabled={!onPrevPage}
 							onclick={onPrevPage}
 						>
-							<Kbd>[</Kbd>
+							<Kbd>&#123;</Kbd>
 						</button>
 						<button
 							type="button"
@@ -210,7 +237,7 @@ const hasItemNav = $derived(Boolean(onPrevPage || onNextPage));
 							disabled={!onNextPage}
 							onclick={onNextPage}
 						>
-							<Kbd>]</Kbd>
+							<Kbd>&#125;</Kbd>
 						</button>
 					</span>
 					<span class="hint-label">pages</span>

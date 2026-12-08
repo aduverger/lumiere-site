@@ -2,13 +2,16 @@ export type ShortcutAction =
 	| "open-search"
 	| "close-modal"
 	| "toggle-sidebar"
-	| "prev-item"
-	| "next-item";
+	| "prev-section"
+	| "next-section"
+	| "prev-page"
+	| "next-page";
 
 export interface ShortcutContext {
 	readonly modalOpen: boolean;
 	readonly hasSidebar: boolean;
-	readonly hasItemNav: boolean;
+	readonly hasSectionNav: boolean;
+	readonly hasPageNav: boolean;
 	readonly targetEditable: boolean;
 	readonly targetInteractive: boolean;
 }
@@ -20,6 +23,8 @@ export interface KeyEventLike {
 	readonly altKey: boolean;
 	readonly shiftKey: boolean;
 }
+
+const BRACKET_KEYS = new Set(["[", "]", "{", "}"]);
 
 export function isEditableElement(target: EventTarget | null): boolean {
 	if (!(target instanceof HTMLElement)) {
@@ -55,7 +60,7 @@ export function classifyShortcut(
 	event: KeyEventLike,
 	context: ShortcutContext,
 ): ShortcutAction | null {
-	if (event.metaKey || event.ctrlKey || event.altKey) {
+	if (event.metaKey || event.ctrlKey || (event.altKey && !BRACKET_KEYS.has(event.key))) {
 		return null;
 	}
 
@@ -76,9 +81,13 @@ export function classifyShortcut(
 			}
 			return null;
 		case "[":
-			return context.hasItemNav ? "prev-item" : null;
+			return context.hasSectionNav ? "prev-section" : null;
 		case "]":
-			return context.hasItemNav ? "next-item" : null;
+			return context.hasSectionNav ? "next-section" : null;
+		case "{":
+			return context.hasPageNav ? "prev-page" : null;
+		case "}":
+			return context.hasPageNav ? "next-page" : null;
 		default:
 			return null;
 	}
