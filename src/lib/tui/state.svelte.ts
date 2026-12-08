@@ -934,8 +934,19 @@ export class TwinController {
 	}
 
 	toggleResolveThread(threadId?: string): void {
-		const targetId =
-			threadId ?? this.openModalThreadId ?? this.selectedListThreadId() ?? this.highlightedThreadId;
+		let targetId: string | null;
+		if (threadId !== undefined) {
+			targetId = threadId;
+		} else if (this.openModalThreadId) {
+			targetId = this.openModalThreadId;
+		} else if (this.threadsModalOpen) {
+			targetId = this.selectedListThreadId();
+			if (!targetId) {
+				return;
+			}
+		} else {
+			targetId = this.highlightedThreadId;
+		}
 		if (!targetId) {
 			this.statusNotice = "no thread here";
 			return;

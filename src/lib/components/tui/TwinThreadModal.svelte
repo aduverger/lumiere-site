@@ -42,6 +42,7 @@ export function scrollBody(deltaPx: number): void {
 }
 
 $effect(() => {
+	void thread.id;
 	void thread.comments.length;
 	queueMicrotask(() => {
 		if (bodyEl) {

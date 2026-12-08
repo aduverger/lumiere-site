@@ -224,6 +224,10 @@ describe("TwinController state machine", () => {
 		expect(twin.unreadCount).toBe(0);
 		expect(twin.listedThreads).toHaveLength(0);
 
+		twin.toggleResolveThread();
+		expect(twin.threads.find((t) => t.id === SHIPPING_THREAD_ID)?.resolved).toBe(false);
+		expect(twin.statusNotice).toBeNull();
+
 		twin.setThreadsTab("open");
 		twin.toggleThreadUnread();
 		expect(twin.unreadCount).toBe(1);
