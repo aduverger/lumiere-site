@@ -16,10 +16,17 @@ export interface ActiveTuiBridge {
 	readonly openThreads: () => void;
 }
 
+export interface DocSectionNav {
+	readonly canPrev: boolean;
+	readonly canNext: boolean;
+	readonly step: (delta: 1 | -1) => void;
+}
+
 class ShellController {
 	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
 	activeTui = $state.raw<ActiveTuiBridge | null>(null);
+	docSectionNav = $state.raw<DocSectionNav | null>(null);
 	scrollToDemo = $state.raw<(() => void) | null>(null);
 
 	openSearch(): void {
@@ -44,6 +51,16 @@ class ShellController {
 		}
 	}
 
+	setDocSectionNav(nav: DocSectionNav | null): void {
+		this.docSectionNav = nav;
+	}
+
+	clearDocSectionNav(nav: DocSectionNav): void {
+		if (this.docSectionNav === nav) {
+			this.docSectionNav = null;
+		}
+	}
+
 	setScrollToDemo(handler: (() => void) | null): void {
 		this.scrollToDemo = handler;
 	}
@@ -58,6 +75,7 @@ class ShellController {
 		this.searchOpen = false;
 		this.sidebarOpen = true;
 		this.activeTui = null;
+		this.docSectionNav = null;
 		this.scrollToDemo = null;
 	}
 }

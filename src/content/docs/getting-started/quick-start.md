@@ -25,8 +25,8 @@ lumiere diff --detect-pr
 ## Your first review in 60 seconds
 
 1. **Move through files and changes.**
-   - Press <kbd>Opt+Down</kbd> / <kbd>Opt+Up</kbd> (or <kbd>Alt+Down</kbd> / <kbd>Alt+Up</kbd> on Linux) to switch files, or press <kbd>Ctrl+P</kbd> to open the fuzzy file picker.
-   - Press <kbd>]</kbd> and <kbd>[</kbd> to jump between hunks. Press <kbd>m</kbd> to mark the focused hunk as reviewed and move to the next one.
+   - Press <kbd>{</kbd> / <kbd>}</kbd> or <kbd>Opt+Up</kbd> / <kbd>Opt+Down</kbd> (<kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd> on Linux) to switch files, or press <kbd>Ctrl+P</kbd> to open the fuzzy file picker.
+   - Press <kbd>]</kbd> and <kbd>[</kbd> to jump between hunks and threads. Press <kbd>m</kbd> to mark the focused hunk as reviewed and move to the next one.
    - Press <kbd>z</kbd> at any time to switch between **hunks-only** view and the **full file**.
 
 2. **Search the diff.**
@@ -34,13 +34,13 @@ lumiere diff --detect-pr
    - Press <kbd>Ctrl+F</kbd> to fuzzy-search across every changed file with a live preview.
 
 3. **Leave a comment.**
-   - Focus a hunk with <kbd>]</kbd> or <kbd>[</kbd>, or click and drag with the mouse to select specific lines.
+   - Focus a hunk with <kbd>]</kbd> or <kbd>[</kbd>, select lines with <kbd>v</kbd>, or click and drag with the mouse.
    - Press <kbd>i</kbd> to open the comment box.
    - Press <kbd>Enter</kbd> to send immediately to the attached coding agent, or press <kbd>Alt+Enter</kbd> (<kbd>Ctrl+S</kbd>) to queue comments and send them together later.
 
 4. **Discuss live in the thread.**
    - When your agent answers with `lumiere thread reply`, the reply appears live inside Lumiere.
-   - Press <kbd>Enter</kbd> on any thread to open the full scrollable thread view with Markdown formatting and syntax-highlighted code blocks.
+   - Press <kbd>Enter</kbd> on any thread to open the full scrollable thread view (<kbd>[</kbd>/<kbd>]</kbd> switches threads), or press <kbd>I</kbd> to open the tabbed **Threads inbox** (`Open` / `Unread` / `Resolved`).
    - Press <kbd>x</kbd> to resolve a thread when you are done with it.
 
 5. **Mark files viewed and wrap up.**

@@ -177,17 +177,23 @@ describe("Lumiere app shell and homepage", () => {
 			.element(twin.getByRole("complementary", { name: "Changed files" }))
 			.not.toBeInTheDocument();
 
-		// Pressing 1 after clicking demo cue + k/j (down/up) + Enter switches cleanly to coupon.ts.
+		// Pressing 1 after clicking demo cue + j/k (down/up) + Enter switches cleanly to coupon.ts.
 		await userEvent.keyboard("1");
 		await expect.element(twin.getByRole("complementary", { name: "Changed files" })).toBeVisible();
-		await userEvent.keyboard("k");
+		await userEvent.keyboard("j");
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] New File")).toBeVisible();
 		expect(Math.round(twin.element().getBoundingClientRect().height)).toBe(initialHeight);
 
-		// Switch back to cart.ts via 1 + j (up) + Enter.
+		// Switch back to cart.ts via { (previous file) and verify } advances back.
+		await userEvent.keyboard("{{");
+		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+		await userEvent.keyboard("}");
+		await expect.element(twin.getByText("[2] New File")).toBeVisible();
+
+		// Switch back to cart.ts via 1 + k (up) + Enter.
 		await userEvent.keyboard("1");
-		await userEvent.keyboard("j");
+		await userEvent.keyboard("k");
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
 
@@ -219,13 +225,27 @@ describe("Lumiere app shell and homepage", () => {
 			.element(page.getByRole("combobox", { name: "Search documentation" }))
 			.not.toBeInTheDocument();
 
-		// Open I Threads list modal, toggle resolved with r, open Thread View with Enter, Escape back.
+		// Open I Threads inbox modal, switch tabs with 3 / 1, open Thread View with Enter, Escape back.
 		await userEvent.keyboard("I");
-		const threadsDialog = page.getByRole("dialog", { name: /Threads \(2\) · 1 resolved hidden/i });
+		const threadsDialog = page.getByRole("dialog", { name: "Threads" });
 		await expect.element(threadsDialog).toBeVisible();
+		await expect
+			.element(threadsDialog.getByRole("tab", { name: "Open (2)" }))
+			.toHaveAttribute("aria-selected", "true");
+		await expect.element(threadsDialog.getByRole("tab", { name: "Unread (1)" })).toBeVisible();
+		await expect.element(threadsDialog.getByRole("tab", { name: "Resolved (1)" })).toBeVisible();
 
-		await userEvent.keyboard("r");
-		await expect.element(page.getByRole("dialog", { name: /^Threads \(3\)$/i })).toBeVisible();
+		await userEvent.keyboard("3");
+		await expect
+			.element(threadsDialog.getByRole("tab", { name: "Resolved (1)" }))
+			.toHaveAttribute("aria-selected", "true");
+		await expect.element(threadsDialog.getByText(/Clamp coupon rate/i)).toBeVisible();
+
+		await userEvent.keyboard("1");
+		await userEvent.keyboard("m");
+		await expect.element(threadsDialog.getByRole("tab", { name: "Unread (0)" })).toBeVisible();
+		await userEvent.keyboard("m");
+		await expect.element(threadsDialog.getByRole("tab", { name: "Unread (1)" })).toBeVisible();
 
 		await userEvent.keyboard("{Enter}");
 		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L58-59/i });
@@ -239,9 +259,16 @@ describe("Lumiere app shell and homepage", () => {
 			expect(anchorPreview.clientHeight).toBeGreaterThanOrEqual(anchorPreview.scrollHeight);
 		}
 
+		await userEvent.keyboard("]");
+		await expect
+			.element(page.getByRole("dialog", { name: /Thread view src\/coupon\.ts:L6-8/i }))
+			.toBeVisible();
+		await userEvent.keyboard("[[");
+		await expect.element(threadView).toBeVisible();
+
 		await userEvent.keyboard("{Escape}");
 		await expect.element(threadView).not.toBeInTheDocument();
-		await expect.element(page.getByRole("dialog", { name: /^Threads \(3\)$/i })).toBeVisible();
+		await expect.element(page.getByRole("dialog", { name: "Threads" })).toBeVisible();
 
 		await userEvent.keyboard("{Escape}");
 		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
@@ -279,7 +306,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
-	it("toggles FileTreeNav on /docs via Tab, shows [ / ] pager in StatusBar, and highlights the active doc", async () => {
+	it("toggles FileTreeNav on /docs via Tab, shows { / } pager in StatusBar, and highlights the active doc", async () => {
 		const onNavigate = vi.fn();
 		await renderDocsShell(onNavigate);
 

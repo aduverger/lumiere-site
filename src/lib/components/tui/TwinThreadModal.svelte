@@ -7,6 +7,7 @@ import TwinInlineComposer from "./TwinInlineComposer.svelte";
 interface Props {
 	thread: TwinThread;
 	replying: boolean;
+	canSwitchThreads?: boolean;
 	onClose: () => void;
 	onStartReply: () => void;
 	onSubmitReply: (body: string) => void;
@@ -18,6 +19,7 @@ interface Props {
 const {
 	thread,
 	replying,
+	canSwitchThreads = false,
 	onClose,
 	onStartReply,
 	onSubmitReply,
@@ -40,6 +42,7 @@ export function scrollBody(deltaPx: number): void {
 }
 
 $effect(() => {
+	void thread.id;
 	void thread.comments.length;
 	queueMicrotask(() => {
 		if (bodyEl) {
@@ -117,6 +120,10 @@ $effect(() => {
 		{#if !replying}
 			<div class="modal-footer">
 				<span class="foot-hint">↑/↓ scroll</span>
+				{#if canSwitchThreads}
+					<span class="foot-sep" aria-hidden="true">│</span>
+					<span class="foot-hint">[/] threads</span>
+				{/if}
 				<span class="foot-sep" aria-hidden="true">│</span>
 				<button type="button" class="foot-action" tabindex="-1" onclick={onStartReply}>
 					i/enter reply

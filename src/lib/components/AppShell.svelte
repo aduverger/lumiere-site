@@ -25,7 +25,8 @@ const adjacentDocs = $derived(
 );
 const prevDocHref = $derived(adjacentDocs.prev?.href ?? null);
 const nextDocHref = $derived(adjacentDocs.next?.href ?? null);
-const hasItemNav = $derived(prevDocHref !== null || nextDocHref !== null);
+const hasPageNav = $derived(prevDocHref !== null || nextDocHref !== null);
+const docSectionNav = $derived(isDocsRoute ? shell.docSectionNav : null);
 
 let lastPath: string | undefined;
 
@@ -61,7 +62,8 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 	const action = classifyShortcut(event, {
 		modalOpen: shell.searchOpen,
 		hasSidebar: isDocsRoute,
-		hasItemNav,
+		hasSectionNav: docSectionNav !== null,
+		hasPageNav,
 		targetEditable: isEditableElement(event.target),
 		targetInteractive: isInteractiveElement(event.target),
 	});
@@ -80,12 +82,18 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		case "toggle-sidebar":
 			shell.toggleSidebar();
 			break;
-		case "prev-item":
+		case "prev-section":
+			docSectionNav?.step(-1);
+			break;
+		case "next-section":
+			docSectionNav?.step(1);
+			break;
+		case "prev-page":
 			if (prevDocHref) {
 				onNavigate(prevDocHref);
 			}
 			break;
-		case "next-item":
+		case "next-page":
 			if (nextDocHref) {
 				onNavigate(nextDocHref);
 			}
@@ -105,6 +113,7 @@ function handleWindowKeydown(event: KeyboardEvent): void {
 		{currentPath}
 		{isDocsRoute}
 		activeTui={!isDocsRoute ? shell.activeTui : null}
+		{docSectionNav}
 		onScrollToDemo={!isDocsRoute ? (shell.scrollToDemo ?? undefined) : undefined}
 		onToggleSidebar={() => shell.toggleSidebar()}
 		onOpenSearch={() => shell.openSearch()}

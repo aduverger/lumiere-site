@@ -7,9 +7,9 @@ Lumiere connects directly to coding agents running in nearby terminal panes so y
 When you open `lumiere diff`, Lumiere looks for coding agents in the background without slowing down startup:
 
 1. It detects the terminal or multiplexer you are running inside.
-2. It finds coding agents working in the repository or workspace you are reviewing.
+2. It finds coding agents working in the repository or workspace you are reviewing (including agents running in a parent workspace directory when reviewing a single repository).
 3. It attaches to the most recently active agent and displays its name (and live status, when supported) in the footer, such as `· pi idle` or `· claude-code`.
-4. While the review stays open, Lumiere keeps the agent's status updated in the background.
+4. While the review stays open, Lumiere keeps the agent's status updated in the background and emits OSC 7501 program status updates when unread thread replies arrive, so multiplexers that support it can surface unread replies automatically.
 
 Press <kbd>A</kbd> at any time to open the **Agents** picker, switch to another running agent, or select `none` to detach.
 
@@ -87,16 +87,18 @@ echo "Multiline reply" | lumiere thread reply <thread-id> --stdin [--repo PATH]
 
 ## Using `/lumiere` in `pi`
 
-After symlinking `pi-extension/` to `~/.pi/agent/extensions/lumiere` and running `/reload` in `pi`:
+After installing `@aduverger/pi-lumiere` (see [Installing the `pi` extension](../getting-started/installation.md#installing-the-pi-extension)):
 
 ```text
-/lumiere                    # runs: lumiere diff origin/main...- --watch
-/lumiere diff HEAD~3..-     # passes any lumiere diff arguments
+/lumiere                            # runs: lumiere diff origin/main...- --watch
+/lumiere diff HEAD~3..-             # passes any lumiere diff arguments
+/lumiere display [natural|raw|off]  # switch transcript display mode
 ```
 
 - **Inside a supported terminal or multiplexer:** `/lumiere` opens Lumiere in a split pane beside `pi` (zoomed where supported) and attaches it straight to that `pi` session while `pi` keeps running. Unzoom the pane whenever you want to see both side by side. If macOS Automation permission is denied in iTerm2, `/lumiere` falls back to running in place.
 - **Outside a supported split host (including headless `hc attach` without `herdr-app`):** `/lumiere` pauses `pi`'s UI while you review. Leave your comments, then press <kbd>s</kbd> and <kbd>Enter</kbd> to exit and hand the formatted review directly to `pi` as a user message. Press <kbd>q</kbd> to cancel.
+- **Transcript display (`natural` by default):** strips Lumiere CLI boilerplate from incoming review prompts and renders agent replies sent through the `lumiere_reply` tool as clean assistant Markdown. Run `/lumiere display` to cycle between `natural`, `raw`, and `off`.
 
-Set `LUMIERE_BIN=/path/to/lumiere` if `lumiere` is not on your `PATH`.
+Set `LUMIERE_BIN=/path/to/lumiere` if `lumiere` is not on your `PATH`. Keep both Lumiere and `@aduverger/pi-lumiere` up to date.
 
 For detection order, status protocols, and per-host discovery and delivery internals, see [Threads, Storage & Agent Protocol](../architecture/threads-and-agents.md).

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { LoadedDoc } from "#lib/docs/nav.ts";
+import { type DocSectionNav, shell } from "#lib/shell/shell.svelte.ts";
 import InstallTabs from "./InstallTabs.svelte";
 import PageHead from "./PageHead.svelte";
 
@@ -11,7 +12,52 @@ const { doc }: Props = $props();
 
 let proseEl = $state<HTMLDivElement | undefined>(undefined);
 let activeHeadingId = $state("");
+let ignoreObserverUntil = 0;
 const copyTimers: Array<{ button: HTMLButtonElement; timer: ReturnType<typeof setTimeout> }> = [];
+
+const activeHeadingIndex = $derived(
+	Math.max(
+		0,
+		doc.toc.findIndex((item) => item.id === activeHeadingId),
+	),
+);
+
+function stepSection(delta: 1 | -1): void {
+	const headings = doc.toc;
+	if (headings.length < 2) {
+		return;
+	}
+	const nextIndex = Math.max(0, Math.min(headings.length - 1, activeHeadingIndex + delta));
+	const target = headings[nextIndex];
+	if (!target || target.id === activeHeadingId) {
+		return;
+	}
+	activeHeadingId = target.id;
+	ignoreObserverUntil = Date.now() + 450;
+	const el = proseEl?.querySelector<HTMLElement>(`#${CSS.escape(target.id)}`);
+	el?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const sectionNav: DocSectionNav = {
+	get canPrev() {
+		return activeHeadingIndex > 0;
+	},
+	get canNext() {
+		return activeHeadingIndex < doc.toc.length - 1;
+	},
+	step: stepSection,
+};
+
+$effect(() => {
+	if (doc.toc.length > 1) {
+		shell.setDocSectionNav(sectionNav);
+	} else {
+		shell.clearDocSectionNav(sectionNav);
+	}
+	return () => {
+		shell.clearDocSectionNav(sectionNav);
+	};
+});
 
 function clearCopyTimers(): void {
 	for (const entry of copyTimers) {
@@ -49,6 +95,9 @@ $effect(() => {
 				} else {
 					delete visibleIds[entry.target.id];
 				}
+			}
+			if (Date.now() < ignoreObserverUntil) {
+				return;
 			}
 			const firstVisible = headings.find((item) => visibleIds[item.id]);
 			if (firstVisible) {
@@ -184,6 +233,10 @@ function handleProseClick(event: MouseEvent): void {
 								class="toc-link"
 								class:is-active={activeHeadingId === heading.id}
 								href={`#${heading.id}`}
+								onclick={() => {
+									activeHeadingId = heading.id;
+									ignoreObserverUntil = Date.now() + 450;
+								}}
 							>
 								{heading.text}
 							</a>
