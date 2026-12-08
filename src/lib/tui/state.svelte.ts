@@ -394,13 +394,16 @@ export class TwinController {
 		this.threads.filter((thread) => thread.resolved),
 	);
 
-	readonly listedThreads = $derived<readonly TwinThread[]>(
-		this.threadsTab === "open"
-			? this.openThreads
-			: this.threadsTab === "unread"
-				? this.unreadThreads
-				: this.resolvedThreads,
-	);
+	readonly listedThreads = $derived.by<readonly TwinThread[]>(() => {
+		switch (this.threadsTab) {
+			case "open":
+				return this.openThreads;
+			case "unread":
+				return this.unreadThreads;
+			case "resolved":
+				return this.resolvedThreads;
+		}
+	});
 
 	readonly unreadCount = $derived(this.unreadThreads.length);
 
@@ -802,13 +805,11 @@ export class TwinController {
 		if (!currentId || this.threads.length < 2) {
 			return;
 		}
-		const pool =
-			this.returnToThreadsList && this.listedThreads.length > 0 ? this.listedThreads : this.threads;
-		const idx = pool.findIndex((thread) => thread.id === currentId);
-		if (idx < 0 || pool.length < 2) {
+		const idx = this.threads.findIndex((thread) => thread.id === currentId);
+		if (idx < 0) {
 			return;
 		}
-		const next = pool[(idx + delta + pool.length) % pool.length];
+		const next = this.threads[(idx + delta + this.threads.length) % this.threads.length];
 		if (next) {
 			this.openThreadModal(next.id, this.returnToThreadsList);
 		}

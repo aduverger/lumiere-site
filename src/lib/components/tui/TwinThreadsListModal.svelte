@@ -76,6 +76,13 @@ function messageCountLabel(thread: TwinThread): string {
 	const count = thread.comments.length;
 	return `${count} ${count === 1 ? "msg" : "msgs"}`;
 }
+
+function statusGlyph(resolved: boolean, unread: boolean): string {
+	if (resolved) {
+		return "✓";
+	}
+	return unread ? "●" : "○";
+}
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -136,7 +143,7 @@ function messageCountLabel(thread: TwinThread): string {
 						<span class="card-content">
 							<span class="card-top">
 								<span class="status-dot" class:is-unread={unread} class:is-resolved={thread.resolved} aria-hidden="true">
-									{thread.resolved ? "✓" : unread ? "●" : "○"}
+									{statusGlyph(thread.resolved, unread)}
 								</span>
 								<span class="question">{openingQuestion(thread)}</span>
 								<span class="time">{lastTimestamp(thread)}</span>
