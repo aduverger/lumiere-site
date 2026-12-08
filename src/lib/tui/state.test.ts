@@ -245,6 +245,12 @@ describe("TwinController state machine", () => {
 		expect(twin.modalThread?.id).toBe(SHIPPING_THREAD_ID);
 		expect(twin.unreadCount).toBe(0);
 
+		twin.stepModalThread(1);
+		expect(twin.modalThread?.id).toBe(COUPON_THREAD_ID);
+		expect(twin.currentFile?.path).toBe("src/coupon.ts");
+		twin.stepModalThread(-1);
+		expect(twin.modalThread?.id).toBe(SHIPPING_THREAD_ID);
+
 		twin.closeThreadModal();
 		twin.jumpToThread(SHIPPING_THREAD_ID);
 		expect(twin.threadsModalOpen).toBe(false);

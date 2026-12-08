@@ -242,6 +242,11 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(threadsDialog.getByText(/Clamp coupon rate/i)).toBeVisible();
 
 		await userEvent.keyboard("1");
+		await userEvent.keyboard("m");
+		await expect.element(threadsDialog.getByRole("tab", { name: "Unread (0)" })).toBeVisible();
+		await userEvent.keyboard("m");
+		await expect.element(threadsDialog.getByRole("tab", { name: "Unread (1)" })).toBeVisible();
+
 		await userEvent.keyboard("{Enter}");
 		const threadView = page.getByRole("dialog", { name: /Thread view src\/cart\.ts:L58-59/i });
 		await expect.element(threadView).toBeVisible();
@@ -253,6 +258,13 @@ describe("Lumiere app shell and homepage", () => {
 		if (anchorPreview) {
 			expect(anchorPreview.clientHeight).toBeGreaterThanOrEqual(anchorPreview.scrollHeight);
 		}
+
+		await userEvent.keyboard("]");
+		await expect
+			.element(page.getByRole("dialog", { name: /Thread view src\/coupon\.ts:L6-8/i }))
+			.toBeVisible();
+		await userEvent.keyboard("[[");
+		await expect.element(threadView).toBeVisible();
 
 		await userEvent.keyboard("{Escape}");
 		await expect.element(threadView).not.toBeInTheDocument();
