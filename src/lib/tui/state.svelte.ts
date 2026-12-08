@@ -4,6 +4,7 @@ import {
 	type DiffCodeRow,
 	type DiffRow,
 	INITIAL_TWIN_THREADS,
+	SHIPPING_THREAD_ID,
 	TWIN_FILES,
 	type TwinComment,
 	type TwinFile,
@@ -13,6 +14,9 @@ import {
 export type TwinViewMode = "hunks" | "full";
 export type TwinPane = "files" | "diff";
 export type DiffFullscreen = "none" | "old" | "new";
+export type ThreadsTab = "open" | "unread" | "resolved";
+
+const THREADS_TABS: readonly ThreadsTab[] = ["open", "unread", "resolved"];
 
 export type DiffFocusStop =
 	| { readonly kind: "hunk"; readonly hunkIndex: number }
@@ -229,7 +233,8 @@ export class TwinController {
 	focusIndex = $state<number>(3);
 	openModalThreadId = $state<string | null>(null);
 	threadsModalOpen = $state(false);
-	showResolvedInList = $state(false);
+	threadsTab = $state<ThreadsTab>("open");
+	unreadThreadIds = new SvelteSet<string>([SHIPPING_THREAD_ID]);
 	threadsModalSelectedIndex = $state(0);
 	returnToThreadsList = $state(false);
 	composer = $state<TwinComposer | null>(null);
@@ -377,13 +382,27 @@ export class TwinController {
 			: null,
 	);
 
-	readonly listedThreads = $derived<readonly TwinThread[]>(
-		this.threads.filter((thread) => this.showResolvedInList || !thread.resolved),
+	readonly openThreads = $derived<readonly TwinThread[]>(
+		this.threads.filter((thread) => !thread.resolved),
 	);
 
-	readonly hiddenResolvedCount = $derived(
-		this.showResolvedInList ? 0 : this.threads.filter((thread) => thread.resolved).length,
+	readonly unreadThreads = $derived<readonly TwinThread[]>(
+		this.threads.filter((thread) => !thread.resolved && this.unreadThreadIds.has(thread.id)),
 	);
+
+	readonly resolvedThreads = $derived<readonly TwinThread[]>(
+		this.threads.filter((thread) => thread.resolved),
+	);
+
+	readonly listedThreads = $derived<readonly TwinThread[]>(
+		this.threadsTab === "open"
+			? this.openThreads
+			: this.threadsTab === "unread"
+				? this.unreadThreads
+				: this.resolvedThreads,
+	);
+
+	readonly unreadCount = $derived(this.unreadThreads.length);
 
 	readonly clampedThreadsModalSelectedIndex = $derived(
 		this.listedThreads.length === 0
@@ -513,6 +532,15 @@ export class TwinController {
 		this.focusIndex = 0;
 		this.statusNotice = null;
 		this.syncSidebarCursorToCurrentFile();
+	}
+
+	stepFile(delta: 1 | -1): void {
+		const count = this.files.length;
+		if (count === 0) {
+			return;
+		}
+		const nextIndex = (this.currentFileIndex + delta + count) % count;
+		this.selectFile(nextIndex);
 	}
 
 	toggleSidebar(): void {
@@ -727,6 +755,7 @@ export class TwinController {
 					? { ...thread, resolved: false, comments: [...thread.comments, comment] }
 					: thread,
 			);
+			this.unreadThreadIds.delete(active.threadId);
 			this.focusThread(active.threadId);
 		} else {
 			const newId = `user-thread-${this.nextThreadSeq++}`;
@@ -760,11 +789,29 @@ export class TwinController {
 			this.selectFile(fileIdx);
 		}
 		this.focusThread(targetId);
+		this.unreadThreadIds.delete(targetId);
 		this.composer = null;
 		this.threadsModalOpen = false;
 		this.returnToThreadsList = returnToList;
 		this.openModalThreadId = targetId;
 		this.statusNotice = null;
+	}
+
+	stepModalThread(delta: 1 | -1): void {
+		const currentId = this.openModalThreadId;
+		if (!currentId || this.threads.length < 2) {
+			return;
+		}
+		const pool =
+			this.returnToThreadsList && this.listedThreads.length > 0 ? this.listedThreads : this.threads;
+		const idx = pool.findIndex((thread) => thread.id === currentId);
+		if (idx < 0 || pool.length < 2) {
+			return;
+		}
+		const next = pool[(idx + delta + pool.length) % pool.length];
+		if (next) {
+			this.openThreadModal(next.id, this.returnToThreadsList);
+		}
 	}
 
 	closeThreadModal(): void {
@@ -810,12 +857,38 @@ export class TwinController {
 		);
 	}
 
-	toggleShowResolvedInList(): void {
-		this.showResolvedInList = !this.showResolvedInList;
-		this.threadsModalSelectedIndex = Math.min(
-			this.threadsModalSelectedIndex,
-			Math.max(0, this.listedThreads.length - 1),
-		);
+	setThreadsTab(tab: ThreadsTab): void {
+		this.threadsTab = tab;
+		this.threadsModalSelectedIndex = 0;
+	}
+
+	cycleThreadsTab(delta: 1 | -1): void {
+		const idx = THREADS_TABS.indexOf(this.threadsTab);
+		const next = THREADS_TABS[(idx + delta + THREADS_TABS.length) % THREADS_TABS.length] ?? "open";
+		this.setThreadsTab(next);
+	}
+
+	isThreadUnread(threadId: string): boolean {
+		return this.unreadThreadIds.has(threadId);
+	}
+
+	toggleThreadUnread(threadId?: string): void {
+		const targetId = threadId ?? this.selectedListThreadId();
+		if (!targetId) {
+			return;
+		}
+		const thread = this.threads.find((item) => item.id === targetId);
+		if (!thread || thread.resolved) {
+			return;
+		}
+		if (this.unreadThreadIds.has(targetId)) {
+			this.unreadThreadIds.delete(targetId);
+		} else {
+			this.unreadThreadIds.add(targetId);
+		}
+		if (this.threadsModalSelectedIndex >= this.listedThreads.length) {
+			this.threadsModalSelectedIndex = Math.max(0, this.listedThreads.length - 1);
+		}
 	}
 
 	openSelectedThreadFromList(): void {
@@ -866,9 +939,16 @@ export class TwinController {
 			this.statusNotice = "no thread here";
 			return;
 		}
-		this.threads = this.threads.map((thread) =>
-			thread.id === targetId ? { ...thread, resolved: !thread.resolved } : thread,
-		);
+		this.threads = this.threads.map((thread) => {
+			if (thread.id !== targetId) {
+				return thread;
+			}
+			const nextResolved = !thread.resolved;
+			if (nextResolved) {
+				this.unreadThreadIds.delete(targetId);
+			}
+			return { ...thread, resolved: nextResolved };
+		});
 		if (this.focusIndex >= this.navStops.length) {
 			this.focusIndex = Math.max(0, this.navStops.length - 1);
 		}
@@ -884,6 +964,7 @@ export class TwinController {
 			return;
 		}
 		this.threads = this.threads.filter((thread) => thread.id !== targetId);
+		this.unreadThreadIds.delete(targetId);
 		if (this.openModalThreadId === targetId) {
 			this.openModalThreadId = null;
 		}

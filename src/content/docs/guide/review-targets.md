@@ -25,9 +25,10 @@ lumiere diff origin/main...- --watch
 ```
 
 - Rapid saves or formatter runs are grouped briefly into a single reload.
+- Watch mode also tracks Git refs (commits, amends, rebases, and branch switches) and omits files whose content reverts to zero diff.
 - When a viewed file changes on disk, Lumiere unmarks the file checkbox so you notice the edit. Untouched hunks inside that file stay dimmed even if lines shift.
 - Switching branches while watch mode is on reloads the diff and switches to the new branch's saved review without touching the previous branch's threads or viewed marks.
-- On Linux, watch mode skips gitignored folders such as `node_modules/`, `.venv/`, and `target/` so startup stays fast.
+- On Linux, watch mode skips gitignored folders such as `node_modules/`, `.venv/`, and `target/` and filters out read-only access events so idle CPU stays at 0%.
 - Watch mode is not available in GitHub PR mode.
 
 ## Stacked commit review (`--stacked`)
@@ -79,7 +80,7 @@ lumiere diff --focus src/ui/mod.rs
 
 ## Git and Jujutsu (`--vcs`)
 
-Lumiere detects whether you are inside a Jujutsu repository (`.jj`), a colocated Jujutsu and Git repository (defaulting to Jujutsu), or a Git repository (`.git`). To override auto-detection, pass `--vcs` before `diff`:
+Lumiere detects whether you are inside a Jujutsu repository (`.jj`), a colocated Jujutsu and Git repository (defaulting to Jujutsu), or a Git repository (`.git`, including SHA-256 Git repositories). To override auto-detection, pass `--vcs` before `diff`:
 
 ```bash
 lumiere --vcs git diff

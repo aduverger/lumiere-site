@@ -16,7 +16,7 @@ You can pin a version or choose another install directory with environment varia
 
 ```bash
 curl -fsSL https://lumiere.computer/install.sh \
-  | LUMIERE_VERSION=v0.2.2 LUMIERE_INSTALL_DIR=/usr/local/bin sh
+  | LUMIERE_VERSION=v0.2.6 LUMIERE_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Homebrew (macOS and Linux)
@@ -100,10 +100,19 @@ Lumiere works standalone on local repositories. Installing any of the tools belo
 
 ## Installing the `pi` extension
 
-If you use [pi](https://github.com/earendil-works/pi), symlink `pi-extension/` from a Lumiere checkout once, then run `/reload` in pi:
+If you use [pi](https://github.com/earendil-works/pi), install [`@aduverger/pi-lumiere`](https://www.npmjs.com/package/@aduverger/pi-lumiere) from npm:
 
 ```bash
-ln -s "$(pwd)/pi-extension" ~/.pi/agent/extensions/lumiere
+pi install npm:@aduverger/pi-lumiere
 ```
 
-See [Coding Agents & Multiplexers](../guide/coding-agents.md) to learn how `/lumiere` opens split panes or runs in place.
+Or install from a local Lumiere checkout:
+
+```bash
+cd pi-extension
+npm install
+npm run build
+pi install .
+```
+
+See [Coding Agents & Multiplexers](../guide/coding-agents.md) to learn how `/lumiere` opens split panes, formats transcript replies, or runs in place.

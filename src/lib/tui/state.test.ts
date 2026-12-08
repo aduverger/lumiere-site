@@ -205,19 +205,32 @@ describe("TwinController state machine", () => {
 		expect(twin.highlightedThreadId).toBeNull();
 	});
 
-	it("drives the I Threads list modal, resolved toggle, Thread View round-trip, jump, and delete", () => {
+	it("drives the I Threads inbox tabs, unread tracking, Thread View round-trip, jump, and delete", () => {
 		const twin = new TwinController();
+
+		expect(twin.unreadCount).toBe(1);
+		expect(twin.isThreadUnread(SHIPPING_THREAD_ID)).toBe(true);
 
 		twin.openThreadsModal();
 		expect(twin.threadsModalOpen).toBe(true);
+		expect(twin.threadsTab).toBe("open");
 		expect(twin.listedThreads.map((t) => t.id)).toEqual([SHIPPING_THREAD_ID]);
-		expect(twin.hiddenResolvedCount).toBe(1);
 
-		twin.toggleShowResolvedInList();
-		expect(twin.listedThreads.map((t) => t.id)).toEqual([SHIPPING_THREAD_ID, COUPON_THREAD_ID]);
-		expect(twin.hiddenResolvedCount).toBe(0);
+		twin.cycleThreadsTab(1);
+		expect(twin.threadsTab).toBe("unread");
+		expect(twin.listedThreads.map((t) => t.id)).toEqual([SHIPPING_THREAD_ID]);
 
-		twin.moveThreadsModalSelection(1);
+		twin.toggleThreadUnread();
+		expect(twin.unreadCount).toBe(0);
+		expect(twin.listedThreads).toHaveLength(0);
+
+		twin.setThreadsTab("open");
+		twin.toggleThreadUnread();
+		expect(twin.unreadCount).toBe(1);
+
+		twin.setThreadsTab("resolved");
+		expect(twin.listedThreads.map((t) => t.id)).toEqual([COUPON_THREAD_ID]);
+
 		twin.openSelectedThreadFromList();
 		expect(twin.threadsModalOpen).toBe(false);
 		expect(twin.modalThread?.id).toBe(COUPON_THREAD_ID);
@@ -227,10 +240,21 @@ describe("TwinController state machine", () => {
 		expect(twin.modalThread).toBeNull();
 		expect(twin.threadsModalOpen).toBe(true);
 
+		twin.setThreadsTab("open");
+		twin.openSelectedThreadFromList();
+		expect(twin.modalThread?.id).toBe(SHIPPING_THREAD_ID);
+		expect(twin.unreadCount).toBe(0);
+
+		twin.closeThreadModal();
 		twin.jumpToThread(SHIPPING_THREAD_ID);
 		expect(twin.threadsModalOpen).toBe(false);
 		expect(twin.currentFile?.path).toBe("src/cart.ts");
 		expect(twin.highlightedThreadId).toBe(SHIPPING_THREAD_ID);
+
+		twin.stepFile(1);
+		expect(twin.currentFile?.path).toBe("src/coupon.ts");
+		twin.stepFile(-1);
+		expect(twin.currentFile?.path).toBe("src/cart.ts");
 
 		twin.openThreadsModal();
 		twin.deleteThread(SHIPPING_THREAD_ID);

@@ -56,11 +56,11 @@ function handleThreadViewKey(key: string): boolean {
 			twin.closeThreadModal();
 			return true;
 		case "ArrowDown":
-		case "k":
+		case "j":
 			threadModalRef?.scrollBody(48);
 			return true;
 		case "ArrowUp":
-		case "j":
+		case "k":
 			threadModalRef?.scrollBody(-48);
 			return true;
 		case "PageDown":
@@ -68,6 +68,12 @@ function handleThreadViewKey(key: string): boolean {
 			return true;
 		case "PageUp":
 			threadModalRef?.scrollBody(-240);
+			return true;
+		case "[":
+			twin.stepModalThread(-1);
+			return true;
+		case "]":
+			twin.stepModalThread(1);
 			return true;
 		case "i":
 		case "Enter":
@@ -87,19 +93,39 @@ function handleThreadViewKey(key: string): boolean {
 	}
 }
 
-function handleThreadsListKey(key: string): boolean {
-	switch (key) {
+function handleThreadsListKey(event: KeyboardEvent): boolean {
+	switch (event.key) {
 		case "Escape":
 		case "q":
 			twin.closeThreadsModal();
 			return true;
 		case "ArrowDown":
-		case "k":
+		case "j":
 			twin.moveThreadsModalSelection(1);
 			return true;
 		case "ArrowUp":
-		case "j":
+		case "k":
 			twin.moveThreadsModalSelection(-1);
+			return true;
+		case "Tab":
+			twin.cycleThreadsTab(event.shiftKey ? -1 : 1);
+			return true;
+		case "ArrowRight":
+		case "l":
+			twin.cycleThreadsTab(1);
+			return true;
+		case "ArrowLeft":
+		case "h":
+			twin.cycleThreadsTab(-1);
+			return true;
+		case "1":
+			twin.setThreadsTab("open");
+			return true;
+		case "2":
+			twin.setThreadsTab("unread");
+			return true;
+		case "3":
+			twin.setThreadsTab("resolved");
 			return true;
 		case "Enter":
 			twin.openSelectedThreadFromList();
@@ -111,8 +137,8 @@ function handleThreadsListKey(key: string): boolean {
 		case "x":
 			twin.toggleResolveThread();
 			return true;
-		case "r":
-			twin.toggleShowResolvedInList();
+		case "m":
+			twin.toggleThreadUnread();
 			return true;
 		case "d":
 			twin.deleteThread();
@@ -176,6 +202,14 @@ function handleMainKey(event: KeyboardEvent): boolean {
 			twin.stepFocus(1);
 			bumpScroll();
 			return true;
+		case "{":
+			twin.stepFile(-1);
+			bumpScroll();
+			return true;
+		case "}":
+			twin.stepFile(1);
+			bumpScroll();
+			return true;
 		case "i":
 			twin.openInlineComposer();
 			bumpScroll();
@@ -187,10 +221,10 @@ function handleMainKey(event: KeyboardEvent): boolean {
 			twin.toggleResolveThread();
 			return true;
 		case "ArrowDown":
-		case "k":
+		case "j":
 			return handleArrowKey(1);
 		case "ArrowUp":
-		case "j":
+		case "k":
 			return handleArrowKey(-1);
 		case "PageDown":
 			if (twin.activePane === "diff") {
@@ -242,7 +276,7 @@ function handleKeydown(event: KeyboardEvent): boolean {
 	if (twin.modalThread) {
 		handled = handleThreadViewKey(event.key);
 	} else if (twin.threadsModalOpen) {
-		handled = handleThreadsListKey(event.key);
+		handled = handleThreadsListKey(event);
 	} else {
 		handled = handleMainKey(event);
 	}
@@ -408,6 +442,7 @@ $effect(() => {
 				viewed={twin.isFileViewed(twin.currentFile.path)}
 				added={twin.currentFile.added}
 				removed={twin.currentFile.removed}
+				unreadCount={twin.unreadCount}
 				focusLabel={twin.footerFocusLabel}
 				statusNotice={twin.statusNotice}
 			/>
@@ -418,6 +453,7 @@ $effect(() => {
 				bind:this={threadModalRef}
 				thread={twin.modalThread}
 				replying={twin.composer?.location === "modal"}
+				canSwitchThreads={twin.threads.length > 1}
 				onClose={() => twin.closeThreadModal()}
 				onStartReply={() => twin.openModalReplyComposer()}
 				onSubmitReply={(body) => twin.submitComment(body)}
@@ -431,9 +467,13 @@ $effect(() => {
 		{:else if twin.threadsModalOpen}
 			<TwinThreadsListModal
 				threads={twin.listedThreads}
-				hiddenResolvedCount={twin.hiddenResolvedCount}
-				showResolved={twin.showResolvedInList}
+				activeTab={twin.threadsTab}
+				openCount={twin.openThreads.length}
+				unreadCount={twin.unreadThreads.length}
+				resolvedCount={twin.resolvedThreads.length}
+				isUnread={(threadId) => twin.isThreadUnread(threadId)}
 				selectedIndex={twin.clampedThreadsModalSelectedIndex}
+				onSelectTab={(tab) => twin.setThreadsTab(tab)}
 				onSelect={(index) => {
 					twin.threadsModalSelectedIndex = index;
 				}}
@@ -443,7 +483,7 @@ $effect(() => {
 					bumpScroll();
 				}}
 				onToggleResolve={(threadId) => twin.toggleResolveThread(threadId)}
-				onToggleShowResolved={() => twin.toggleShowResolvedInList()}
+				onToggleUnread={(threadId) => twin.toggleThreadUnread(threadId)}
 				onDelete={(threadId) => twin.deleteThread(threadId)}
 				onClose={() => twin.closeThreadsModal()}
 			/>

@@ -4,11 +4,20 @@ interface Props {
 	viewed: boolean;
 	added: number;
 	removed: number;
+	unreadCount?: number;
 	focusLabel: string;
 	statusNotice: string | null;
 }
 
-const { filename, viewed, added, removed, focusLabel, statusNotice }: Props = $props();
+const {
+	filename,
+	viewed,
+	added,
+	removed,
+	unreadCount = 0,
+	focusLabel,
+	statusNotice,
+}: Props = $props();
 </script>
 
 <div class="tui-footer">
@@ -21,6 +30,9 @@ const { filename, viewed, added, removed, focusLabel, statusNotice }: Props = $p
 		<span class="stat-add">+{added}</span>
 		<span class="stat-del">-{removed}</span>
 		<span class="agent">· pi idle</span>
+		{#if unreadCount > 0}
+			<span class="unread">· {unreadCount} unread</span>
+		{/if}
 	</div>
 	<div class="right">
 		{#if statusNotice}
@@ -72,7 +84,8 @@ const { filename, viewed, added, removed, focusLabel, statusNotice }: Props = $p
 		color: var(--deleted);
 	}
 
-	.notice {
+	.notice,
+	.unread {
 		color: var(--accent);
 	}
 

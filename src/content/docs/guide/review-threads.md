@@ -6,7 +6,7 @@ Review threads let you discuss changes right where they happen instead of copyin
 
 When you press <kbd>i</kbd>, Lumiere chooses the target automatically:
 
-1. **Selected lines.** If you selected lines with the mouse, the thread attaches to that line range on the panel you selected (`Old` or `New`).
+1. **Selected lines.** If you selected lines with <kbd>v</kbd> or the mouse, the thread attaches to that line range on the panel you selected (`Old` or `New`).
 2. **Focused hunk.** If nothing is selected, the thread attaches to the focused hunk. It targets the `New` side by default, or the `Old` side for deleted blocks and when viewing only the Old panel (<kbd>0</kbd>).
 3. **Whole file.** If neither lines nor a hunk are focused, the thread attaches to the top of the file.
 
@@ -26,7 +26,7 @@ Inside the comment box:
 | <kbd>Ctrl+U</kbd> / <kbd>Cmd+Backspace</kbd> | Delete back to the start of the line                                                                                           |
 
 - Clicking outside the comment box matches <kbd>Esc</kbd>: it saves non-empty new or draft text as a **draft** (deleting an emptied draft), and cancels without changing an already-queued comment.
-- **Drafts** show `· draft` inside the thread box, `[draft]` in the Threads list (<kbd>I</kbd>), and a count in the footer (`· 1 draft`). They are persisted on disk across restarts, stay private from your agent, and are never sent by <kbd>s</kbd> or prompted on <kbd>q</kbd>. Press <kbd>i</kbd> (or <kbd>Enter</kbd> on a draft-only thread) to resume a draft, <kbd>d</kbd> to discard it, <kbd>Enter</kbd> inside the box to send, or <kbd>Alt+Enter</kbd> / <kbd>Ctrl+S</kbd> to promote it to queued.
+- **Drafts** show `· draft` inside the thread box, `draft` in the Threads inbox (<kbd>I</kbd>), and a count in the footer (`· 1 draft`). They are persisted on disk across restarts, stay private from your agent, and are never sent by <kbd>s</kbd> or prompted on <kbd>q</kbd>. Press <kbd>i</kbd> (or <kbd>Enter</kbd> on a draft-only thread) to resume a draft, <kbd>d</kbd> to discard it, <kbd>Enter</kbd> inside the box to send, or <kbd>Alt+Enter</kbd> / <kbd>Ctrl+S</kbd> to promote it to queued.
 - **Queued comments** show `· queued` inside the thread box and a total in the footer (`· 3 queued`). They stay private from your agent until you send them with <kbd>s</kbd>.
 - When no agent is attached, <kbd>Enter</kbd> queues the comment instead. Pressing <kbd>s</kbd> then asks whether to exit and print all queued comments to stdout in Markdown, which is useful for piping or running `/lumiere` without a split pane.
 - Pressing <kbd>q</kbd> while queued comments remain asks whether to send or export them, quit while keeping them saved for later, or cancel.
@@ -41,6 +41,7 @@ Inline thread boxes stay compact so the diff remains easy to scan:
   - Shows up to 8 lines of the anchored code at the top.
   - Renders Markdown including headings, bold, italic, strikethrough, lists, task checkboxes, blockquotes, links, inline code, and syntax-highlighted fenced code blocks.
   - Opens scrolled to the latest reply with a reply box docked at the bottom. Scroll with <kbd>j</kbd>/<kbd>k</kbd>, arrow keys, <kbd>PageUp</kbd>/<kbd>PageDown</kbd>, <kbd>Home</kbd>/<kbd>End</kbd>/<kbd>G</kbd>, or the mouse wheel.
+  - Press <kbd>[</kbd> / <kbd>]</kbd> to switch directly to the previous or next thread without leaving Thread View.
   - Press <kbd>i</kbd>, <kbd>Enter</kbd>, or click the reply box to start typing while keeping the conversation visible above.
 
 <div class="screenshot-grid">
@@ -56,10 +57,17 @@ Inline thread boxes stay compact so the diff remains easy to scan:
 
 ## Resolving and browsing threads
 
-- Press <kbd>x</kbd> on a thread (in the diff view, the Thread View modal, or the Threads list) to **resolve** or **reopen** it. Resolved threads collapse to a single muted line (`✓ resolved · author: ...`). Replying to a resolved thread reopens it automatically.
-- Press <kbd>I</kbd> to open the **Threads list** for the current repository:
-  - Resolved threads are hidden by default (`Threads (2) · 3 resolved hidden`). Press <kbd>r</kbd> to show or hide them.
-  - Press <kbd>Enter</kbd> to open the Thread View modal (closing it returns to the list), <kbd>g</kbd> to jump to the thread's lines in the diff, <kbd>e</kbd> to jump and open the comment box, <kbd>x</kbd> to resolve or reopen, or <kbd>d</kbd> to delete.
+- Press <kbd>x</kbd> on a thread (in the diff view, the Thread View modal, or the Threads inbox) to **resolve** or **reopen** it. Resolved threads collapse to a single muted line (`✓ resolved · author: ...`). Replying to a resolved thread reopens it automatically.
+- Press <kbd>I</kbd> to open the **Threads inbox** for the current repository:
+  - Updates live as agent replies arrive, ordered by latest activity with `Open`, `Unread`, and `Resolved` tabs (<kbd>Tab</kbd>/<kbd>Shift+Tab</kbd>, <kbd>h</kbd>/<kbd>l</kbd>, arrows, or <kbd>1</kbd>–<kbd>3</kbd>).
+  - Each thread card shows your opening question, a short file/line location, and the latest reply colored by agent harness (`pi`, `claude-code`, `agy`, `codex`, and so on).
+  - Agent replies start unread (`●` in the inbox, `· N unread` in the footer, and OSC 7501 program status updates on supporting multiplexers) and are marked read automatically when you open the thread in Thread View, reply, or resolve it. Press <kbd>m</kbd> in the inbox to toggle read/unread manually.
+  - Press <kbd>Enter</kbd> to open the Thread View modal (closing it returns to the same tab), <kbd>g</kbd> to jump to the thread's lines in the diff, <kbd>x</kbd> to resolve or reopen, or <kbd>d</kbd> to delete.
+
+<figure class="screenshot-card">
+  <img src="../assets/screenshots/thread-view.png" alt="Threads inbox modal with Open, Unread, and Resolved tabs" />
+  <figcaption>Press <kbd>I</kbd> to open the live Threads inbox with Open, Unread, and Resolved tabs.</figcaption>
+</figure>
 
 ## How reviews are saved and updated
 

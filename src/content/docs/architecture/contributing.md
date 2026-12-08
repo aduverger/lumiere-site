@@ -56,9 +56,10 @@ Merging changes to `main` in `aduverger/lumiere-site` automatically builds and d
 
 ## Continuous integration and releases
 
-- **`.github/workflows/ci.yml`** runs `cargo fmt --check`, `cargo clippy -- -D warnings` (default and `--no-default-features`), `cargo test` on both `ubuntu-latest` and `macos-latest`, and an MSRV check on Rust `1.97.1`.
+- **`.github/workflows/ci.yml`** runs `cargo fmt --check`, `cargo clippy -- -D warnings` (default and `--no-default-features`), `cargo test` on both `ubuntu-latest` and `macos-latest`, an MSRV check on Rust `1.97.1`, and builds/tests the `@aduverger/pi-lumiere` package in `pi-extension/`.
 - **`.github/workflows/bench.yml`** runs end-to-end PTY benchmarks and Valgrind/Callgrind instruction-count microbenchmarks on pull requests.
 - **`.github/workflows/dependency-review.yml`** runs GitHub Dependency Review on pull requests and fails on moderate or higher advisories.
 - **`.github/workflows/security-audit.yml`** runs a daily RustSec audit (`cargo-audit`) across `Cargo.lock` and opens issues on new advisories.
 - **`.github/workflows/lint-pr-title.yml`** enforces Conventional Commit PR titles so `release-plz` can determine version bumps and generate changelogs.
 - **`.github/workflows/release.yml`** (configured in `release-plz.toml`) uses [`release-plz`](https://release-plz.dev/) to maintain a Release PR bumping `Cargo.toml`, `Cargo.lock`, and `CHANGELOG.md`. Merging a Release PR publishes `lumiere-cli` to crates.io via Trusted Publishing, tags and creates the GitHub Release, builds Linux (`x86_64`, `aarch64`) and macOS (`aarch64`, `x86_64`) binaries with SHA-256 checksums, uploads them to the release, and updates `Formula/lumiere.rb` in `aduverger/homebrew-tap`. It can also be triggered via `workflow_dispatch` with an existing tag to rebuild release assets and update the Homebrew formula.
+- **`.github/workflows/publish-pi.yml`** builds, verifies, and publishes `@aduverger/pi-lumiere` to npm via OIDC Trusted Publishing on `pi-v*` tags.
