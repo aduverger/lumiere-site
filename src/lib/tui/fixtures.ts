@@ -48,7 +48,6 @@ export type ThreadBlock =
 	| { readonly kind: "bullets"; readonly items: readonly (readonly ThreadSegment[])[] }
 	| {
 			readonly kind: "codeblock";
-			readonly language: string;
 			readonly lines: readonly (readonly CodeSpan[])[];
 	  };
 
@@ -972,7 +971,6 @@ export const INITIAL_TWIN_THREADS: readonly TwinThread[] = [
 					},
 					{
 						kind: "codeblock",
-						language: "ts",
 						lines: [
 							[
 								s("const", "kw"),

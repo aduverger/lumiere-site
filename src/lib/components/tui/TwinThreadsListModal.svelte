@@ -254,7 +254,7 @@ function statusGlyph(resolved: boolean, unread: boolean): string {
 
 	.modal-frame {
 		position: relative;
-		width: min(88%, 820px);
+		width: min(88%, 760px);
 		max-height: 78%;
 		min-height: 220px;
 		display: flex;
@@ -380,6 +380,7 @@ function statusGlyph(resolved: boolean, unread: boolean): string {
 	.question {
 		color: var(--text-primary);
 		font-weight: 500;
+		max-width: 56ch;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -396,6 +397,7 @@ function statusGlyph(resolved: boolean, unread: boolean): string {
 		gap: 0.35rem;
 		min-width: 0;
 		padding-left: 1.05rem;
+		padding-right: min(16ch, 22%);
 		color: var(--text-muted);
 		font-size: 0.71rem;
 	}

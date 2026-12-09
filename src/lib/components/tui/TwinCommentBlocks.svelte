@@ -26,7 +26,6 @@ const { blocks, compact = false }: Props = $props();
 			</ul>
 		{:else}
 			<div class="codeblock">
-				<div class="code-lang">{block.language}</div>
 				{#each block.lines as line, lineIndex (lineIndex)}
 					<div class="code-line"><TwinCodeSpans spans={line} /></div>
 				{/each}
@@ -83,13 +82,6 @@ const { blocks, compact = false }: Props = $props();
 		background: var(--surface-code);
 		padding: 0.35rem 0.55rem;
 		overflow-x: auto;
-	}
-
-	.code-lang {
-		color: var(--text-muted);
-		font-style: italic;
-		font-size: 0.68rem;
-		margin-bottom: 0.15rem;
 	}
 
 	.code-line {
