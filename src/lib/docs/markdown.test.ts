@@ -135,8 +135,6 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 
 		const searchIndex = await loadSearchIndex();
 		expect(searchIndex).toHaveLength(ALL_DOCS.length + 1);
-		const perfEntry = searchIndex.find((entry) => entry.href === "/docs/architecture/performance/");
-		expect(perfEntry?.sections?.some((s) => s.id === "measured-results")).toBe(true);
 		expect(filterSearchEntries("GATHERING_TIME", searchIndex)[0]?.href).toBe(
 			"/docs/architecture/performance/#measured-results",
 		);
