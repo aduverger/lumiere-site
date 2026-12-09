@@ -16,6 +16,15 @@
 > **Why `origin/main...-`?**
 > If teammates merge new commits into `origin/main` while you work on a feature branch, `origin/main..-` starts showing their changes alongside yours. Three dots (`origin/main...-`) measure from where your branch split off and include your uncommitted edits, so you only see your own work.
 
+## Switching targets live (`C`)
+
+Press <kbd>C</kbd> inside any local review (including an empty working-tree diff) to open the **Compare** modal without restarting Lumiere:
+
+- **`Branches` tab:** Pick `Working tree`, the detected default base branch (`origin/main`, `main`, etc.), or any other local/remote branch or Jujutsu bookmark (comparing `<branch>...-`). You can also type any custom ref or range (such as `main..HEAD`, `HEAD~3..HEAD`, or a commit SHA) and press <kbd>Enter</kbd>.
+- **`Commits` tab:** When reviewing a range, browse every commit in the range (plus a trailing `workdir` step for uncommitted changes on `-` ranges). Select a commit to enter stacked commit mode, or select `All changes` to return to the combined diff.
+- In multi-repository workspaces, each repository keeps its own active compare target when switching with <kbd>R</kbd>.
+- Live target switching is disabled in GitHub PR mode.
+
 ## Watch mode (`--watch` / `-w`)
 
 Pass `--watch` on the command line, or press <kbd>w</kbd> inside Lumiere, to reload automatically as files change or when you commit or switch branches:
@@ -33,14 +42,15 @@ lumiere diff origin/main...- --watch
 
 ## Stacked commit review (`--stacked`)
 
-Step through a multi-commit branch one commit at a time:
+Step through a multi-commit branch one commit at a time, either from the CLI with `--stacked` or live inside the viewer via <kbd>C</kbd> → **Commits**:
 
 ```bash
 lumiere diff main..feature --stacked
 lumiere diff main...feature --stacked
+lumiere diff origin/main...- --stacked
 ```
 
-- A header bar shows the VCS (`git` or `jj`), commit position (`1/6`), commit ID (plus short change ID in Jujutsu), and commit summary.
+- A header bar shows the VCS (`git` or `jj`), commit position (`1/6`), commit ID (plus short change ID in Jujutsu), and commit summary. On `-` ranges with uncommitted edits, a trailing `working tree` step is included.
 - Press <kbd>Ctrl+L</kbd> and <kbd>Ctrl+H</kbd> (or click `‹` and `›` in the header) to move forward and backward through commits.
 - Empty commits are skipped automatically.
 - Viewed-file and viewed-hunk marks are saved independently for each commit and persist across restarts.

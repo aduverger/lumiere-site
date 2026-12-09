@@ -8,12 +8,12 @@ lumiere [GLOBAL OPTIONS] <COMMAND>
 
 Pass global options **before** the subcommand (`diff`, `thread`, or `review`):
 
-| Flag              | Description                                                                    |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `--config <PATH>` | Path to a JSON config file (overrides `~/.config/lumiere/lumiere.config.json`) |
-| `--vcs <git\|jj>` | Force the version control backend instead of auto-detecting                    |
-| `-h`, `--help`    | Print help                                                                     |
-| `-V`, `--version` | Print version                                                                  |
+| Flag              | Description                                                            |
+| ----------------- | ---------------------------------------------------------------------- |
+| `--config <PATH>` | Path to a TOML config file (overrides `~/.config/lumiere/config.toml`) |
+| `--vcs <git\|jj>` | Force the version control backend instead of auto-detecting            |
+| `-h`, `--help`    | Print help                                                             |
+| `-V`, `--version` | Print version                                                          |
 
 ---
 
@@ -40,7 +40,7 @@ lumiere diff [OPTIONS] [REFERENCE]
 | `-f`, `--file <PATH>`     | Limit the diff to specific file paths (repeatable)                                                                                                                   |
 | `-w`, `--watch`           | Watch the repository and reload automatically on file or VCS changes                                                                                                 |
 | `-t`, `--theme <NAME>`    | Override the color theme (see [Configuration & Themes](configuration.md))                                                                                            |
-| `--stacked`               | Step through a commit range (`A..B` or `A...B`) one commit at a time                                                                                                 |
+| `--stacked`               | Step through a commit range (`A..B`, `A...B`, `A..-`, or `A...-`) one commit at a time                                                                               |
 | `--focus <PATH>`          | Open with the specified file selected first                                                                                                                          |
 | `--origin <OWNER/REPO>`   | GitHub `owner/repo` override when `--pr` is given as a number                                                                                                        |
 | `--wrap`                  | Soft-wrap long diff lines instead of horizontal scrolling                                                                                                            |
