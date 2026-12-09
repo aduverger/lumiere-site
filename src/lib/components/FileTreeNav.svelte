@@ -110,7 +110,11 @@ $effect(() => {
 	</aside>
 {/if}
 
-<div class="collapsed-rail" class:is-desktop-collapsed={!open}>
+<div
+	class="collapsed-rail"
+	class:is-desktop-collapsed={!open}
+	class:is-mobile-open={mobileOpen}
+>
 	<a class="rail-brand" href="/" aria-label="Lumiere home">
 		<img class="rail-brand-mark" src="/brand/logo-dark.svg" alt="lumiere" height="18" />
 		<img
@@ -438,6 +442,10 @@ $effect(() => {
 
 		.rail-brand-wordmark {
 			display: block;
+		}
+
+		.collapsed-rail.is-mobile-open .rail-expand {
+			visibility: hidden;
 		}
 	}
 </style>
