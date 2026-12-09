@@ -88,6 +88,7 @@ describe("Lumiere app shell and homepage", () => {
 				}),
 			)
 			.toHaveAttribute("href", "/docs/");
+		await expect.element(page.getByRole("region", { name: "Demo video" })).not.toBeInTheDocument();
 		expect(getComputedStyle(document.documentElement).backgroundColor).toBe("rgb(17, 20, 24)");
 		expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
 			"https://lumiere.computer/",
@@ -313,7 +314,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
-	it("hides the mini-TUI and demo cue on mobile viewports", async () => {
+	it("replaces the mini-TUI with the demo video and hides the demo cue on mobile viewports", async () => {
 		await page.viewport(390, 844);
 		await renderApp();
 
@@ -321,6 +322,11 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(page.getByRole("region", { name: "Interactive preview" }))
 			.not.toBeInTheDocument();
+		const mobileDemo = page.getByRole("region", { name: "Demo video" });
+		await expect.element(mobileDemo).toBeVisible();
+		const video = mobileDemo.element().querySelector("video");
+		expect(video?.getAttribute("src")).toBe("/assets/demo/lumiere-demo-pi.mp4");
+		expect(video?.getAttribute("poster")).toBe("/assets/demo/lumiere-demo-pi-poster.webp");
 		await expect
 			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
 			.not.toBeInTheDocument();
