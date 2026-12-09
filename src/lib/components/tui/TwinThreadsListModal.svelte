@@ -151,7 +151,7 @@ function statusGlyph(resolved: boolean, unread: boolean): string {
 							<span class="card-meta">
 								<span class="loc">{shortLocation(thread)}</span>
 								<span class="meta-sep" aria-hidden="true">·</span>
-								<span>{messageCountLabel(thread)}</span>
+								<span class="msg-count">{messageCountLabel(thread)}</span>
 								<span class="meta-sep" aria-hidden="true">·</span>
 								<span class="latest">
 									<span class="author" class:is-agent={author.isAgent}>{author.name}:</span>
@@ -405,6 +405,12 @@ function statusGlyph(resolved: boolean, unread: boolean): string {
 	.loc {
 		color: var(--text-secondary);
 		flex-shrink: 0;
+		white-space: nowrap;
+	}
+
+	.msg-count {
+		flex-shrink: 0;
+		white-space: nowrap;
 	}
 
 	.meta-sep {

@@ -611,6 +611,21 @@ $effect(() => {
 		<LumiereTwin />
 	</section>
 
+	<section class="mobile-demo-stage" aria-label="Demo video">
+		<div class="mobile-demo-frame">
+			<video
+				class="mobile-demo-video"
+				src="/assets/demo/lumiere-demo-pi.mp4"
+				poster="/assets/demo/lumiere-demo-pi-poster.webp"
+				controls
+				muted
+				loop
+				playsinline
+				preload="none"
+			></video>
+		</div>
+	</section>
+
 	<section class="band" aria-labelledby="band-diff-chat">
 		<div class="band-head">
 			<h2 id="band-diff-chat">Organized by diff, not one chat stream</h2>
@@ -1265,6 +1280,26 @@ $effect(() => {
 		align-items: center;
 	}
 
+	.mobile-demo-stage {
+		display: none;
+		padding: 0 1.15rem 2.75rem;
+	}
+
+	.mobile-demo-frame {
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--surface-code);
+		overflow: hidden;
+		box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+	}
+
+	.mobile-demo-video {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		background: var(--bg);
+	}
+
 	/* Architectural bands */
 	.band {
 		max-width: 1040px;
@@ -1739,8 +1774,8 @@ $effect(() => {
 			display: none;
 		}
 
-		.preview-stage + .band {
-			border-top: 0;
+		.mobile-demo-stage {
+			display: block;
 		}
 	}
 
