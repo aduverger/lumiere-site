@@ -8,7 +8,7 @@ When you open `lumiere diff`, Lumiere looks for coding agents in the background 
 
 1. It detects the terminal or multiplexer you are running inside.
 2. It finds coding agents working in the repository or workspace you are reviewing (including agents running in a parent workspace directory when reviewing a single repository).
-3. It attaches to the most recently active agent and displays its name (and live status, when supported) in the footer, such as `· pi idle` or `· claude-code`.
+3. It attaches to the most recently active agent and displays its name (and live status, when supported) in the footer, such as `· pi idle` or `· claude`.
 4. While the review stays open, Lumiere keeps the agent's status updated in the background and emits OSC 7501 program status updates when unread thread replies arrive, so multiplexers that support it can surface unread replies automatically.
 
 Press <kbd>A</kbd> at any time to open the **Agents** picker, switch to another running agent, or select `none` to detach.
