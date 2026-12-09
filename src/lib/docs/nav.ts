@@ -30,16 +30,17 @@ export interface LoadedDoc {
 	readonly next: DocNavItem | null;
 }
 
-interface SearchHeading {
+export interface SearchSection {
 	readonly id: string;
-	readonly text: string;
+	readonly heading: string;
+	readonly body?: string;
 }
 
 export interface SearchEntry {
 	readonly title: string;
 	readonly href: string;
 	readonly section: string;
-	readonly headings?: readonly SearchHeading[];
+	readonly sections?: readonly SearchSection[];
 	readonly body?: string;
 }
 
@@ -270,8 +271,8 @@ function scoreSearchEntry(
 		return { score: 80, order, result: toSearchResult(entry) };
 	}
 
-	const matchedHeading = entry.headings?.find((heading) =>
-		heading.text.toLowerCase().includes(normalized),
+	const matchedHeading = entry.sections?.find((section) =>
+		section.heading.toLowerCase().includes(normalized),
 	);
 	if (matchedHeading) {
 		return {
@@ -281,7 +282,7 @@ function scoreSearchEntry(
 				title: entry.title,
 				href: `${entry.href}#${matchedHeading.id}`,
 				section: entry.section,
-				snippet: `§ ${matchedHeading.text}`,
+				snippet: `§ ${matchedHeading.heading}`,
 			},
 		};
 	}
@@ -304,6 +305,27 @@ function scoreSearchEntry(
 					snippet: extractBodySnippet(entry.body, bodyIndex, normalized.length),
 				},
 			};
+		}
+	}
+
+	if (entry.sections) {
+		for (const section of entry.sections) {
+			if (!section.body) {
+				continue;
+			}
+			const bodyIndex = section.body.toLowerCase().indexOf(normalized);
+			if (bodyIndex !== -1) {
+				return {
+					score: 50,
+					order,
+					result: {
+						title: entry.title,
+						href: `${entry.href}#${section.id}`,
+						section: entry.section,
+						snippet: extractBodySnippet(section.body, bodyIndex, normalized.length),
+					},
+				};
+			}
 		}
 	}
 

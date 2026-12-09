@@ -75,11 +75,8 @@ export function loadSearchIndex(): Promise<readonly SearchEntry[]> {
 					title: item.title,
 					href: item.href,
 					section: item.section,
-					headings: rendered.toc.map((heading) => ({
-						id: heading.id,
-						text: heading.text,
-					})),
-					body: rendered.plainText,
+					sections: rendered.sections,
+					body: rendered.leadText || undefined,
 				};
 			}),
 		).then((docEntries) => [HOME_SEARCH_ENTRY, ...docEntries]);

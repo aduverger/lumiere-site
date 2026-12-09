@@ -30,14 +30,19 @@ describe("docs navigation and search", () => {
 				title: "Configuration & Themes",
 				href: "/docs/reference/configuration",
 				section: "Reference",
-				headings: [{ id: "built-in-themes", text: "Built-in themes" }],
-				body: "Theme names are case-insensitive and include catppuccin-mocha.",
+				sections: [
+					{
+						id: "built-in-themes",
+						heading: "Built-in themes",
+						body: "Theme names are case-insensitive and include catppuccin-mocha.",
+					},
+				],
 			},
 			{
 				title: "CLI Reference",
 				href: "/docs/reference/cli",
 				section: "Reference",
-				headings: [{ id: "global-options", text: "Global options" }],
+				sections: [{ id: "global-options", heading: "Global options" }],
 				body: "Override the color theme with --theme catppuccin-mocha before diff.",
 			},
 		];
@@ -51,7 +56,10 @@ describe("docs navigation and search", () => {
 
 		const bodyHit = filterSearchEntries("catppuccin-mocha", corpus);
 		expect(bodyHit).toHaveLength(2);
+		expect(bodyHit[0]?.href).toBe("/docs/reference/configuration#built-in-themes");
 		expect(bodyHit[0]?.snippet).toContain("catppuccin-mocha");
+		expect(bodyHit[1]?.href).toBe("/docs/reference/cli");
+		expect(bodyHit[1]?.snippet).toContain("catppuccin-mocha");
 
 		expect(filterSearchEntries("no-such-page-xyz", corpus)).toEqual([]);
 	});
