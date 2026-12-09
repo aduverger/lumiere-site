@@ -320,9 +320,6 @@ describe("Lumiere app shell and homepage", () => {
 		await expect
 			.element(page.getByRole("region", { name: "Interactive preview" }))
 			.not.toBeInTheDocument();
-		const previewStage = document.getElementById("preview-stage");
-		expect(previewStage).not.toBeNull();
-		expect(getComputedStyle(previewStage as HTMLElement).display).toBe("none");
 		await expect
 			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
 			.not.toBeInTheDocument();

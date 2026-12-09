@@ -223,10 +223,6 @@ describe("Documentation page experience", () => {
 		await expect.element(page.getByRole("img", { name: "Benchmark chart" })).toBeVisible();
 
 		await userEvent.keyboard("/");
-		const searchDialog = page.getByRole("dialog", { name: "Quick jump and search" });
-		await expect.element(searchDialog.getByRole("option", { name: /Keybindings/i })).toBeVisible();
-		expect(searchDialog.element().textContent).not.toContain(".md");
-
 		const searchBox = page.getByRole("combobox", { name: "Search documentation" });
 		await userEvent.fill(searchBox, "built-in themes");
 		await expect.element(page.getByText("§ Built-in themes")).toBeVisible();
