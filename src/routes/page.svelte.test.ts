@@ -259,6 +259,7 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(threadView.getByText(/4 comments/)).toBeVisible();
 		await expect.element(threadView.getByText(/Free shipping from 50 EUR/i)).toBeVisible();
 		await expect.element(threadView.getByText(/net\.amount/)).toBeVisible();
+		await expect.element(threadView.getByText("ts", { exact: true })).not.toBeInTheDocument();
 		const anchorPreview = threadView.element().querySelector<HTMLElement>(".anchor-preview");
 		expect(anchorPreview).not.toBeNull();
 		if (anchorPreview) {

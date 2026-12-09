@@ -92,12 +92,12 @@ lumiere thread reply <THREAD_ID> (--body <TEXT> | --stdin) [--repo <PATH>] [--au
 
 Appends a reply to an open thread. If Lumiere is open, the reply appears live in the UI.
 
-| Option            | Description                                                      |
-| ----------------- | ---------------------------------------------------------------- |
-| `--body <TEXT>`   | Reply body text (cannot be combined with `--stdin`)              |
-| `--stdin`         | Read reply body from standard input                              |
-| `--repo <PATH>`   | Repository or workspace folder path (default: current directory) |
-| `--author <NAME>` | Author name recorded on the reply (default: `agent`)             |
+| Option            | Description                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--body <TEXT>`   | Reply body text (cannot be combined with `--stdin`)                                                                                                |
+| `--stdin`         | Read reply body from standard input                                                                                                                |
+| `--repo <PATH>`   | Repository or workspace folder path (default: current directory)                                                                                   |
+| `--author <NAME>` | Author name recorded on the reply (auto-detected from the calling agent if omitted, falling back to `agent`; known harness aliases are normalized) |
 
 Returns an error for unknown thread IDs, resolved threads, empty replies, or threads that only contain unsent drafts.
 
