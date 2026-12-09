@@ -258,8 +258,10 @@ describe("Documentation page experience", () => {
 			.element(page.getByRole("heading", { name: "Configuration & Themes" }))
 			.toBeVisible();
 
-		await page.getByRole("button", { name: "Show file tree" }).click();
+		const showTreeButton = page.getByRole("button", { name: "Show file tree" });
+		await showTreeButton.click();
 		await expect.element(nav).toBeVisible();
+		await expect.element(showTreeButton).not.toBeInTheDocument();
 		expect(document.body.style.overflow).toBe("hidden");
 
 		const preventNav = (event: MouseEvent): void => {
@@ -274,6 +276,7 @@ describe("Documentation page experience", () => {
 			window.removeEventListener("click", preventNav);
 		}
 		await expect.element(nav).not.toBeInTheDocument();
+		await expect.element(showTreeButton).toBeVisible();
 		expect(document.body.style.overflow).toBe("");
 
 		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
