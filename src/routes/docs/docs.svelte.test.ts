@@ -20,7 +20,7 @@ const SAMPLE_DOC: LoadedDoc = {
 		{
 			kind: "html",
 			html: `
-<p>Configure Lumiere in <code>lumiere.config.json</code>.</p>
+<p>Configure Lumiere in <code>config.toml</code>.</p>
 <h2 id="built-in-themes" class="doc-heading">Built-in themes<a class="doc-heading-anchor" href="#built-in-themes">#</a></h2>
 <div class="doc-codeblock">
 	<div class="doc-codeblock-header">

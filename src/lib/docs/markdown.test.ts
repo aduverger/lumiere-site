@@ -144,9 +144,7 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 			"Lumiere runs on Linux and macOS. Building from source requires Rust 1.97.1 or later.",
 		);
 		expect(
-			filterSearchEntries("~/.config/lumiere/lumiere.config.json", searchIndex).map(
-				(hit) => hit.href,
-			),
+			filterSearchEntries("~/.config/lumiere/config.toml", searchIndex).map((hit) => hit.href),
 		).toContain("/docs/reference/configuration/#configuration-file");
 		expect(filterSearchEntries("--config <PATH>", searchIndex).map((hit) => hit.href)).toContain(
 			"/docs/reference/cli/#global-options",

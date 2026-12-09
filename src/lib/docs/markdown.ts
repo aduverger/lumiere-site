@@ -11,7 +11,7 @@ export interface RenderedDocContent {
 	readonly sections: readonly SearchSection[];
 }
 
-const SUPPORTED_LANGS = ["bash", "json", "rust", "ini"] as const;
+const SUPPORTED_LANGS = ["bash", "json", "rust", "ini", "toml"] as const;
 type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
 const LANG_ALIASES: Record<string, SupportedLang> = {
@@ -25,6 +25,7 @@ const LANG_ALIASES: Record<string, SupportedLang> = {
 	rs: "rust",
 	ini: "ini",
 	conf: "ini",
+	toml: "toml",
 };
 
 const INSTALL_TABS_MARKER = /<!--\s*lumiere:install-tabs\s*-->/g;
