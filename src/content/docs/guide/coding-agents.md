@@ -98,12 +98,12 @@ If your coding agent runs shell commands inside a filesystem sandbox that only m
 
 In Antigravity's terminal sandbox, allowlisting `command(lumiere ...)` only auto-approves running the command without prompting; it does not mount extra directories read-write inside the sandbox. Because Lumiere's state directory is outside your workspace, `/tmp`, and Antigravity's brain/scratch directories, the first sandboxed run fails with `Read-only file system (os error 30)` before the agent retries with `BypassSandbox: true`.
 
-To let `lumiere` write replies directly inside the sandbox, add an absolute-path `write_file` allow rule for Lumiere's state directory in `~/.gemini/antigravity-cli/settings.json` (replace `/home/<user>` with your home directory, or use `/Users/<user>/Library/Application Support/lumiere/*` on macOS):
+To auto-approve `lumiere` commands and let them write replies directly inside the sandbox, add both rules to `~/.gemini/antigravity-cli/settings.json` (replace `/home/<user>` with your home directory, or use `/Users/<user>/Library/Application Support/lumiere` on macOS):
 
 ```json
 {
 	"permissions": {
-		"allow": ["write_file(/home/<user>/.local/state/lumiere/*)"]
+		"allow": ["write_file(/home/<user>/.local/state/lumiere)", "command(lumiere)"]
 	}
 }
 ```
