@@ -59,13 +59,12 @@ const SAMPLE_SEARCH_ENTRIES: readonly SearchEntry[] = [
 		title: "Home",
 		href: "/",
 		section: "Site",
-		subtitle: "Overview",
+		body: "Overview, install, and interactive TUI",
 	},
 	{
 		title: "Configuration & Themes",
 		href: "/docs/reference/configuration/",
 		section: "Reference",
-		subtitle: "reference/configuration.md",
 		headings: [{ id: "built-in-themes", text: "Built-in themes" }],
 		body: "Choose from catppuccin-mocha, lumiere-dark, and flexoki.",
 	},
@@ -73,7 +72,6 @@ const SAMPLE_SEARCH_ENTRIES: readonly SearchEntry[] = [
 		title: "Keybindings",
 		href: "/docs/reference/keybindings/",
 		section: "Reference",
-		subtitle: "reference/keybindings.md",
 		headings: [{ id: "review-threads", text: "Review threads" }],
 		body: "Press Alt+Enter to save a comment as queued.",
 	},
@@ -91,7 +89,11 @@ function renderDocsApp(onNavigate: (href: string) => void = () => {}) {
 					get open() {
 						return shell.sidebarOpen;
 					},
+					get mobileOpen() {
+						return shell.mobileSidebarOpen;
+					},
 					onToggle: () => shell.toggleSidebar(),
+					onCloseMobile: () => shell.closeMobileSidebar(),
 				},
 			});
 			const docInstance = mount(DocPage, {
@@ -221,11 +223,58 @@ describe("Documentation page experience", () => {
 		await expect.element(page.getByRole("img", { name: "Benchmark chart" })).toBeVisible();
 
 		await userEvent.keyboard("/");
+		const searchDialog = page.getByRole("dialog", { name: "Quick jump and search" });
+		await expect.element(searchDialog.getByRole("option", { name: /Keybindings/i })).toBeVisible();
+		expect(searchDialog.element().textContent).not.toContain(".md");
+
 		const searchBox = page.getByRole("combobox", { name: "Search documentation" });
 		await userEvent.fill(searchBox, "built-in themes");
 		await expect.element(page.getByText("§ Built-in themes")).toBeVisible();
 		await userEvent.keyboard("{Enter}");
 
 		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/configuration/#built-in-themes");
+	});
+
+	it("keeps the docs sidebar closed by default on mobile and closes the drawer on page click, backdrop tap, or Escape", async () => {
+		await page.viewport(390, 844);
+		await renderDocsApp();
+
+		const nav = page.getByRole("complementary", { name: "Documentation navigation" });
+		await expect.element(nav).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("heading", { name: "Configuration & Themes" }))
+			.toBeVisible();
+
+		await page.getByRole("button", { name: "Show file tree" }).click();
+		await expect.element(nav).toBeVisible();
+		expect(document.body.style.overflow).toBe("hidden");
+
+		const preventNav = (event: MouseEvent): void => {
+			if (event.target instanceof Element && event.target.closest("a[href]")) {
+				event.preventDefault();
+			}
+		};
+		window.addEventListener("click", preventNav);
+		try {
+			await nav.getByRole("link", { name: "Quick Start" }).click();
+		} finally {
+			window.removeEventListener("click", preventNav);
+		}
+		await expect.element(nav).not.toBeInTheDocument();
+		expect(document.body.style.overflow).toBe("");
+
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await statusbar.getByRole("button", { name: "Toggle file tree" }).click();
+		await expect.element(nav).toBeVisible();
+
+		await page
+			.getByRole("button", { name: "Close documentation navigation" })
+			.click({ position: { x: 360, y: 200 } });
+		await expect.element(nav).not.toBeInTheDocument();
+
+		await statusbar.getByRole("button", { name: "Toggle file tree" }).click();
+		await expect.element(nav).toBeVisible();
+		await userEvent.keyboard("{Escape}");
+		await expect.element(nav).not.toBeInTheDocument();
 	});
 });

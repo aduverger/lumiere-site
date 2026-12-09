@@ -1,22 +1,71 @@
 <script lang="ts">
 import { type DocNavSection, normalizeDocPath } from "#lib/docs/nav.ts";
+import { MOBILE_DOCS_MEDIA_QUERY } from "#lib/shell/shell.svelte.ts";
 
 interface Props {
 	sections: readonly DocNavSection[];
 	currentPath: string;
 	open: boolean;
+	mobileOpen?: boolean;
 	onToggle: () => void;
+	onCloseMobile?: () => void;
 }
 
-const { sections, currentPath, open, onToggle }: Props = $props();
+const {
+	sections,
+	currentPath,
+	open,
+	mobileOpen = false,
+	onToggle,
+	onCloseMobile,
+}: Props = $props();
 
 const normalizedPath = $derived(normalizeDocPath(currentPath));
+
+$effect(() => {
+	if (!mobileOpen || typeof window === "undefined") {
+		return;
+	}
+	const media = window.matchMedia(MOBILE_DOCS_MEDIA_QUERY);
+	const syncLock = (): void => {
+		if (!media.matches) {
+			onCloseMobile?.();
+			return;
+		}
+		document.body.style.overflow = "hidden";
+	};
+	syncLock();
+	media.addEventListener("change", syncLock);
+	return () => {
+		media.removeEventListener("change", syncLock);
+		document.body.style.overflow = "";
+	};
+});
 </script>
 
-{#if open}
-	<aside class="tree" aria-label="Documentation navigation">
+{#if mobileOpen}
+	<button
+		type="button"
+		class="mobile-backdrop"
+		aria-label="Close documentation navigation"
+		onclick={() => onCloseMobile?.()}
+	></button>
+{/if}
+
+{#if open || mobileOpen}
+	<aside
+		class="tree"
+		class:is-desktop-open={open}
+		class:is-mobile-open={mobileOpen}
+		aria-label="Documentation navigation"
+	>
 		<div class="tree-header">
-			<a class="tree-brand" href="/" aria-label="Lumiere home">
+			<a
+				class="tree-brand"
+				href="/"
+				aria-label="Lumiere home"
+				onclick={() => onCloseMobile?.()}
+			>
 				<img src="/brand/logo-wordmark-dark.svg" alt="lumiere" height="19" />
 			</a>
 			<button
@@ -47,6 +96,7 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 									class:is-active={active}
 									href={item.href}
 									aria-current={active ? "page" : undefined}
+									onclick={() => onCloseMobile?.()}
 								>
 									<span class="marker" class:is-active={active} aria-hidden="true"></span>
 									<span class="item-label">{item.title}</span>
@@ -58,40 +108,50 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 			{/each}
 		</nav>
 	</aside>
-{:else}
-	<div class="collapsed-rail">
-		<a class="rail-brand" href="/" aria-label="Lumiere home">
-			<img src="/brand/logo-dark.svg" alt="lumiere" height="18" />
-		</a>
-		<button
-			type="button"
-			class="rail-expand"
-			aria-label="Show file tree"
-			title="Show file tree (Tab)"
-			onclick={onToggle}
-		>
-			<img class="rail-mark" src="/brand/logo-dark.svg" alt="" height="18" aria-hidden="true" />
-			<svg
-				class="rail-icon"
-				viewBox="0 0 16 16"
-				width="16"
-				height="16"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.4"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<rect x="2" y="2.5" width="12" height="11" rx="1.5" />
-				<path d="M6 2.5v11" />
-				<path d="M9.2 6.5 11.2 8l-2 1.5" />
-			</svg>
-		</button>
-	</div>
 {/if}
 
+<div class="collapsed-rail" class:is-desktop-collapsed={!open}>
+	<a class="rail-brand" href="/" aria-label="Lumiere home">
+		<img class="rail-brand-mark" src="/brand/logo-dark.svg" alt="lumiere" height="18" />
+		<img
+			class="rail-brand-wordmark"
+			src="/brand/logo-wordmark-dark.svg"
+			alt="lumiere"
+			height="19"
+		/>
+	</a>
+	<button
+		type="button"
+		class="rail-expand"
+		aria-label="Show file tree"
+		title="Show file tree (Tab)"
+		onclick={onToggle}
+	>
+		<img class="rail-mark" src="/brand/logo-dark.svg" alt="" height="18" aria-hidden="true" />
+		<svg
+			class="rail-icon"
+			viewBox="0 0 16 16"
+			width="16"
+			height="16"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.4"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+			<path d="M6 2.5v11" />
+			<path d="M9.2 6.5 11.2 8l-2 1.5" />
+		</svg>
+	</button>
+</div>
+
 <style>
+	.mobile-backdrop {
+		display: none;
+	}
+
 	.tree {
 		position: sticky;
 		top: 0;
@@ -102,6 +162,10 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		background: var(--bg);
 		display: flex;
 		flex-direction: column;
+	}
+
+	.tree:not(.is-desktop-open) {
+		display: none;
 	}
 
 	.tree-header {
@@ -234,12 +298,20 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 		background: var(--bg);
 	}
 
+	.collapsed-rail:not(.is-desktop-collapsed) {
+		display: none;
+	}
+
 	.rail-brand {
 		display: none;
 		align-items: center;
 		justify-content: center;
 		width: 30px;
 		height: 30px;
+	}
+
+	.rail-brand-wordmark {
+		display: none;
 	}
 
 	.rail-expand {
@@ -312,23 +384,60 @@ const normalizedPath = $derived(normalizeDocPath(currentPath));
 	}
 
 	@media (max-width: 860px) {
-		.tree {
-			position: static;
-			height: auto;
-			width: 100%;
-			border-right: 0;
-			border-bottom: 1px solid var(--border-subtle);
+		.mobile-backdrop {
+			display: block;
+			position: fixed;
+			inset: 0 0 var(--statusbar-height) 0;
+			z-index: 25;
+			border: 0;
+			padding: 0;
+			background: rgba(0, 0, 0, 0.58);
+			cursor: pointer;
 		}
 
-		.collapsed-rail {
+		.tree,
+		.tree:not(.is-desktop-open) {
+			display: none;
+		}
+
+		.tree.is-mobile-open {
+			display: flex;
+			position: fixed;
+			top: 0;
+			bottom: var(--statusbar-height);
+			left: 0;
+			z-index: 30;
+			width: min(300px, 86vw);
+			height: auto;
+			border-right: 1px solid var(--border-subtle);
+			border-bottom: 0;
+			box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+		}
+
+		.collapsed-rail,
+		.collapsed-rail:not(.is-desktop-collapsed) {
+			display: flex;
 			position: static;
 			height: auto;
 			width: 100%;
 			flex-direction: row;
 			justify-content: space-between;
-			padding: 0.6rem 1rem;
+			padding: 0.9rem 1rem;
 			border-right: 0;
 			border-bottom: 1px solid var(--border-subtle);
+		}
+
+		.rail-brand {
+			width: auto;
+			height: auto;
+		}
+
+		.rail-brand-mark {
+			display: none;
+		}
+
+		.rail-brand-wordmark {
+			display: block;
 		}
 	}
 </style>

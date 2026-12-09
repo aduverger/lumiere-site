@@ -39,7 +39,6 @@ export interface SearchEntry {
 	readonly title: string;
 	readonly href: string;
 	readonly section: string;
-	readonly subtitle: string;
 	readonly headings?: readonly SearchHeading[];
 	readonly body?: string;
 }
@@ -48,7 +47,6 @@ export interface SearchResult {
 	readonly title: string;
 	readonly href: string;
 	readonly section: string;
-	readonly subtitle: string;
 	readonly snippet?: string;
 }
 
@@ -192,7 +190,7 @@ export const HOME_SEARCH_ENTRY: SearchEntry = {
 	title: "Home",
 	href: "/",
 	section: "Site",
-	subtitle: "Overview, install, and interactive TUI",
+	body: "Overview, install, and interactive TUI",
 };
 
 const DEFAULT_SEARCH_ENTRIES: readonly SearchEntry[] = [
@@ -201,7 +199,6 @@ const DEFAULT_SEARCH_ENTRIES: readonly SearchEntry[] = [
 		title: item.title,
 		href: item.href,
 		section: item.section,
-		subtitle: item.file,
 	})),
 ];
 
@@ -284,16 +281,12 @@ function scoreSearchEntry(
 				title: entry.title,
 				href: `${entry.href}#${matchedHeading.id}`,
 				section: entry.section,
-				subtitle: entry.subtitle,
 				snippet: `§ ${matchedHeading.text}`,
 			},
 		};
 	}
 
-	if (
-		entry.section.toLowerCase().includes(normalized) ||
-		entry.subtitle.toLowerCase().includes(normalized)
-	) {
+	if (entry.section.toLowerCase().includes(normalized)) {
 		return { score: 60, order, result: toSearchResult(entry) };
 	}
 
@@ -308,7 +301,6 @@ function scoreSearchEntry(
 					title: entry.title,
 					href: entry.href,
 					section: entry.section,
-					subtitle: entry.subtitle,
 					snippet: extractBodySnippet(entry.body, bodyIndex, normalized.length),
 				},
 			};
@@ -323,7 +315,6 @@ function toSearchResult(entry: SearchEntry): SearchResult {
 		title: entry.title,
 		href: entry.href,
 		section: entry.section,
-		subtitle: entry.subtitle,
 	};
 }
 

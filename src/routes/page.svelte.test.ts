@@ -33,7 +33,11 @@ function renderDocsShell(onNavigate: (href: string) => void = () => {}) {
 					get open() {
 						return shell.sidebarOpen;
 					},
+					get mobileOpen() {
+						return shell.mobileSidebarOpen;
+					},
 					onToggle: () => shell.toggleSidebar(),
+					onCloseMobile: () => shell.closeMobileSidebar(),
 				},
 			});
 			return () => {
@@ -112,6 +116,8 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(searchTrigger).toHaveFocus();
 
 		await userEvent.keyboard("/");
+		const dialog = page.getByRole("dialog", { name: "Quick jump and search" });
+		expect(dialog.element().textContent).not.toContain(".md");
 		await userEvent.fill(searchBox, "intro");
 		await expect.element(page.getByRole("option", { name: /Introduction/i })).toBeVisible();
 		await userEvent.keyboard("{Enter}");
@@ -306,7 +312,30 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
+	it("hides the mini-TUI and demo cue on mobile viewports", async () => {
+		await page.viewport(390, 844);
+		await renderApp();
+
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect
+			.element(page.getByRole("region", { name: "Interactive preview" }))
+			.not.toBeInTheDocument();
+		const previewStage = document.getElementById("preview-stage");
+		expect(previewStage).not.toBeNull();
+		expect(getComputedStyle(previewStage as HTMLElement).display).toBe("none");
+		await expect
+			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
+			.not.toBeInTheDocument();
+
+		window.scrollTo({ top: 600, behavior: "instant" });
+		window.dispatchEvent(new Event("scroll"));
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.not.toBeInTheDocument();
+	});
+
 	it("toggles FileTreeNav on /docs via Tab, shows { / } pager in StatusBar, and highlights the active doc", async () => {
+		await page.viewport(1280, 820);
 		const onNavigate = vi.fn();
 		await renderDocsShell(onNavigate);
 
