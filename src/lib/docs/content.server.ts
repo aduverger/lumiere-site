@@ -75,7 +75,6 @@ export function loadSearchIndex(): Promise<readonly SearchEntry[]> {
 					title: item.title,
 					href: item.href,
 					section: item.section,
-					subtitle: item.file,
 					headings: rendered.toc.map((heading) => ({
 						id: heading.id,
 						text: heading.text,

@@ -465,7 +465,8 @@ $effect(() => {
 	}
 
 	const updateDemoCue = (): void => {
-		if (stage.getBoundingClientRect().top > 40) {
+		const rect = stage.getBoundingClientRect();
+		if (rect.height > 0 && rect.top > 40) {
 			shell.setScrollToDemo(scrollToTui);
 		} else {
 			shell.clearScrollToDemo(scrollToTui);
@@ -1733,6 +1734,16 @@ $effect(() => {
 		}
 	}
 
+	@media (max-width: 820px) {
+		.preview-stage {
+			display: none;
+		}
+
+		.preview-stage + .band {
+			border-top: 0;
+		}
+	}
+
 	@media (max-width: 780px) {
 		.compare-diagram,
 		.perf-grid {
@@ -1741,10 +1752,6 @@ $effect(() => {
 
 		.band {
 			padding: 3.5rem 1.15rem;
-		}
-
-		.preview-stage {
-			padding: 0.75rem 0.75rem;
 		}
 	}
 </style>

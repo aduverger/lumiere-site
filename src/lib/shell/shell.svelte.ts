@@ -22,14 +22,22 @@ export interface DocSectionNav {
 	readonly step: (delta: 1 | -1) => void;
 }
 
+export const MOBILE_DOCS_MEDIA_QUERY = "(max-width: 860px)";
+
+function isMobileDocsViewport(): boolean {
+	return typeof window !== "undefined" && window.matchMedia(MOBILE_DOCS_MEDIA_QUERY).matches;
+}
+
 class ShellController {
 	searchOpen = $state<boolean>(false);
 	sidebarOpen = $state<boolean>(true);
+	mobileSidebarOpen = $state<boolean>(false);
 	activeTui = $state.raw<ActiveTuiBridge | null>(null);
 	docSectionNav = $state.raw<DocSectionNav | null>(null);
 	scrollToDemo = $state.raw<(() => void) | null>(null);
 
 	openSearch(): void {
+		this.mobileSidebarOpen = false;
 		this.searchOpen = true;
 	}
 
@@ -38,7 +46,15 @@ class ShellController {
 	}
 
 	toggleSidebar(): void {
-		this.sidebarOpen = !this.sidebarOpen;
+		if (isMobileDocsViewport()) {
+			this.mobileSidebarOpen = !this.mobileSidebarOpen;
+		} else {
+			this.sidebarOpen = !this.sidebarOpen;
+		}
+	}
+
+	closeMobileSidebar(): void {
+		this.mobileSidebarOpen = false;
 	}
 
 	setActiveTui(bridge: ActiveTuiBridge | null): void {
@@ -74,6 +90,7 @@ class ShellController {
 	reset(): void {
 		this.searchOpen = false;
 		this.sidebarOpen = true;
+		this.mobileSidebarOpen = false;
 		this.activeTui = null;
 		this.docSectionNav = null;
 		this.scrollToDemo = null;

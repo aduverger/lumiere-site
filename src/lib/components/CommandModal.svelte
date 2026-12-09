@@ -190,7 +190,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 										<span class="result-dot" class:is-selected={selected} aria-hidden="true"></span>
 										<span class="result-title">{entry.title}</span>
 									</span>
-									<span class="result-meta">{entry.section} · {entry.subtitle}</span>
+									<span class="result-meta">{entry.section}</span>
 								</span>
 								{#if entry.snippet}
 									<span class="result-snippet">{entry.snippet}</span>

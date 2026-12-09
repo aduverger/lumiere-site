@@ -31,13 +31,24 @@ const docSectionNav = $derived(isDocsRoute ? shell.docSectionNav : null);
 let lastPath: string | undefined;
 
 $effect(() => {
-	if (lastPath !== undefined && lastPath !== currentPath && shell.searchOpen) {
-		shell.closeSearch();
+	if (lastPath !== undefined && lastPath !== currentPath) {
+		if (shell.searchOpen) {
+			shell.closeSearch();
+		}
+		if (shell.mobileSidebarOpen) {
+			shell.closeMobileSidebar();
+		}
 	}
 	lastPath = currentPath;
 });
 
 function handleWindowKeydown(event: KeyboardEvent): void {
+	if (event.key === "Escape" && !shell.searchOpen && isDocsRoute && shell.mobileSidebarOpen) {
+		event.preventDefault();
+		shell.closeMobileSidebar();
+		return;
+	}
+
 	if (!shell.searchOpen && !isDocsRoute && shell.activeTui?.handleKeydown(event)) {
 		event.preventDefault();
 		return;

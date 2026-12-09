@@ -17,7 +17,9 @@ const { children }: Props = $props();
 		sections={DOCS_NAV}
 		currentPath={page.url.pathname}
 		open={shell.sidebarOpen}
+		mobileOpen={shell.mobileSidebarOpen}
 		onToggle={() => shell.toggleSidebar()}
+		onCloseMobile={() => shell.closeMobileSidebar()}
 	/>
 
 	<main class="docs-content">
