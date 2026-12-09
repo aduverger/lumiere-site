@@ -85,6 +85,31 @@ echo "Multiline reply" | lumiere thread reply <thread-id> --stdin [--repo PATH]
 
 > **Drafts stay private:** Queued comments you have not sent yet are hidden from `lumiere thread list`, `show`, and `reply`. Resolved threads reject new agent replies until you reopen them.
 
+## Harness sandboxes and permissions
+
+Because Lumiere stores review threads outside your repository working tree so `git status` stays clean, commands that write replies (such as `lumiere thread reply`) need write access to Lumiere's state directory:
+
+- **Linux:** `~/.local/state/lumiere` (or `$XDG_STATE_HOME/lumiere` if set)
+- **macOS:** `~/Library/Application Support/lumiere`
+
+If your coding agent runs shell commands inside a filesystem sandbox that only mounts your workspace and `/tmp` read-write, `lumiere thread reply` can fail on the first attempt even when `lumiere` commands are allowlisted.
+
+### Antigravity (`agy`)
+
+In Antigravity's terminal sandbox, allowlisting `command(lumiere ...)` only auto-approves running the command without prompting; it does not mount extra directories read-write inside the sandbox. Because Lumiere's state directory is outside your workspace, `/tmp`, and Antigravity's brain/scratch directories, the first sandboxed run fails with `Read-only file system (os error 30)` before the agent retries with `BypassSandbox: true`.
+
+To let `lumiere` write replies directly inside the sandbox, add an absolute-path `write_file` allow rule for Lumiere's state directory in `~/.gemini/antigravity-cli/settings.json` (replace `/home/<user>` with your home directory, or use `/Users/<user>/Library/Application Support/lumiere/*` on macOS):
+
+```json
+{
+	"permissions": {
+		"allow": ["write_file(/home/<user>/.local/state/lumiere/*)"]
+	}
+}
+```
+
+See Antigravity's [Terminal Sandbox](https://antigravity.google/docs/sandbox) and [Permissions](https://antigravity.google/docs/permissions) documentation for details on allow rules and sandbox mounts.
+
 ## Using `/lumiere` in `pi`
 
 After installing `@aduverger/pi-lumiere` (see [Installing the `pi` extension](../getting-started/installation.md#installing-the-pi-extension)):

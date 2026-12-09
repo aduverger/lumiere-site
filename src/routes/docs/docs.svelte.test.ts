@@ -65,15 +65,25 @@ const SAMPLE_SEARCH_ENTRIES: readonly SearchEntry[] = [
 		title: "Configuration & Themes",
 		href: "/docs/reference/configuration/",
 		section: "Reference",
-		headings: [{ id: "built-in-themes", text: "Built-in themes" }],
-		body: "Choose from catppuccin-mocha, lumiere-dark, and flexoki.",
+		sections: [
+			{
+				id: "built-in-themes",
+				heading: "Built-in themes",
+				body: "Choose from catppuccin-mocha, lumiere-dark, and flexoki.",
+			},
+		],
 	},
 	{
 		title: "Keybindings",
 		href: "/docs/reference/keybindings/",
 		section: "Reference",
-		headings: [{ id: "review-threads", text: "Review threads" }],
-		body: "Press Alt+Enter to save a comment as queued.",
+		sections: [
+			{
+				id: "review-threads",
+				heading: "Review threads",
+				body: "Press Alt+Enter to save a comment as queued.",
+			},
+		],
 	},
 ];
 
@@ -229,6 +239,13 @@ describe("Documentation page experience", () => {
 		await userEvent.keyboard("{Enter}");
 
 		expect(onNavigate).toHaveBeenCalledWith("/docs/reference/configuration/#built-in-themes");
+
+		await userEvent.keyboard("/");
+		await userEvent.fill(searchBox, "Alt+Enter");
+		await expect.element(page.getByText(/save a comment as queued/)).toBeVisible();
+		await userEvent.keyboard("{Enter}");
+
+		expect(onNavigate).toHaveBeenLastCalledWith("/docs/reference/keybindings/#review-threads");
 	});
 
 	it("keeps the docs sidebar closed by default on mobile and closes the drawer on page click, backdrop tap, or Escape", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadDocByHref, loadSearchIndex } from "./content.server.ts";
 import { renderDocMarkdown, resolveAssetSrc, resolveDocHref, slugifyHeading } from "./markdown.ts";
-import { ALL_DOCS } from "./nav.ts";
+import { ALL_DOCS, filterSearchEntries } from "./nav.ts";
 
 describe("docs markdown and Shiki pipeline", () => {
 	it("generates GitHub-compatible heading slugs", () => {
@@ -136,20 +136,31 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 		const searchIndex = await loadSearchIndex();
 		expect(searchIndex).toHaveLength(ALL_DOCS.length + 1);
 		const perfEntry = searchIndex.find((entry) => entry.href === "/docs/architecture/performance/");
-		expect(perfEntry?.headings?.some((h) => h.id === "measured-results")).toBe(true);
-		expect(perfEntry?.body).toContain("GATHERING_TIME");
+		expect(perfEntry?.sections?.some((s) => s.id === "measured-results")).toBe(true);
+		expect(filterSearchEntries("GATHERING_TIME", searchIndex)[0]?.href).toBe(
+			"/docs/architecture/performance/#measured-results",
+		);
 
 		const installDoc = loadedDocs.get("/docs/getting-started/installation/");
 		expect(installDoc?.description).toBe(
 			"Lumiere runs on Linux and macOS. Building from source requires Rust 1.97.1 or later.",
 		);
-		const configEntry = searchIndex.find(
-			(entry) => entry.href === "/docs/reference/configuration/",
+		expect(
+			filterSearchEntries("~/.config/lumiere/lumiere.config.json", searchIndex).map(
+				(hit) => hit.href,
+			),
+		).toContain("/docs/reference/configuration/#configuration-file");
+		expect(filterSearchEntries("--config <PATH>", searchIndex).map((hit) => hit.href)).toContain(
+			"/docs/reference/cli/#global-options",
 		);
-		expect(configEntry?.body).toContain("~/.config/lumiere/lumiere.config.json");
-		const cliEntry = searchIndex.find((entry) => entry.href === "/docs/reference/cli/");
-		expect(cliEntry?.body).toContain("--config <PATH>");
-		const targetsEntry = searchIndex.find((entry) => entry.href === "/docs/guide/review-targets/");
-		expect(targetsEntry?.body).toContain("HEAD~2");
+		expect(filterSearchEntries("HEAD~2", searchIndex).map((hit) => hit.href)).toContain(
+			"/docs/guide/review-targets/#git-and-jujutsu-vcs",
+		);
+		const sandboxErrorHits = filterSearchEntries(
+			"Read-only file system (os error 30)",
+			searchIndex,
+		);
+		expect(sandboxErrorHits[0]?.href).toBe("/docs/guide/coding-agents/#antigravity-agy");
+		expect(sandboxErrorHits[0]?.snippet).toContain("Read-only file system (os error 30)");
 	});
 });

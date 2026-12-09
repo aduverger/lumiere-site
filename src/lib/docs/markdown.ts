@@ -1,13 +1,14 @@
 import { Marked, type Tokens } from "marked";
 import { createHighlighter, type Highlighter } from "shiki";
-import { type DocBlock, type DocHeading, findDocByFile } from "./nav.ts";
+import { type DocBlock, type DocHeading, findDocByFile, type SearchSection } from "./nav.ts";
 import { LUMIERE_DARK_THEME } from "./shiki-themes.ts";
 
 export interface RenderedDocContent {
 	readonly description: string;
 	readonly blocks: readonly DocBlock[];
 	readonly toc: readonly DocHeading[];
-	readonly plainText: string;
+	readonly leadText: string;
+	readonly sections: readonly SearchSection[];
 }
 
 const SUPPORTED_LANGS = ["bash", "json", "rust", "ini"] as const;
@@ -29,6 +30,7 @@ const LANG_ALIASES: Record<string, SupportedLang> = {
 const INSTALL_TABS_MARKER = /<!--\s*lumiere:install-tabs\s*-->/g;
 const ALERT_RE = /^<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s*<br\s*\/?>|\s+)([\s\S]*)$/i;
 const BOX_DRAWING_RE = /[┌┐└┘│─▼▲◄►]/;
+const RENDERED_HEADING_RE = /<h([2-6]) id="([^"]+)" class="doc-heading">([\s\S]*?)<\/h\1>/g;
 
 let highlighterPromise: Promise<Highlighter> | undefined;
 
@@ -75,6 +77,36 @@ function htmlToPlainText(html: string): string {
 	)
 		.replaceAll(/\s+/g, " ")
 		.trim();
+}
+
+function extractSearchContent(renderedHtml: string): {
+	readonly leadText: string;
+	readonly sections: readonly SearchSection[];
+} {
+	const matches = Array.from(renderedHtml.matchAll(RENDERED_HEADING_RE));
+	const firstMatch = matches[0];
+	if (!firstMatch) {
+		return { leadText: htmlToPlainText(renderedHtml), sections: [] };
+	}
+
+	const leadText = htmlToPlainText(renderedHtml.slice(0, firstMatch.index));
+	const sections: SearchSection[] = [];
+	for (const [index, match] of matches.entries()) {
+		const id = match[2];
+		const rawHeading = match[3];
+		if (!id || rawHeading === undefined) {
+			continue;
+		}
+		const heading = stripHtmlTags(
+			rawHeading.replaceAll(/<a class="doc-heading-anchor"[^>]*>#<\/a>/g, ""),
+		);
+		const contentStart = match.index + match[0].length;
+		const nextMatch = matches[index + 1];
+		const contentEnd = nextMatch?.index ?? renderedHtml.length;
+		const body = htmlToPlainText(renderedHtml.slice(contentStart, contentEnd));
+		sections.push(body ? { id, heading, body } : { id, heading });
+	}
+	return { leadText, sections };
 }
 
 export function slugifyHeading(text: string): string {
@@ -313,10 +345,12 @@ export async function renderDocMarkdown(
 	});
 
 	const renderedHtml = await marked.parse(bodyMarkdown);
+	const { leadText, sections } = extractSearchContent(renderedHtml);
 	return {
 		description: extractDescriptionFromHtml(renderedHtml),
 		blocks: splitBlocks(renderedHtml),
 		toc,
-		plainText: htmlToPlainText(renderedHtml),
+		leadText,
+		sections,
 	};
 }
