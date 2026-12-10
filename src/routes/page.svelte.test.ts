@@ -314,6 +314,19 @@ describe("Lumiere app shell and homepage", () => {
 		await expect.element(demoCue).not.toBeInTheDocument();
 	});
 
+	it("keeps LumiereTwin inactive at scrollY=0 on tall narrow viewports where the preview remains mounted", async () => {
+		await page.viewport(1024, 1366);
+		await renderApp();
+
+		const statusbar = page.getByRole("contentinfo", { name: "Status bar" });
+		await expect
+			.element(statusbar.getByRole("button", { name: "Scroll to interactive TUI demo" }))
+			.toBeVisible();
+		await expect
+			.element(statusbar.getByRole("button", { name: "Toggle TUI file tree" }))
+			.not.toBeInTheDocument();
+	});
+
 	it("replaces the mini-TUI with the demo video and hides the demo cue on mobile viewports", async () => {
 		await page.viewport(390, 844);
 		await renderApp();
