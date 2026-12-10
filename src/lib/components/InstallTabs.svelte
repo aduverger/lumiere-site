@@ -71,22 +71,35 @@ function handleTabKeydown(event: KeyboardEvent, index: number): void {
 }
 
 async function copyCommand(): Promise<void> {
-	if (!activeMethod) {
+	const index = activeIndex;
+	const method = activeMethod;
+	if (!method) {
 		return;
 	}
 	try {
-		await navigator.clipboard.writeText(activeMethod.command);
-		copied = true;
-		if (copyResetTimer !== undefined) {
-			clearTimeout(copyResetTimer);
-		}
-		copyResetTimer = setTimeout(() => {
-			copied = false;
-			copyResetTimer = undefined;
-		}, 1800);
+		await navigator.clipboard.writeText(method.command);
 	} catch {
-		copied = false;
+		if (activeIndex === index) {
+			copied = false;
+		}
+		return;
 	}
+	window.goatcounter?.count?.({
+		path: `install-copy/${method.id}`,
+		title: `Copy install (${method.label})`,
+		event: true,
+	});
+	if (activeIndex !== index) {
+		return;
+	}
+	copied = true;
+	if (copyResetTimer !== undefined) {
+		clearTimeout(copyResetTimer);
+	}
+	copyResetTimer = setTimeout(() => {
+		copied = false;
+		copyResetTimer = undefined;
+	}, 1800);
 }
 
 $effect(() => {

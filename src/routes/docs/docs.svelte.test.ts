@@ -127,6 +127,7 @@ function renderDocsApp(onNavigate: (href: string) => void = () => {}) {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	delete window.goatcounter;
 	shell.reset();
 });
 
@@ -292,5 +293,45 @@ describe("Documentation page experience", () => {
 		await expect.element(nav).toBeVisible();
 		await userEvent.keyboard("{Escape}");
 		await expect.element(nav).not.toBeInTheDocument();
+	});
+
+	it("reports GoatCounter events on successful install-tab copies and skips failed copies", async () => {
+		await page.viewport(1280, 860);
+		const count = vi.fn();
+		window.goatcounter = { count };
+		await renderDocsApp();
+
+		const writeText = vi
+			.spyOn(navigator.clipboard, "writeText")
+			.mockRejectedValueOnce(new Error("denied"))
+			.mockResolvedValue();
+
+		const copyBtn = page.getByRole("button", { name: "Copy install command" });
+		await copyBtn.click();
+		await expect.element(copyBtn).toHaveAttribute("aria-label", "Copy install command");
+		expect(count).not.toHaveBeenCalled();
+
+		await copyBtn.click();
+		expect(writeText).toHaveBeenLastCalledWith(
+			"curl -fsSL https://lumiere.computer/install.sh | sh",
+		);
+		expect(count).toHaveBeenCalledWith({
+			path: "install-copy/curl",
+			title: "Copy install (curl)",
+			event: true,
+		});
+		await expect
+			.element(page.getByRole("button", { name: "Copied install command" }))
+			.toBeVisible();
+
+		await page.getByRole("tab", { name: "homebrew" }).click();
+		await page.getByRole("button", { name: "Copy install command" }).click();
+		expect(writeText).toHaveBeenLastCalledWith("brew install aduverger/tap/lumiere");
+		expect(count).toHaveBeenLastCalledWith({
+			path: "install-copy/homebrew",
+			title: "Copy install (homebrew)",
+			event: true,
+		});
+		expect(count).toHaveBeenCalledTimes(2);
 	});
 });
