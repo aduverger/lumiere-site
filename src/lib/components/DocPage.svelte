@@ -609,10 +609,19 @@ function handleProseClick(event: MouseEvent): void {
 		overflow: hidden;
 	}
 
-	.doc-prose :global(.screenshot-card img) {
+	.doc-prose > :global(.screenshot-card) {
+		margin: 1.35rem 0 1.75rem;
+	}
+
+	.doc-prose :global(.screenshot-card img),
+	.doc-prose :global(.screenshot-card video) {
 		display: block;
 		width: 100%;
 		height: auto;
+	}
+
+	.doc-prose :global(.screenshot-card img:not(:last-child)),
+	.doc-prose :global(.screenshot-card video:not(:last-child)) {
 		border-bottom: 1px solid var(--border-subtle);
 	}
 

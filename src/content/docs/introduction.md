@@ -4,24 +4,10 @@
 
 <!-- lumiere:install-tabs -->
 
-<div class="screenshot-grid">
-  <figure class="screenshot-card">
-    <img src="assets/screenshots/hunks-only.png" alt="Hunks-only view folding unchanged code with the file tree hidden" />
-    <figcaption>Hunks-only view by default. Press <kbd>Tab</kbd> to toggle the file tree and <kbd>z</kbd> to expand the full file.</figcaption>
-  </figure>
-  <figure class="screenshot-card">
-    <img src="assets/screenshots/diff.png" alt="Side-by-side diff view in full-file mode with file tree sidebar" />
-    <figcaption>Full-file side-by-side diff with a file tree sidebar, syntax highlighting, and word-level change highlights.</figcaption>
-  </figure>
-  <figure class="screenshot-card">
-    <img src="assets/screenshots/thread-modal.png" alt="Focused Thread View modal with anchored code and Markdown agent reply" />
-    <figcaption>Press <kbd>Enter</kbd> on any thread for a focused view with the anchored code, Markdown formatting, and live replies.</figcaption>
-  </figure>
-  <figure class="screenshot-card">
-    <img src="assets/screenshots/agents.png" alt="Agent picker listing running coding agents" />
-    <figcaption>Press <kbd>A</kbd> to pick any coding agent running in your repository or workspace.</figcaption>
-  </figure>
-</div>
+<figure class="screenshot-card">
+  <video src="assets/demo/lumiere-demo-pi.mp4" poster="assets/demo/lumiere-demo-pi-poster.webp" autoplay muted loop playsinline controls preload="metadata" aria-label="Demo of Lumiere side-by-side diff review with live agent threads"></video>
+  <figcaption>Side-by-side diff review with inline comments and live coding agent replies inside Lumiere.</figcaption>
+</figure>
 
 ## Why Lumiere
 

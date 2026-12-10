@@ -11,6 +11,17 @@ By default, Lumiere opens in **hunks-only** view. Each changed block appears wit
 - Newly added and deleted files automatically switch to a single-panel layout (`[2] New File` or `[2] Deleted File`).
 - To start in full-file view by default, pass `--view full` or set `"view": "full"` in your [config file](../reference/configuration.md).
 
+<div class="screenshot-grid">
+  <figure class="screenshot-card">
+    <img src="../assets/screenshots/hunks-only.png" alt="Hunks-only view folding unchanged code with the file tree hidden" />
+    <figcaption>Hunks-only view by default. Press <kbd>Tab</kbd> to toggle the file tree and <kbd>z</kbd> to expand the full file.</figcaption>
+  </figure>
+  <figure class="screenshot-card">
+    <img src="../assets/screenshots/diff.png" alt="Side-by-side diff view in full-file mode with file tree sidebar" />
+    <figcaption>Full-file side-by-side diff with a file tree sidebar, syntax highlighting, and word-level change highlights.</figcaption>
+  </figure>
+</div>
+
 ## Layout and line wrapping
 
 - Press <kbd>Tab</kbd> to show or hide the file sidebar.
@@ -20,7 +31,7 @@ By default, Lumiere opens in **hunks-only** view. Each changed block appears wit
 
 ## Moving through files and hunks
 
-- **Switch files:** Press <kbd>{</kbd> / <kbd>}</kbd> or <kbd>Opt+Up</kbd> / <kbd>Opt+Down</kbd> (<kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd> on Linux).
+- **Switch files:** Press <kbd>{</kbd> / <kbd>}</kbd>.
 - **Fuzzy file picker:** Press <kbd>Ctrl+P</kbd> to filter changed files by path.
 - **Jump between hunks:** Press <kbd>]</kbd> for the next hunk and <kbd>[</kbd> for the previous hunk. A vertical bar (`▎`) highlights the focused hunk.
 - **Track what you have reviewed:**
