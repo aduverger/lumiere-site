@@ -1760,7 +1760,7 @@ $effect(() => {
 
 	@media (max-width: 1040px) {
 		.hero {
-			min-height: auto;
+			min-height: 50svh;
 		}
 
 		.hero-canvas {
@@ -1785,6 +1785,7 @@ $effect(() => {
 
 	@media (max-width: 820px) {
 		.hero {
+			min-height: auto;
 			border-bottom: none;
 		}
 
