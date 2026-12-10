@@ -452,6 +452,18 @@ const CODE_SOURCES = [
 	{ cmd: "workspace/", note: "Multi-repo" },
 ] as const;
 
+const AGENT_NAMES = [
+	"pi",
+	"Claude Code",
+	"Codex",
+	"Grok",
+	"Antigravity",
+	"OpenCode",
+	"Hermes",
+] as const;
+
+const TERMINAL_NAMES = ["Rex", "Herdr", "tmux", "Zellij", "cmux", "Kitty", "iTerm2"] as const;
+
 let previewStageEl = $state<HTMLElement | undefined>(undefined);
 
 function scrollToTui(): void {
@@ -727,11 +739,19 @@ $effect(() => {
 				<div class="topo-label">YOUR AGENT SESSION</div>
 				<div class="topo-group">
 					<span class="topo-sublabel">AGENTS</span>
-					<span class="topo-items">pi · Claude Code · Codex · Antigravity · OpenCode</span>
+					<ul class="topo-items">
+						{#each AGENT_NAMES as agent (agent)}
+							<li>{agent}</li>
+						{/each}
+					</ul>
 				</div>
 				<div class="topo-group">
-					<span class="topo-sublabel">TERMINALS & MULTIPLEXERS</span>
-					<span class="topo-items">Rex · Herdr · tmux · Zellij · cmux · Kitty · iTerm2</span>
+					<span class="topo-sublabel">TERMINALS &amp; MULTIPLEXERS</span>
+					<ul class="topo-items">
+						{#each TERMINAL_NAMES as terminal (terminal)}
+							<li>{terminal}</li>
+						{/each}
+					</ul>
 				</div>
 			</div>
 		</div>
@@ -1309,7 +1329,6 @@ $effect(() => {
 	}
 
 	.band-head {
-		max-width: 58ch;
 		margin-bottom: 2.25rem;
 	}
 
@@ -1326,6 +1345,7 @@ $effect(() => {
 		color: var(--text-secondary);
 		font-size: 0.98rem;
 		line-height: 1.6;
+		text-wrap: pretty;
 	}
 
 	/* Band 1: Linear chat vs Diff-anchored threads */
@@ -1571,10 +1591,33 @@ $effect(() => {
 	}
 
 	.topo-items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.9rem;
+		row-gap: 0.1rem;
+		overflow-x: clip;
 		font-family: var(--font-mono);
 		font-size: 0.78rem;
 		line-height: 1.55;
 		color: var(--text-secondary);
+	}
+
+	.topo-items li {
+		position: relative;
+		white-space: nowrap;
+	}
+
+	.topo-items li::before {
+		content: "·" / "";
+		position: absolute;
+		left: -0.9rem;
+		width: 0.9rem;
+		text-align: center;
+		color: var(--line-number);
+		pointer-events: none;
 	}
 
 	/* Band 3: 3 aggregated performance metrics */
@@ -1716,45 +1759,16 @@ $effect(() => {
 	}
 
 	@media (max-width: 1040px) {
-		.beam-wash {
+		.hero {
+			min-height: auto;
+		}
+
+		.hero-canvas {
 			display: none;
 		}
 
-		.diff-field {
-			opacity: 0.24;
-			-webkit-mask-image: linear-gradient(
-				180deg,
-				transparent 0%,
-				rgba(0, 0, 0, 1) 18%,
-				rgba(0, 0, 0, 1) 82%,
-				transparent 100%
-			);
-			mask-image: linear-gradient(
-				180deg,
-				transparent 0%,
-				rgba(0, 0, 0, 1) 18%,
-				rgba(0, 0, 0, 1) 82%,
-				transparent 100%
-			);
-		}
-
-		.split-row {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.file-cell.is-old,
-		.fold-cell.is-old,
-		.diff-cell.is-old {
-			display: none;
-		}
-
-		.diff-cell.is-new.is-active-hunk::before {
-			display: none;
-		}
-
-		.inline-thread-row,
-		.inline-resolved {
-			display: none;
+		.hero-inner {
+			padding: 4.5rem clamp(1.5rem, 5vw, 3.5rem) 4rem;
 		}
 	}
 
@@ -1770,6 +1784,18 @@ $effect(() => {
 	}
 
 	@media (max-width: 820px) {
+		.hero {
+			border-bottom: none;
+		}
+
+		.hero-inner {
+			padding: 3rem 1.15rem 2rem;
+		}
+
+		.hero-logo {
+			margin-bottom: 1.5rem;
+		}
+
 		.preview-stage {
 			display: none;
 		}
