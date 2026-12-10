@@ -171,8 +171,9 @@ export function resolveAssetSrc(rawSrc: string): string {
 
 function rewriteInlineHtmlAssets(html: string): string {
 	return html.replaceAll(
-		/\bsrc=(["'])((?:\.\.\/)*assets\/[^"']+)\1/g,
-		(_match, quote: string, path: string) => `src=${quote}${resolveAssetSrc(path)}${quote}`,
+		/\b(src|poster)=(["'])((?:\.\.\/)*assets\/[^"']+)\2/g,
+		(_match, attr: string, quote: string, path: string) =>
+			`${attr}=${quote}${resolveAssetSrc(path)}${quote}`,
 	);
 }
 

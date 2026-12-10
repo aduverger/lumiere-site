@@ -66,7 +66,7 @@ allow_remote_control socket-only
 
 ## Overview
 
-Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
+Second section with <img src="../assets/screenshots/thread.png" alt="Thread" /> and <video src="assets/demo/lumiere-demo-pi.mp4" poster="assets/demo/lumiere-demo-pi-poster.webp"></video>.
 `;
 
 		const rendered = await renderDocMarkdown(sample, "guide/sample.md");
@@ -91,6 +91,8 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 		expect(allHtml).toContain("data-copy-code");
 		expect(allHtml).toContain("doc-codeblock is-diagram");
 		expect(allHtml).toContain('src="/assets/screenshots/thread.png"');
+		expect(allHtml).toContain('src="/assets/demo/lumiere-demo-pi.mp4"');
+		expect(allHtml).toContain('poster="/assets/demo/lumiere-demo-pi-poster.webp"');
 	});
 
 	it("compiles all 17 repository documentation pages and builds the search index cleanly", async () => {
@@ -138,6 +140,10 @@ Second section with <img src="../assets/screenshots/thread.png" alt="Thread" />.
 		expect(filterSearchEntries("GATHERING_TIME", searchIndex)[0]?.href).toBe(
 			"/docs/architecture/performance/#measured-results",
 		);
+
+		const introHtml = htmlByHref.get("/docs/");
+		expect(introHtml).toContain('src="/assets/demo/lumiere-demo-pi.mp4"');
+		expect(introHtml).toContain('poster="/assets/demo/lumiere-demo-pi-poster.webp"');
 
 		const installDoc = loadedDocs.get("/docs/getting-started/installation/");
 		expect(installDoc?.description).toBe(

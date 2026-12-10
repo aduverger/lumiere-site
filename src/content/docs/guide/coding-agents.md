@@ -13,6 +13,11 @@ When you open `lumiere diff`, Lumiere looks for coding agents in the background 
 
 Press <kbd>A</kbd> at any time to open the **Agents** picker, switch to another running agent, or select `none` to detach.
 
+<figure class="screenshot-card">
+  <img src="../assets/screenshots/agents.png" alt="Agent picker listing running coding agents" />
+  <figcaption>Press <kbd>A</kbd> to pick any coding agent running in your repository or workspace.</figcaption>
+</figure>
+
 ### Recognized coding agents
 
 Lumiere recognizes **pi**, **Claude Code** (`claude`), **Codex**, **Antigravity** (`agy`), **OpenCode**, **Hermes**, and **Grok** (`grok` and `grok-build`). Inside Herdr TUI, it also recognizes any additional agents reported by Herdr (such as Gemini and Cursor).

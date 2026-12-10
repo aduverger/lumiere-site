@@ -25,7 +25,7 @@ lumiere diff --detect-pr
 ## Your first review in 60 seconds
 
 1. **Move through files and changes.**
-   - Press <kbd>{</kbd> / <kbd>}</kbd> or <kbd>Opt+Up</kbd> / <kbd>Opt+Down</kbd> (<kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd> on Linux) to switch files, or press <kbd>Ctrl+P</kbd> to open the fuzzy file picker.
+   - Press <kbd>{</kbd> / <kbd>}</kbd> to switch files, or press <kbd>Ctrl+P</kbd> to open the fuzzy file picker.
    - Press <kbd>]</kbd> and <kbd>[</kbd> to jump between hunks and threads. Press <kbd>m</kbd> to mark the focused hunk as reviewed and move to the next one.
    - Press <kbd>z</kbd> at any time to switch between **hunks-only** view and the **full file**.
 
