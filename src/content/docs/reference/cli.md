@@ -46,7 +46,7 @@ lumiere diff [OPTIONS] [REFERENCE]
 | `--wrap`                  | Soft-wrap long diff lines instead of horizontal scrolling                                                                                                            |
 | `--view <hunks\|full>`    | Initial view mode (`hunks` by default, or `full` for whole files)                                                                                                    |
 | `--agent-host <HOST>`     | Terminal or multiplexer host for agent discovery (`auto`, `rex`, `herdr`, `herdr-core`, `hc`, `tmux`, `zellij`, `cmux`, `kitty`, `iterm2`, `none`) [default: `auto`] |
-| `--agent-target <TARGET>` | Specific target pane ID, terminal ID, or agent name to attach to (alias: `--agent-block`)                                                                            |
+| `--agent-target <TARGET>` | Specific target pane ID, terminal ID, or agent name to attach to                                                                                                     |
 
 ---
 
@@ -87,7 +87,7 @@ Displays metadata, anchored code, and all sent comments for one thread. Checks t
 ### `lumiere thread reply`
 
 ```text
-lumiere thread reply <THREAD_ID> (--body <TEXT> | --stdin) [--repo <PATH>] [--author <NAME>]
+lumiere thread reply <THREAD_ID> (--body <TEXT> | --stdin) [--repo <PATH>] [--author <NAME>] [--json]
 ```
 
 Appends a reply to an open thread. If Lumiere is open, the reply appears live in the UI.
@@ -98,6 +98,7 @@ Appends a reply to an open thread. If Lumiere is open, the reply appears live in
 | `--stdin`         | Read reply body from standard input                                                                                                                |
 | `--repo <PATH>`   | Repository or workspace folder path (default: current directory)                                                                                   |
 | `--author <NAME>` | Author name recorded on the reply (auto-detected from the calling agent if omitted, falling back to `agent`; known harness aliases are normalized) |
+| `--json`          | Emit structured JSON describing the thread metadata and newly appended comment                                                                     |
 
 Returns an error for unknown thread IDs, resolved threads, empty replies, or threads that only contain unsent drafts.
 
@@ -127,6 +128,28 @@ Returns an error for unknown thread IDs, resolved threads, empty replies, or thr
 			"created_at": 1764000000
 		}
 	]
+}
+```
+
+`lumiere thread reply --json` returns the thread location metadata alongside the newly created `comment` object:
+
+```json
+{
+	"id": "1a2b3c4d",
+	"repository": "api",
+	"repository_path": "/path/to/api",
+	"review_target": "branch:feat/auth",
+	"file": "src/api.rs",
+	"side": "new",
+	"start_line": 42,
+	"end_line": 48,
+	"comment": {
+		"id": "9f8e7d6c",
+		"author": "agent",
+		"author_name": "pi",
+		"body": "Agreed, I can extract that helper.",
+		"created_at": 1764000060
+	}
 }
 ```
 
