@@ -32,6 +32,7 @@ Lumiere's tests verify user-visible behavior and real invariants rather than int
 - **Headless event-loop tests:** `App::handle_event` returns `LoopAction` without needing a TTY, letting tests drive full keyboard and mouse flows (commenting, queueing, global search jumping into hidden lines, async `AgentWorker` picker updates, and scroll coalescing).
 - **Host transport mocks:** Every `AgentHost` adapter separates its CLI transport behind a small trait so discovery, ranking, exit guards, and message delivery run deterministically in unit tests without spawning real multiplexers.
 - **Concurrency and UTF-8 coverage:** Multi-threaded `ReviewStore` lock/rename stress tests, Unicode char-boundary tests for search/selection/truncation, and `serde` GraphQL fixture tests guard subtle edge cases.
+- **Architecture boundary tests (`tests/architecture.rs`):** Automated source checks enforce the acyclic top-level module DAG, intra-UI boundaries, external crate containment (`git2`/`jj-lib` only in `vcs`, TUI crates only in `ui`), and visibility hygiene.
 - **Jujutsu integration tests:** Tests requiring the external `jj` binary skip automatically when `jj` is not installed on `PATH`.
 
 ## Previewing the documentation website

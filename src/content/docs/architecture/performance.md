@@ -4,7 +4,7 @@ Lumiere is engineered to feel instant on everyday commits while staying responsi
 
 ## Benchmark suite
 
-The repository includes an end-to-end PTY benchmark harness in [`bench/bench.py`](https://github.com/aduverger/lumiere/blob/main/bench/bench.py). It launches the compiled release binary inside a 140x40 pseudo-terminal, feeds real terminal replies and keystrokes, and measures wall-clock latency, peak RSS memory, and idle CPU usage across five synthetic Git repositories:
+The repository includes an end-to-end PTY benchmark harness in [`benches/tui/bench.py`](https://github.com/aduverger/lumiere/blob/main/benches/tui/bench.py). It launches the compiled release binary inside a 140x40 pseudo-terminal, feeds real terminal replies and keystrokes, and measures wall-clock latency, peak RSS memory, and idle CPU usage across five synthetic Git repositories:
 
 | Repository fixture | Contents                                                             |
 | ------------------ | -------------------------------------------------------------------- |
@@ -20,41 +20,41 @@ Deterministic instruction-count microbenchmarks (diffing, highlighting, and Rata
 
 ```bash
 cargo build --release
-python3 bench/bench.py run baseline --bin target/release/lumiere --runs 5
+python3 benches/tui/bench.py run baseline --bin target/release/lumiere --runs 5
 # ... make changes and rebuild ...
-python3 bench/bench.py run candidate --bin target/release/lumiere --runs 5
-python3 bench/bench.py compare baseline candidate
+python3 benches/tui/bench.py run candidate --bin target/release/lumiere --runs 5
+python3 benches/tui/bench.py compare baseline candidate
 ```
 
 ## Measured results
 
 > [!TIP]
-> For side-by-side benchmark numbers comparing **Lumiere** against **plannotator-tui**, **hunk**, and **lumen**, see [Comparison: Performance comparison](../comparison.md#performance-comparison).
+> For side-by-side benchmark numbers comparing **Lumiere** against **codiff**, **revdiff**, **plannotator-tui**, **diffnav**, **hunk**, and **lumen**, see [Comparison: Performance comparison](../comparison.md#performance-comparison).
 
-Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `lumiere 0.2.0`:
+Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `lumiere 0.3.1`:
 
 | Metric                                   |                  Median |
 | ---------------------------------------- | ----------------------: |
-| Start (`small` repo, 3 files)            |             **21.7 ms** |
-| Peak memory (`small` repo)               |             **12.1 MB** |
-| Start (`small` repo, `--watch`)          |             **18.0 ms** |
-| File change to screen (`--watch`)        |                504.1 ms |
+| Start (`small` repo, 3 files)            |             **20.3 ms** |
+| Peak memory (`small` repo)               |             **20.4 MB** |
+| Start (`small` repo, `--watch`)          |             **16.7 ms** |
+| File change to screen (`--watch`)        |                504.2 ms |
 | Idle CPU (`--watch`, over 4 s)           |                **0.0%** |
-| Start (`many` repo, 300 files)           |             **25.2 ms** |
-| First key answered (`many`)              |             **10.5 ms** |
-| Next file (`many`)                       |              **4.5 ms** |
-| Sidebar toggle (`many`, 300 files)       |              **1.5 ms** |
-| Start (`many` repo, `--watch`)           |             **31.2 ms** |
-| Start (`large` repo, 360k lines)         |             **21.8 ms** |
-| Open the 360k-line file (`5.3 MiB`)      |            **168.3 ms** |
-| Toggle full-file view (`z`, `5.3 MiB`)   |            **110.1 ms** |
-| Peak memory (`large` repo)               |                155.7 MB |
-| Start (`large` repo, `--watch`)          |             **20.5 ms** |
-| Start (`ignored` repo, 8k `.venv` dirs)  |             **22.8 ms** |
-| Start (`ignored` repo, `--watch`)        |             **22.9 ms** |
-| Scroll step, median / p95 (6k-line file) | **1.9 ms** / **2.7 ms** |
-| Scroll output (PTY bytes/frame)          |              **8.4 KB** |
-| Terminal resize (`140×40 ↔ 100×30`)      |              **2.9 ms** |
+| Start (`many` repo, 300 files)           |             **19.6 ms** |
+| First key answered (`many`)              |              **9.8 ms** |
+| Next file (`many`)                       |              **5.4 ms** |
+| Sidebar toggle (`many`, 300 files)       |              **1.4 ms** |
+| Start (`many` repo, `--watch`)           |             **24.2 ms** |
+| Start (`large` repo, 360k lines)         |             **23.2 ms** |
+| Open the 360k-line file (`5.3 MiB`)      |            **135.5 ms** |
+| Toggle full-file view (`z`, `5.3 MiB`)   |             **93.3 ms** |
+| Peak memory (`large` repo)               |                165.7 MB |
+| Start (`large` repo, `--watch`)          |             **24.8 ms** |
+| Start (`ignored` repo, 8k `.venv` dirs)  |             **30.8 ms** |
+| Start (`ignored` repo, `--watch`)        |             **33.4 ms** |
+| Scroll step, median / p95 (6k-line file) | **1.1 ms** / **1.5 ms** |
+| Scroll output (PTY bytes/frame)          |              **7.9 KB** |
+| Terminal resize (`140×40 ↔ 100×30`)      |              **0.8 ms** |
 
 > [!NOTE]
 > `File change to screen (--watch)` is bounded below by the 500 ms `GATHERING_TIME` debounce window in `diff::watcher` so atomic editor save-and-rename sequences settle into one reload.
@@ -73,9 +73,9 @@ Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `
 
 Both `diff::highlight::config` and `diff::context` compile Tree-sitter `HighlightConfiguration` and scope `Query` objects lazily per language via `OnceLock`, avoiding upfront compilation of unused grammars.
 
-### 4. Cached `ComputedDiff` and branch name
+### 4. Cached `ComputedDiff`, overlays, and branch name
 
-`ui::state::AppState` caches the active file's `ComputedDiff` (paired side-by-side rows, hunk indices, `LineStats`, and `max_old_width` / `max_new_width`) and the repository's current branch name. Per-frame rendering, footer statistics, and horizontal scroll clamping are O(1) instead of rescanning lines or invoking VCS lookups on every draw.
+`session::RepoSession` caches the active file's `ComputedDiff` (paired side-by-side rows, hunk indices, `LineStats`, and `max_old_width` / `max_new_width`) and the repository's current branch name, while `ui::views::OverlayCache` caches rendered inline Markdown thread rows across frames. Per-frame rendering, footer statistics, and horizontal scroll clamping stay O(1) instead of rescanning lines, re-parsing Markdown, or invoking VCS lookups on every draw.
 
 ### 5. Lazy per-file blob loading, background stats, and batched reads
 
@@ -83,7 +83,7 @@ On Git repositories, startup reads only changed file paths and statuses (`A`/`M`
 
 ### 6. Large-file threshold (>1 MB) and low-allocation hot paths
 
-- Files over 1 MB skip full-file Tree-sitter parsing and scope extraction (`AppState::current_file_is_too_large_to_parse`), falling back to single-line highlighting of visible rows only while showing a `large file: colours are approximate` notice.
+- Files over 1 MB skip full-file Tree-sitter parsing and scope extraction (`diff::highlight::too_large_to_parse`), falling back to single-line highlighting of visible rows only while showing a `large file: colours are approximate` notice.
 - `diff::context::line_at_byte` scans bytes directly to the target line in O(line length) instead of collecting every line of a file into a `Vec<&str>`.
 - `ui::views::sidebar` checks directory path prefixes without heap-allocating `format!("{dir}/")` strings on every render pass.
 - `ui::input` coalesces consecutive buffered mouse wheel events before scrolling and redrawing once.

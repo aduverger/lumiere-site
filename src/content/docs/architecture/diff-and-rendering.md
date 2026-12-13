@@ -32,7 +32,7 @@ Contiguous hidden runs of two or more rows collapse into a single `DiffLine::sep
 
 ## 3. Caching in `ComputedDiff`
 
-`AppState` stores the active file's computed data in a single `ComputedDiff` struct:
+`RepoSession` stores the active file's computed data in a single `ComputedDiff` struct:
 
 ```rust
 pub struct ComputedDiff {
@@ -42,7 +42,7 @@ pub struct ComputedDiff {
     pub stats: LineStats,
     pub max_old_width: usize,
     pub max_new_width: usize,
-    pub pinned_ranges: Vec<(DiffPanelFocus, RangeInclusive<usize>)>,
+    pub pinned_ranges: Vec<(DiffSide, RangeInclusive<usize>)>,
 }
 ```
 
@@ -57,8 +57,8 @@ pub struct ComputedDiff {
 Lumiere bundles 18 languages across 19 Tree-sitter grammar configurations (Rust, TypeScript, TSX, JavaScript/JSX, Python, Go, C, C++, C#, Java, Zig, Ruby, Elixir, Bash, JSON, TOML, HTML, CSS, and Markdown):
 
 - **Lazy per-language initialization:** Each language's `HighlightConfiguration` compiles once on first use via `std::sync::OnceLock`, instead of compiling all grammars at startup.
-- **Whole-file `FileHighlighter`:** Files up to 1 MB (`WHOLE_FILE_PARSE_LIMIT = 1024 * 1024`) are highlighted once into per-line byte-range token spans using a scope stack so nested captures (such as string interpolations) restore the enclosing color on `HighlightEvent::HighlightEnd`.
-- **Large-file fallback:** Files over 1 MB skip whole-file parsing and highlight only the visible rows on demand using a thread-local `tree_sitter_highlight::Highlighter` (`SNIPPET_HIGHLIGHTER`), avoiding per-line parser allocations.
+- **Whole-file `FileHighlighter`:** Files up to 1 MB (`WHOLE_FILE_PARSE_LIMIT = 1024 * 1024`) are highlighted once into per-line semantic `HighlightKind` token spans using a scope stack so nested captures (such as string interpolations) restore the enclosing scope on `HighlightEvent::HighlightEnd`. `ui::theme` resolves each `HighlightKind` to the active palette at render time.
+- **Large-file fallback:** Files over 1 MB skip whole-file parsing and highlight only the visible rows on demand using a thread-local `tree_sitter_highlight::Highlighter` (`THREAD_HIGHLIGHTER`), avoiding per-line parser allocations.
 
 ### Sticky scope headers (`src/diff/context.rs`)
 
@@ -67,9 +67,9 @@ Lumiere bundles 18 languages across 19 Tree-sitter grammar configurations (Rust,
 
 ## 5. Rendering pipeline (`src/ui/views/`)
 
-`render_diff(frame, &DiffRenderInput)` returns a `DiffRenderOutput` with layout geometry for mouse hit-testing (`content_row_offset`, `overlay_gaps`, `annotation_rects`, `editor_rect`):
+`render_diff(frame, &DiffRenderInput, &mut OverlayCache)` returns a `FrameHitMap` with unified layout geometry for mouse hit-testing (`diff_content_top_y`, `visual_rows`, `annotation_rects`, `editor_rect`):
 
-1. **Unified panel paths:** Added and deleted files share `render_single_panel`. Side-by-side Old and New panels share `render_panel_row`.
+1. **Unified panel paths:** Added and deleted files share `render_single_panel`. Side-by-side Old and New panels share `render_panel_row`, using `DiffPaneGeometry` and `DiffViewport` for consistent wrapping and scroll offsets.
 2. **Single-pass line styling (`highlight_diff_line`):** Combines base syntax tokens, word-level diff emphasis (boosting luminance and saturation on low-contrast tokens), search match highlights, and blended mouse-selection tint in one UTF-8-safe pass.
-3. **Inline overlays (`overlays.rs`):** File-level threads reserve placeholder rows at the top. Line-range threads inject synchronized placeholder gaps into both panels after `end_line`, draw bordered Markdown thread boxes (or the inline `AnnotationEditor`) over those slots, and extend the shared center-border marker (`▎`) for New-panel threads.
+3. **Cached inline overlays (`overlays.rs`):** File-level threads reserve placeholder rows at the top. Line-range threads inject synchronized placeholder gaps into both panels after `end_line`, draw bordered Markdown thread boxes (cached in `OverlayCache` across frames) or the inline `AnnotationEditor` over those slots, and extend the shared center-border marker (`▎`) for New-panel threads.
 4. **Event-driven redraws:** The event loop tracks `app.dirty: bool` and only calls `terminal.draw` when input arrives, the terminal resizes, a file watcher fires, a review file changes on disk, an agent status changes, or a status notice expires.

@@ -768,11 +768,11 @@ $effect(() => {
 		<div class="perf-grid">
 			<div class="perf-card">
 				<div class="perf-label">STARTUP</div>
-				<div class="perf-value">~22 ms</div>
+				<div class="perf-value">~20 ms</div>
 				<div class="perf-detail">Small, 300-file, or 360k-line repos</div>
 				<div class="perf-gauge" aria-hidden="true">
 					<div class="gauge-bar">
-						<span class="gauge-bar-fill" style="width: 4.4%"></span>
+						<span class="gauge-bar-fill" style="width: 4%"></span>
 					</div>
 					<div class="gauge-ticks">
 						<span>0 ms</span>
@@ -783,7 +783,7 @@ $effect(() => {
 
 			<div class="perf-card">
 				<div class="perf-label">RUNTIME</div>
-				<div class="perf-value">1.9 ms · 0.0%</div>
+				<div class="perf-value">1.1 ms · 0.0%</div>
 				<div class="perf-detail">Median scroll frame · idle CPU in <code>--watch</code></div>
 				<div class="perf-gauge" aria-hidden="true">
 					<svg
@@ -808,11 +808,11 @@ $effect(() => {
 
 			<div class="perf-card">
 				<div class="perf-label">MEMORY</div>
-				<div class="perf-value">12 MB</div>
+				<div class="perf-value">20 MB</div>
 				<div class="perf-detail">Baseline RSS · lazy blobs &amp; grammars</div>
 				<div class="perf-gauge" aria-hidden="true">
 					<div class="gauge-bar">
-						<span class="gauge-bar-fill" style="width: 6%"></span>
+						<span class="gauge-bar-fill" style="width: 10%"></span>
 					</div>
 					<div class="gauge-ticks">
 						<span>0 MB</span>

@@ -9,7 +9,7 @@ By default, Lumiere opens in **hunks-only** view. Each changed block appears wit
 - Press <kbd>z</kbd> at any time to switch between **hunks-only** and **full-file** view. Lumiere keeps your focused hunk (or top visible line) anchored in place so you do not lose your spot.
 - Lines attached to a [review thread](review-threads.md) are never folded away, even if they sit far from a change.
 - Newly added and deleted files automatically switch to a single-panel layout (`[2] New File` or `[2] Deleted File`).
-- To start in full-file view by default, pass `--view full` or set `"view": "full"` in your [config file](../reference/configuration.md).
+- To start in full-file view by default, pass `--view full` or set `view = "full"` under `[diff]` in your [config file](../reference/configuration.md).
 
 <div class="screenshot-grid">
   <figure class="screenshot-card">
@@ -27,7 +27,7 @@ By default, Lumiere opens in **hunks-only** view. Each changed block appears wit
 - Press <kbd>Tab</kbd> to show or hide the file sidebar.
 - Press <kbd>1</kbd> to focus the sidebar and <kbd>2</kbd> to focus the diff view.
 - Press <kbd>0</kbd> to show only the **Old** panel, <kbd>-</kbd> to show only the **New** panel, and <kbd>=</kbd> to return to side-by-side view.
-- Pass `--wrap` (or set `"wrap": true` in config) to wrap long lines cleanly with matching indentation instead of scrolling horizontally with <kbd>h</kbd> and <kbd>l</kbd>.
+- Pass `--wrap` (or set `wrap = true` under `[diff]` in config) to wrap long lines cleanly with matching indentation instead of scrolling horizontally with <kbd>h</kbd> and <kbd>l</kbd>.
 
 ## Moving through files and hunks
 

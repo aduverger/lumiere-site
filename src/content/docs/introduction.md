@@ -15,7 +15,7 @@
 - **Focused on changes by default.** Like a GitHub pull request review, Lumiere opens in hunks-only view with three lines of context around each change. Lines with review threads stay visible even when they sit far from a change, and <kbd>z</kbd> expands the whole file at any time.
 - **Multi-repository workspaces.** Run `lumiere diff` inside a folder that holds several repositories, such as `api/` and `web/`. Switch between them with <kbd>R</kbd> without losing your place, and send queued feedback across every open repository in one message.
 - **Works with Git, Jujutsu, and GitHub PRs.** Review local branches, commit ranges, stacked commits, or GitHub pull requests with bidirectional viewed-file sync.
-- **Fast and quiet.** Opens in about 25 ms on large repositories and uses 0% CPU while idle in watch mode.
+- **Fast and quiet.** Opens in about 20 ms on small, 300-file, or 360k-line repositories and uses 0% CPU while idle in watch mode.
 
 ## Where to go next
 

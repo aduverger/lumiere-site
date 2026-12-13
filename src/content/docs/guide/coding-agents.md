@@ -45,7 +45,7 @@ Lumiere recognizes **pi**, **Claude Code** (`claude`), **Codex**, **Antigravity*
   ```
 
 - **iTerm2 (macOS):** macOS prompts once for Automation permission so Lumiere can inspect sessions and open splits. Enabling iTerm2 Shell Integration is optional, and makes working-directory lookup faster.
-- **Overriding detection:** If you run nested multiplexers, or want to target a multiplexer from an external terminal, pass `--agent-host <HOST>` (or set `"agent_host"` in [configuration](../reference/configuration.md)). You can also pin a specific pane or agent at startup with `--agent-target <TARGET>`.
+- **Overriding detection:** If you run nested multiplexers, or want to target a multiplexer from an external terminal, pass `--agent-host <HOST>` (or set `agent_host` in [configuration](../reference/configuration.md)). You can also pin a specific pane or agent at startup with `--agent-target <TARGET>`.
 
 ## Safety checks before sending
 
@@ -84,8 +84,8 @@ lumiere thread list [--awaiting] [--all] [--json] [--repo PATH]
 lumiere thread show <thread-id> [--json] [--repo PATH]
 
 # Reply to a thread (shows up live in the open Lumiere window)
-lumiere thread reply <thread-id> --body "Agreed, I can extract that helper." [--repo PATH] [--author NAME]
-echo "Multiline reply" | lumiere thread reply <thread-id> --stdin [--repo PATH]
+lumiere thread reply <thread-id> --body "Agreed, I can extract that helper." [--repo PATH] [--author NAME] [--json]
+echo "Multiline reply" | lumiere thread reply <thread-id> --stdin [--repo PATH] [--json]
 ```
 
 > **Drafts stay private:** Queued comments you have not sent yet are hidden from `lumiere thread list`, `show`, and `reply`. Resolved threads reject new agent replies until you reopen them.
@@ -129,6 +129,6 @@ After installing `@aduverger/pi-lumiere` (see [Installing the `pi` extension](..
 - **Outside a supported split host (including headless `hc attach` without `herdr-app`):** `/lumiere` pauses `pi`'s UI while you review. Leave your comments, then press <kbd>s</kbd> and <kbd>Enter</kbd> to exit and hand the formatted review directly to `pi` as a user message. Press <kbd>q</kbd> to cancel.
 - **Transcript display (`natural` by default):** strips Lumiere CLI boilerplate from incoming review prompts and renders agent replies sent through the `lumiere_reply` tool as clean assistant Markdown. Run `/lumiere display` to cycle between `natural`, `raw`, and `off`.
 
-Set `LUMIERE_BIN=/path/to/lumiere` if `lumiere` is not on your `PATH`. Keep both Lumiere and `@aduverger/pi-lumiere` up to date.
+Set `LUMIERE_BIN=/path/to/lumiere` if `lumiere` is not on your `PATH`. `@aduverger/pi-lumiere` requires Pi 0.84 or newer and a matching Lumiere binary supporting the v1 prompt contract and `lumiere thread reply --json`, so keep both updated together.
 
 For detection order, status protocols, and per-host discovery and delivery internals, see [Threads, Storage & Agent Protocol](../architecture/threads-and-agents.md).

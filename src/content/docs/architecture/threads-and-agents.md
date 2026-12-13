@@ -10,7 +10,7 @@ Each review session is stored as a `Review` record scoped to `(repository_common
 - **`Thread` records:**
   - **`id`:** 8-hex-character identifier (for example, `1a2b3c4d`).
   - **`file` (`filename`):** Repository-relative path.
-  - **`target`:** Either `AnnotationTarget::File` or `AnnotationTarget::LineRange { panel: Old | New, start_line, end_line }` (1-indexed inclusive).
+  - **`target`:** Either `AnnotationTarget::File` or `AnnotationTarget::LineRange { side: Old | New, start_line, end_line }` (1-indexed inclusive).
   - **`anchor_text` / `context_before` / `context_after`:** Exact text of the anchored lines plus up to 2 surrounding lines on the same side, used to relocate threads across edits (including disambiguating duplicate lines) and provide context to agents.
   - **`outdated` / `resolved`:** Lifecycle flags.
   - **`comments`:** Ordered list of `Comment { id, author: Human | Agent, author_name, body, created_at, state: Draft | Queued | Sent, unread }`. New agent replies default to `unread: true` (omitted when `false` for v2 compatibility) and carry the calling harness name via `--author` or parent-process detection.
@@ -111,7 +111,7 @@ Live agent integration is abstracted behind the `AgentHost` trait in `src/review
 
 - **`AgentHost`** defines four operations: `list_agents(review_roots)`, `find_agent(target_hint)`, `inspect_agent(id)`, and `send_message(id, message)`.
 - **`AgentTarget`, `AgentStatus`, and `AgentState`** represent an opaque host-owned ID, human-readable location label, working directory, agent name, and semantic state (`Idle`, `Working`, `Blocked`, `Done`, `Error`, `Other`, `Unknown`).
-- **`AgentLink`** owns attachment state, `Blocked` send refusal, prompt formatting, and control-character stripping without importing any host-specific types.
+- **`AgentLink`** owns attachment state, background worker polling, `Blocked` send refusal, prompt formatting (using dynamic backtick fences for anchored code and appending a `<!-- lumiere:v1 {"repo":"..."} -->` trailer for `pi`), and control-character stripping without exposing host-specific types.
 - **Shared host primitives (`mod.rs` and `process.rs`):**
   - `run_cli_output`, `run_cli_text`, and `run_cli_json` enforce a 3-second CLI timeout (`CLI_TIMEOUT`) with concurrent stdout/stderr draining and JSON error extraction.
   - `EnvOverride`, `SessionScope` (`Current` vs. `Named` encoded with `TARGET_ID_SEP = '\x1f'`), `any_env_set`, `join_location`, `cwd_in_review_roots`, and `bracketed_paste` eliminate boilerplate across hosts.
@@ -160,7 +160,7 @@ Shelling out to a terminal or multiplexer CLI can take tens to hundreds of milli
 
 - Discovery calls `hc ls --json` for live terminals reporting a known OSC 7501 agent (excluding `HC_TERMINAL_ID`), then calls `hc get --json -- <address>` for foreground process and CWD details, ranking by `status_ms` descending.
 - Because `hc` retains the last OSC 7501 status after a program exits back to a shell, both `list_agents` and `inspect_agent` require `state == "live"` and a non-shell `foreground.name`.
-- Delivery runs `hc send --json -- <address> <message>`, which applies bracketed paste plus Enter atomically and refuses `blocked` terminals unless `--force` is passed.
+- Delivery runs `hc send --json -- <address> <message>` with `HC_TERMINAL_ID` cleared so `hc` applies bracketed paste plus Enter atomically without wrapping the payload in `<hc from="...">` tags (keeping the v1 prompt contract intact), while still refusing `blocked` terminals unless `--force` is passed.
 
 #### tmux (`src/review/agent/tmux.rs`)
 
@@ -193,10 +193,14 @@ Shelling out to a terminal or multiplexer CLI can take tens to hundreds of milli
 - Sessions missing iTerm2 Shell Integration `path` fall back to one batched `capture_process_cwds` (`lsof`) call restricted to matched agent PIDs. Candidates rank by `(window_active, tab_active, session_active)` descending with `AgentState::Unknown`. `inspect_agent` short-circuits on the matching session ID and skips both `path` lookup and `lsof`.
 - Delivery pipes `bracketed_paste(message)` over stdin (read via `NSFileHandle.fileHandleWithStandardInput` to avoid argv limits and script escaping) to `session.write({ text, newline: false })`, followed by a separate write carrying `\r`.
 
-## `pi` extension split lifecycle (`pi-extension/index.ts`)
+## `pi` extension split lifecycle (`pi-extension/`)
 
-`pi-extension/index.ts` mirrors Rust host detection precedence (`HC_TERMINAL_ID` first unless `HERDR_ENV=1`, then `BASE_MUX_DETECTORS` with `TERM_PROGRAM` promotion for `herdr`, `tmux`, and `rex`) and picks one of three execution paths:
+Split orchestration lives in `pi-extension/mux.ts` and transcript rendering / `lumiere_reply` live in `pi-extension/review-display.ts`, wired together by `pi-extension/index.ts`.
+
+Host detection mirrors Rust precedence (`HC_TERMINAL_ID` first unless `HERDR_ENV=1`, then `BASE_MUX_DETECTORS` with `TERM_PROGRAM` promotion for `herdr`, `tmux`, and `rex`) and picks one of three execution paths:
 
 1. **Rex native wait:** Calls `rex split ... --wait` directly, zooming the new pane and capturing stdout/stderr into temp files.
 2. **Shared script-based split (`runScriptSplit`):** Used by Herdr TUI, Herdr Core (`herdr-app`), tmux, Zellij, cmux, Kitty, and iTerm2. Writes a temporary wrapper script (`run.sh`) that runs `lumiere`, redirects stdout/stderr, and atomically writes the exit status to a temp file, then polls for that status file while checking pane liveness so manually closed panes exit cleanly.
 3. **In-place fallback (`runInPlace`):** When no split host is available (or macOS Automation permission is denied in iTerm2), suspends `pi`'s TUI, runs `lumiere` with `--agent-host none`, restores `pi`, and sends any comments written to stdout as a user message.
+
+Incoming review prompts are identified by the versioned `<!-- lumiere:v1 {...} -->` trailer so `pi` can render them cleanly in `natural` mode while `lumiere_reply` posts structured replies via `lumiere thread reply --json`.
