@@ -78,7 +78,7 @@ To reproduce these benchmarks locally, see [Performance & Benchmarks](architectu
 
 ### Lumiere
 
-Most review TUIs treat comments as a one-shot export form: annotate, exit the viewer, paste feedback into a linear chat stream, lose which hunk each reply belongs to, and reopen the diff on the next turn. Lumiere is built around four primitives that keep your coding agent and your review in one loop:
+Most review TUIs treat comments as a one-shot export form: annotate, exit the viewer, paste feedback into a single chat thread, lose which hunk each reply belongs to, and reopen the diff on the next turn. Lumiere is built around four primitives that keep your coding agent and your review in one loop:
 
 - **The diff is the conversation surface.** Comment on a hunk, line selection, or whole file, send immediately with <kbd>Enter</kbd> or queue a batch with <kbd>Alt+Enter</kbd> and <kbd>s</kbd>, and read your agent's Markdown reply live inside that exact thread while the diff stays open.
 - **Direct bridge to your running agent, with zero lock-in.** Lumiere does not wrap an LLM, ask for API keys, or lock you to one harness. It attaches to the coding agent you already run (pi, Claude Code, Codex, Grok, Antigravity, OpenCode, or Hermes) across Rex, Herdr, tmux, Zellij, cmux, Kitty, and iTerm2, checking that the agent is still in the foreground and not blocked on a confirmation prompt before sending.

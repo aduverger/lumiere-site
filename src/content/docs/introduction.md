@@ -11,11 +11,14 @@
 
 ## Why Lumiere
 
-- **Two-way review threads.** Comment on a line selection, a hunk, or a whole file. Send right away with <kbd>Enter</kbd>, or queue several notes with <kbd>Alt+Enter</kbd> and send them together with <kbd>s</kbd>. Your agent replies through `lumiere thread reply`, and its answer shows up live in the diff.
-- **Focused on changes by default.** Like a GitHub pull request review, Lumiere opens in hunks-only view with three lines of context around each change. Lines with review threads stay visible even when they sit far from a change, and <kbd>z</kbd> expands the whole file at any time.
-- **Multi-repository workspaces.** Run `lumiere diff` inside a folder that holds several repositories, such as `api/` and `web/`. Switch between them with <kbd>R</kbd> without losing your place, and send queued feedback across every open repository in one message.
-- **Works with Git, Jujutsu, and GitHub PRs.** Review local branches, commit ranges, stacked commits, or GitHub pull requests with bidirectional viewed-file sync.
-- **Fast and quiet.** Opens in about 20 ms on small, 300-file, or 360k-line repositories and uses 0% CPU while idle in watch mode.
+Chat works well for asking a coding agent to build something, but reviewing the result in a single thread mixes questions about different files and edits together.
+
+Lumiere is a dedicated UI for the **review stage of human-to-model interaction**, built around a few core primitives:
+
+- **Continue the same agent session.** Lumiere attaches directly to the coding agent session that handled implementation (pi, Claude Code, and others) in your terminal or multiplexer. There is no context loss, no fresh review chat, and no copying file paths or snippets back and forth.
+- **Two-way interaction anchored to the changes.** Comment directly on what you are reviewing, discuss back and forth with your agent in the same thread, and read its replies live without leaving the review.
+- **Navigate and annotate changes cleanly.** Focus on what actually changed, move across files and revisions without losing your place, and track what you have reviewed as the agent iterates.
+- **Starting with code diffs, not limited to them.** Side-by-side code diffs are the first way Lumiere displays changes, because code is where most review happens today. The underlying primitives (live session attachment, change navigation, and anchored two-way threads) are not limited to code diffs and are built to extend beyond them.
 
 ## Where to go next
 

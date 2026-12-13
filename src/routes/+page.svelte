@@ -640,17 +640,17 @@ $effect(() => {
 
 	<section class="band" aria-labelledby="band-diff-chat">
 		<div class="band-head">
-			<h2 id="band-diff-chat">Organized by diff, not one chat stream</h2>
+			<h2 id="band-diff-chat">Organized by diff, not one chat thread</h2>
 			<p>
-				Linear chats tangle every file and edit into one scrollback. Lumiere anchors each
-				discussion to its hunk so you resolve them independently.
+				In chat, questions about different files and edits all mix together. Lumiere anchors each
+				discussion to its hunk so you can resolve them one by one.
 			</p>
 		</div>
 
 		<div class="compare-diagram">
 			<div class="diagram-panel is-muted">
 				<div class="panel-bar">
-					<span>LINEAR CHAT</span>
+					<span>CHAT</span>
 					<span class="panel-meta">1 thread · mixed context</span>
 				</div>
 				<div class="chat-stream">
