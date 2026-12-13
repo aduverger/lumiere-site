@@ -153,7 +153,7 @@ Returns an error for unknown thread IDs, resolved threads, empty replies, or thr
 }
 ```
 
-For file-level threads, `side`, `start_line`, `end_line`, and `anchored_code` are `null`.
+For file-level threads, `side`, `start_line`, and `end_line` are `null` (and `anchored_code` is `null` in `list` and `show`).
 
 ---
 
