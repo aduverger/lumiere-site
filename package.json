@@ -20,7 +20,7 @@
 		"check": "pnpm run lint && pnpm run typecheck && pnpm run knip && pnpm run test"
 	},
 	"dependencies": {
-		"@fontsource-variable/ibm-plex-sans": "^5.2.8"
+		"@fontsource-variable/ibm-plex-sans": "^5.3.1"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.10",
