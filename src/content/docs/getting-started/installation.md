@@ -16,7 +16,7 @@ You can pin a version or choose another install directory with environment varia
 
 ```bash
 curl -fsSL https://lumiere.computer/install.sh \
-  | LUMIERE_VERSION=v0.4.0 LUMIERE_INSTALL_DIR=/usr/local/bin sh
+  | LUMIERE_VERSION=v0.4.1 LUMIERE_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Homebrew (macOS and Linux)
