@@ -29,7 +29,7 @@ lumiere diff origin/main...- --watch
 
 - **Standard per-repository storage:** Each repository saves its own review state independently. Opening a single repository directly with `lumiere diff` later shows the exact same threads and viewed marks from your workspace session.
 - **One message across all repositories:** Pressing <kbd>s</kbd> sends (or exports) queued comments across every repository you opened in the session, grouped under `# Repository: <name> (<path>)` headings.
-- **Workspace-wide agent discovery:** Lumiere finds coding agents running in the workspace folder or inside any discovered child repository.
+- **Workspace-wide agent discovery:** Lumiere finds live coding agents running in the workspace folder or inside any discovered child repository, and ranks local [headless sessions](coding-agents.md#headless-sessions) matching the workspace or its repositories in the <kbd>A</kbd> picker.
 - **Workspace-aware CLI commands:** `lumiere thread` and `lumiere review` commands accept the workspace folder (via `--repo ~/code/my-project` or from inside it) and list or reply across all child repositories.
 
 ## Limitations

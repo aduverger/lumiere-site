@@ -15,7 +15,7 @@ Chat works well for asking a coding agent to build something, but reviewing the 
 
 Lumiere is a dedicated UI for the **review stage of human-to-model interaction**, built around a few core primitives:
 
-- **Continue the same agent session.** Lumiere attaches directly to the coding agent session that handled implementation (pi, Claude Code, and others) in your terminal or multiplexer. There is no context loss, no fresh review chat, and no copying file paths or snippets back and forth.
+- **Continue the same agent session.** Lumiere attaches directly to the coding agent session that handled implementation (pi, Claude Code, Codex, and others), either in a live terminal/multiplexer pane or directly as a headless session without a multiplexer. There is no context loss, no fresh review chat, and no copying file paths or snippets back and forth.
 - **Two-way interaction anchored to the changes.** Comment directly on what you are reviewing, discuss back and forth with your agent in the same thread, and read its replies live without leaving the review.
 - **Navigate and annotate changes cleanly.** Focus on what actually changed, move across files and revisions without losing your place, and track what you have reviewed as the agent iterates.
 - **Starting with code diffs, not limited to them.** Side-by-side code diffs are the first way Lumiere displays changes, because code is where most review happens today. The underlying primitives (live session attachment, change navigation, and anchored two-way threads) are not limited to code diffs and are built to extend beyond them.

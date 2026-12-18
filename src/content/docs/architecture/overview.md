@@ -65,7 +65,7 @@ Owns all review state independent of the terminal UI:
 - `Thread`, `Comment`, `Author`, and `AnnotationTarget` model line-range and file-level discussions plus context-aware anchor re-matching.
 - `ReviewStore` reads and writes versioned per-target `Review` JSON files (`threads` and `viewed` state) safely across concurrent processes (`lumiere diff`, `lumiere thread reply`, and `lumiere review clear`) using OS advisory file locks and atomic temp-file renames.
 - `review::cli` implements `lumiere thread {list, show, reply}` and `lumiere review {list, clear}` directly on top of `ReviewStore` and `Workspace`.
-- `review::agent` defines the `AgentHost` trait (`AgentTarget`, `AgentStatus`, `AgentState`), `AgentHostKind` resolution, `AgentLink`, non-blocking `AgentWorker`, shared CLI/session/process helpers, and adapters for all eight supported hosts: `rex`, `herdr`, `herdr_core`, `tmux`, `zellij`, `cmux`, `kitty`, and `iterm2`.
+- `review::agent` defines the `AgentHost` trait (`AgentTarget`, `AgentTargetKind`, `AgentStatus`, `AgentState`, `attach_agent`/`detach_agent`), `CompositeHost` routing across live multiplexers and headless session hosts, `AgentHostKind` resolution, `AgentLink`, non-blocking `AgentWorker`, `ForkLedger` (`headless-forks.json` + advisory locks), shared CLI/session/process helpers, adapters for all eight live multiplexer hosts (`rex`, `herdr`, `herdr_core`, `tmux`, `zellij`, `cmux`, `kitty`, `iterm2`), and headless session hosts (`pi_rpc`, `codex_app_server` + `codex_ws`, `agy_acp`).
 - `review::workspace` discovers sibling repositories under a workspace directory without importing any UI types.
 
 ### 4. `search`: In-file and global fuzzy search (`src/search/`)
@@ -84,7 +84,7 @@ Separates terminal lifecycle, application state, input transitions, and stateles
 - **`ui/mod.rs`:** `TerminalGuard` (RAII `Drop` plus panic hook that restores raw mode, alternate screen, mouse capture, OSC 7501 status, and kitty keyboard enhancement flags on exit or unwind), `App` runtime container, non-blocking `AgentWorker` polling, and event-driven `dirty` redraw loop.
 - **`ui/state/`:** `AppState` wraps `RepoSession` with UI-only state (focused hunk/thread, sidebar cursor preserved across reloads, collapsed directories, selection, and `LineSelectMode`) split across `mod`, `sidebar`, and `diff`.
 - **`ui/input/`:** Pure keyboard and mouse handlers split across `mod`, `modals`, and `review`, returning `LoopAction` (`Continue`, `Quit`, `OpenExternalEditor`), decoupled from terminal I/O so full user flows can be tested headlessly.
-- **`ui/views/`:** Stateless Ratatui rendering modules (`diff`, `diff_lines`, `overlays`, `sidebar`, `footer`, `header`, `viewport`, `modal/{mod, compare, thread, threads_list, global_search}`) with zero render interior mutability, explicit inputs (`DiffRenderInput` + `OverlayCache` -> `FrameHitMap`), typed `Modal`/`ModalContent`, and shared UTF-8 text helpers in `ui/text.rs`.
+- **`ui/views/`:** Stateless Ratatui rendering modules (`diff`, `diff_lines`, `overlays`, `sidebar`, `footer`, `header`, `viewport`, `modal/{mod, agent, compare, thread, threads_list, global_search}`) with zero render interior mutability, explicit inputs (`DiffRenderInput` + `OverlayCache` -> `FrameHitMap`), typed `Modal`/`ModalContent`, and shared UTF-8 text helpers in `ui/text.rs`.
 
 ## Design invariants
 

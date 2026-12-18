@@ -6,22 +6,22 @@ Every normal-mode shortcut can be rebound or unbound under `[keys]` in `~/.confi
 
 ## General
 
-| Key                                                                    | Config action                  | Action                                                        |
-| ---------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------- |
-| <kbd>q</kbd> / <kbd>Ctrl+C</kbd>                                       | `quit`                         | Quit (prompts if queued comments remain)                      |
-| <kbd>Tab</kbd>                                                         | `toggle_sidebar`               | Toggle sidebar visibility                                     |
-| <kbd>1</kbd> / <kbd>2</kbd>                                            | `focus_sidebar` / `focus_diff` | Focus sidebar / diff view                                     |
-| <kbd>{</kbd> / <kbd>}</kbd> or <kbd>Opt+Up</kbd> / <kbd>Opt+Down</kbd> | `prev_file` / `next_file`      | Previous / next file                                          |
-| <kbd>Ctrl+P</kbd>                                                      | `file_picker`                  | Open fuzzy file picker                                        |
-| <kbd>u</kbd>                                                           | `toggle_unviewed_only`         | Toggle unviewed files only / all files                        |
-| <kbd>r</kbd>                                                           | `refresh`                      | Refresh diff or reload PR                                     |
-| <kbd>C</kbd>                                                           | `compare`                      | Compare branches, ranges, or commits (`Branches` / `Commits`) |
-| <kbd>R</kbd>                                                           | `switch_repo`                  | Switch repository (in a workspace folder)                     |
-| <kbd>A</kbd>                                                           | `choose_agent`                 | Choose coding agent pane (or detach)                          |
-| <kbd>e</kbd>                                                           | `edit_file`                    | Open current file in `$EDITOR` (at the focused hunk line)     |
-| <kbd>o</kbd>                                                           | `open_in_browser`              | Open current file on GitHub (PR mode)                         |
-| <kbd>Ctrl+H</kbd> / <kbd>Ctrl+L</kbd>                                  | `prev_commit` / `next_commit`  | Previous / next commit (stacked mode)                         |
-| <kbd>?</kbd>                                                           | `help`                         | Show keybindings modal                                        |
+| Key                                                                    | Config action                  | Action                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| <kbd>q</kbd> / <kbd>Ctrl+C</kbd>                                       | `quit`                         | Quit (prompts if queued comments remain or a headless session is busy) |
+| <kbd>Tab</kbd>                                                         | `toggle_sidebar`               | Toggle sidebar visibility                                              |
+| <kbd>1</kbd> / <kbd>2</kbd>                                            | `focus_sidebar` / `focus_diff` | Focus sidebar / diff view                                              |
+| <kbd>{</kbd> / <kbd>}</kbd> or <kbd>Opt+Up</kbd> / <kbd>Opt+Down</kbd> | `prev_file` / `next_file`      | Previous / next file                                                   |
+| <kbd>Ctrl+P</kbd>                                                      | `file_picker`                  | Open fuzzy file picker                                                 |
+| <kbd>u</kbd>                                                           | `toggle_unviewed_only`         | Toggle unviewed files only / all files                                 |
+| <kbd>r</kbd>                                                           | `refresh`                      | Refresh diff or reload PR                                              |
+| <kbd>C</kbd>                                                           | `compare`                      | Compare branches, ranges, or commits (`Branches` / `Commits`)          |
+| <kbd>R</kbd>                                                           | `switch_repo`                  | Switch repository (in a workspace folder)                              |
+| <kbd>A</kbd>                                                           | `choose_agent`                 | Open Agents picker (`Live` panes and `Sessions`, or detach)            |
+| <kbd>e</kbd>                                                           | `edit_file`                    | Open current file in `$EDITOR` (at the focused hunk line)              |
+| <kbd>o</kbd>                                                           | `open_in_browser`              | Open current file on GitHub (PR mode)                                  |
+| <kbd>Ctrl+H</kbd> / <kbd>Ctrl+L</kbd>                                  | `prev_commit` / `next_commit`  | Previous / next commit (stacked mode)                                  |
+| <kbd>?</kbd>                                                           | `help`                         | Show keybindings modal                                                 |
 
 ## Diff
 

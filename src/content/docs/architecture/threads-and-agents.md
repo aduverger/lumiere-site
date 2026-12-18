@@ -107,19 +107,21 @@ On each event-loop tick, `AppState::reload_review_if_changed()` compares `StoreS
 
 ## Agent host architecture (`src/review/agent/`)
 
-Live agent integration is abstracted behind the `AgentHost` trait in `src/review/agent/mod.rs`, following the same boundary pattern as `vcs::VcsBackend`:
+Live and headless agent integration share the `AgentHost` trait in `src/review/agent/mod.rs`, following the same boundary pattern as `vcs::VcsBackend`:
 
-- **`AgentHost`** defines four operations: `list_agents(review_roots)`, `find_agent(target_hint)`, `inspect_agent(id)`, and `send_message(id, message)`.
-- **`AgentTarget`, `AgentStatus`, and `AgentState`** represent an opaque host-owned ID, human-readable location label, working directory, agent name, and semantic state (`Idle`, `Working`, `Blocked`, `Done`, `Error`, `Other`, `Unknown`).
-- **`AgentLink`** owns attachment state, background worker polling, `Blocked` send refusal, prompt formatting (using dynamic backtick fences for anchored code and appending a `<!-- lumiere:v1 {"repo":"..."} -->` trailer for `pi`), and control-character stripping without exposing host-specific types.
-- **Shared host primitives (`mod.rs` and `process.rs`):**
+- **`AgentHost`** defines core discovery/messaging operations (`list_agents(scope)`, `find_agent(target_hint)`, `inspect_agent(id)`, `send_message(id, message)`) plus default-implemented lifecycle hooks (`attach_agent(id)` and `detach_agent(id)`) used by headless session hosts.
+- **`CompositeHost` (`src/review/agent/composite.rs`)** combines one live multiplexer host (prefixing opaque IDs with `live:<id>`) alongside zero or more headless session hosts (`<harness>:<id>`, currently `pi`, `codex`, and opt-in `agy`). Switching away from a headless session or dropping the host automatically detaches the active headless session. Passing `--agent-host headless` (or running outside any supported multiplexer) uses `CompositeHost::headless_only(...)`.
+- **`AgentTarget`, `AgentTargetKind`, `AgentStatus`, and `AgentState`** represent an opaque host-owned ID, human-readable location label, working directory, agent name, live vs. `Session` metadata (summary, recency, `parent_id`, `ForkStatus`), and semantic state (`Starting`, `Idle`, `Working`, `Blocked`, `Done`, `Error`, `Other`, `Unknown`).
+- **`AgentLink`** owns attachment state, background worker polling, startup auto-attach (auto-attaching live panes only, never auto-spawning offline sessions unless `--agent-target <harness>:<id|new>` is passed), `Blocked` / `Starting` send guards, prompt formatting (using dynamic backtick fences for anchored code and appending a `<!-- lumiere:v1 {"repo":"..."} -->` trailer for `pi`), and control-character stripping without exposing host-specific types.
+- **Shared host primitives (`mod.rs`, `process.rs`, and `headless.rs`):**
   - `run_cli_output`, `run_cli_text`, and `run_cli_json` enforce a 3-second CLI timeout (`CLI_TIMEOUT`) with concurrent stdout/stderr draining and JSON error extraction.
-  - `EnvOverride`, `SessionScope` (`Current` vs. `Named` encoded with `TARGET_ID_SEP = '\x1f'`), `any_env_set`, `join_location`, `cwd_in_review_roots`, and `bracketed_paste` eliminate boilerplate across hosts.
+  - `EnvOverride`, `SessionScope` (`Current` vs. `Named` encoded with `TARGET_ID_SEP = '\x1f'`), `any_env_set`, `join_location`, `cwd_in_review_roots`, and `bracketed_paste` eliminate boilerplate across live hosts.
   - `process.rs` holds the canonical `KNOWN_AGENTS` alias/package-dir registry, `ProcessSnapshot` (single `ps -e -ww -o pid=,ppid=,tty=,stat=,args=` snapshot matching foreground `+` processes, native binaries, and Node/Bun/Deno/Python-wrapped CLIs), `is_interactive_shell`, and batched `capture_process_cwds` (`lsof -a -d cwd -Ffn -p <pids>`).
+  - `headless.rs` provides shared subprocess lifecycle, bounded NDJSON/JSON-RPC line framing, stderr tail capture, and command validation helpers reused across headless hosts.
 
 ### Host auto-detection and environment variables
 
-`resolve_host()` applies precedence `--agent-host` -> `agent_host` config -> `detect_host_kind_with()` -> `NoopHost`. Auto-detection evaluates environment variables in this order:
+`resolve_host()` applies precedence `--agent-host` -> `agent_host` config -> `detect_host_kind_with()` -> `AgentHostKind::Headless` (`CompositeHost::headless_only`). Only explicit `--agent-host none` (or `agent_host = "none"`) selects `NoopHost`. Auto-detection evaluates terminal and multiplexer environment variables in this order:
 
 | Priority | Host             | Environment variables checked                                        | Notes                                                                                                 |
 | -------: | ---------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -136,17 +138,47 @@ Live agent integration is abstracted behind the `AgentHost` trait in `src/review
 
 ### Non-blocking `AgentWorker`
 
-Shelling out to a terminal or multiplexer CLI can take tens to hundreds of milliseconds. To keep startup and typing responsive, `AgentWorker::spawn` runs a dedicated background thread sharing an `Arc<dyn AgentHost>` over `std::sync::mpsc` channels:
+Shelling out to a multiplexer CLI or starting a headless agent subprocess can take tens to hundreds of milliseconds. To keep startup and typing responsive, `AgentWorker::spawn` runs a dedicated background thread sharing an `Arc<dyn AgentHost>` over `std::sync::mpsc` channels:
 
-- **`AgentRequest::Attach`:** Dispatched immediately on startup before the first frame and updates the footer as soon as discovery finishes.
+- **`AgentRequest::Attach`:** Dispatched immediately on startup before the first frame (auto-attaching live panes, or attaching an explicit `--agent-target <harness>:<id|new>`) and updates the footer as soon as discovery finishes.
+- **`AgentRequest::SelectSession` / `DetachSession`:** Moves headless `attach_agent` and `detach_agent` onto the worker with generation tracking and FIFO worker-owned active-session cleanup, showing `starting` in the footer while a subprocess initializes. On `AgentLink::drop`, a `SeqCst` teardown barrier ensures in-flight attaches and detaches finish cleanly without orphaning child processes or dropping final fork snapshots.
 - **`AgentRequest::Refresh`:** Dispatched every 3 seconds while an agent is attached without overlapping in-flight refreshes. Stale responses for an older target are dropped by opaque `id` comparison.
-- **`AgentRequest::FindCandidates`:** Dispatched when the user presses <kbd>A</kbd>, opening the picker right away with cached candidates and refreshing it live when discovery completes.
+- **`AgentRequest::FindCandidates`:** Dispatched when the user presses <kbd>A</kbd>, opening the two-tab `Live` / `Sessions` picker right away with cached candidates and refreshing it live when discovery completes.
 
-### Per-host discovery and delivery internals
+### Headless session hosts and `ForkLedger`
+
+#### Smart fork-and-reuse ledger (`src/review/agent/fork_ledger.rs`)
+
+Lumiere tracks forked headless review sessions in `<state_dir>/lumiere/headless-forks.json` (`version: 1`, updated via atomic lock + rename) alongside per-fork non-blocking OS advisory locks (`<state_dir>/lumiere/locks/<harness>-<hash>.lock` via `File::try_lock()`):
+
+- Stores `parent_snapshot` and `fork_snapshot` (`modified_ms` plus optional `byte_len` for file-backed sessions; timestamp-only comparison for server-backed sessions such as AGY ACP).
+- When attaching a parent session: if parent and fork snapshots are unchanged and the fork lock is acquired, Lumiere resumes the existing review fork (`ForkStatus::ResumableFork` -> `fork` badge). If the parent moved ahead, Lumiere creates a fresh fork from the updated parent (`ForkStatus::ParentUpdated` -> `updated` badge).
+- Lumiere-exclusive child forks stay folded onto their parent row in the `Sessions` tab; once a fork is externally resumed or edited, it surfaces as a standalone session row and the parent stops advertising `fork`. Unused `+ New` sessions that never flushed to disk are pruned on detach.
+
+#### Pi RPC host (`src/review/agent/pi_rpc.rs`)
+
+- Auto-enabled when `pi` is on `PATH`. Discovers local sessions under `PI_CODING_AGENT_SESSION_DIR`, `PI_CODING_AGENT_DIR`, or `~/.pi/agent/sessions/--<encoded-cwd>--`, ranking direct repository matches ahead of parent workspace matches, and prepends `+ New pi session`.
+- Spawns `pi --mode rpc` with `--fork`, `--session`, or new-session arguments, reads the active `sessionId`/`sessionFile` via `get_state`, sends prompts with `"streamingBehavior": "followUp"`, tracks `agent_start`/`agent_settled` transitions (refreshing fork snapshots on settle and detach), auto-cancels interactive `extension_ui_request` dialogs so headless Pi cannot deadlock, and shuts down cleanly via stdin EOF with a timed kill fallback. Propagates `LUMIERE_BIN` to the running Lumiere executable.
+- In `read-only` mode, writes a zero-dependency JS shim (`<state_dir>/lumiere/pi-readonly-tools.js`) registering `lumiere_reply` and `lumiere_thread_show`, launches Pi with `-e <shim> --tools read,grep,find,ls,lumiere_reply,lumiere_thread_show --no-mcp`, and omits `bash` (requiring neither `@aduverger/pi-lumiere` nor `--no-extensions`, so user auth/provider extensions keep loading).
+
+#### Codex app-server host (`src/review/agent/codex_app_server.rs`, `codex_ws.rs`)
+
+- Auto-enabled when `codex` is on `PATH`. Passively scans `$CODEX_HOME/sessions/**/*.jsonl` (default `~/.codex/sessions`) and `$CODEX_HOME/session_index.jsonl` directly from disk without spawning `codex app-server` during background discovery (short-circuiting on line 1 `session_meta` for subagent rollouts and out-of-scope CWDs).
+- In `auto` mode on Unix, connects over an in-house zero-dependency RFC 6455 Unix-socket WebSocket client (`codex_ws.rs`) to Codex's shared local daemon socket (`$CODEX_HOME/app-server-control/app-server-control.sock`, starting it idempotently with `codex app-server daemon start` if needed). Attaches directly with `thread/resume` (no fork), isolates notifications and approval requests by `threadId` and Lumiere-owned turn IDs, tracks external TUI/Desktop/IDE turns live, appends Lumiere's state dir and review roots to `workspaceWrite` `writableRoots` on `turn/start` without downgrading `dangerFullAccess` or dropping `networkAccess`, and calls `thread/unsubscribe` on detach without stopping the daemon.
+- In `read-only` mode (always, so read-only overrides never downgrade a live shared thread) or when the shared daemon is unavailable, spawns an isolated `codex app-server --stdio` subprocess backed by `ForkLedger` (`thread/fork`, `thread/resume`, `thread/start`), setting `sandbox: "read-only"`, `approvalPolicy: "on-request"`, and `approvalsReviewer: "user"`, approving only bare or single POSIX shell-wrapped `lumiere thread reply|show` commands without shell metacharacters.
+
+#### Antigravity ACP host (`src/review/agent/agy_acp.rs`)
+
+- Opt-in via `[agent] headless_agy = true` in `config.toml` when `agy` is on `PATH`. Keeps one initialized `agy acp` stdio JSON-RPC 2.0 subprocess warm across discovery, attach, detach, and session switches (shutting down synchronously on `AgentLink` drop and transparently respawning if it exits unexpectedly).
+- Discovers sessions via paginated `session/list` filtered to `ReviewScope`, supports `+ New agy session` and smart fork/resume (`session/fork` / `session/resume`) via timestamp-only `ForkLedger` snapshots, delivers async `session/prompt` with FIFO follow-up queueing, and awaits `session/cancel` before capturing detach snapshots.
+- In `auto` mode, launches `agy acp --dangerously-skip-permissions` and approves tool requests; in `read-only` mode, launches `agy acp --sandbox` with `session/set_mode("default")` and approves only `read`/`search`/`think`/`fetch` and verified single `lumiere thread reply|show` commands.
+
+### Per-host live multiplexer discovery and delivery internals
 
 #### Rex (`src/review/agent/rex.rs`)
 
-- Discovery runs a Lua script via `rex do -s <session> --json` to read each terminal block's `process` (foreground PID and CWD) and [OSC 7501 Program Status](https://www.superlogical.com/rex/docs/build/program-status) (`program_status`).
+- Discovery runs a Lua script via `rex do -s <session> --json` to read each terminal block's `session`, `process` (foreground PID and CWD), and [OSC 7501 Program Status](https://www.superlogical.com/rex/docs/build/program-status) (`program_status`).
+- Supports both Rex 1.0+ (`REX_BLOCK` only) and pre-1.0 (`REX_SESSION`). Direct `--agent-target` lookups query the target block in one `rex do -b <block>` call (passing `-s <block_id>` for full `block:<uuid>` targets so cross-session lookups work without `REX_SESSION`) and read its canonical session from `rex.session_id`.
 - Panes qualify only when a known agent's status `owner.pid == foreground.pid` and its CWD falls inside `review_roots`. Candidates are ranked by `updated_at` descending.
 - Delivery (`AgentLink::send_comments`) performs a live `inspect_agent` refresh first, aborts on exit or `AgentState::Blocked`, strips non-newline control characters, wraps the payload in bracketed paste (`\x1b[200~...\x1b[201~`), and submits with `rex send-key ... enter`.
 
@@ -199,7 +231,7 @@ Split orchestration lives in `pi-extension/mux.ts` and transcript rendering / `l
 
 Host detection mirrors Rust precedence (`HC_TERMINAL_ID` first unless `HERDR_ENV=1`, then `BASE_MUX_DETECTORS` with `TERM_PROGRAM` promotion for `herdr`, `tmux`, and `rex`) and picks one of three execution paths:
 
-1. **Rex native wait:** Calls `rex split ... --wait` directly, zooming the new pane and capturing stdout/stderr into temp files.
+1. **Rex native wait:** Detects Rex from `REX_BLOCK` alone (passing `-s <session>` only when legacy `REX_SESSION` is set), calls `rex split ... --wait` directly with `exec` so Rex titles the split pane `lumiere`, zooms the new pane, and captures stdout/stderr into temp files.
 2. **Shared script-based split (`runScriptSplit`):** Used by Herdr TUI, Herdr Core (`herdr-app`), tmux, Zellij, cmux, Kitty, and iTerm2. Writes a temporary wrapper script (`run.sh`) that runs `lumiere`, redirects stdout/stderr, and atomically writes the exit status to a temp file, then polls for that status file while checking pane liveness so manually closed panes exit cleanly.
 3. **In-place fallback (`runInPlace`):** When no split host is available (or macOS Automation permission is denied in iTerm2), suspends `pi`'s TUI, runs `lumiere` with `--agent-host none`, restores `pi`, and sends any comments written to stdout as a user message.
 

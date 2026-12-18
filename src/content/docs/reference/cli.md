@@ -33,20 +33,21 @@ lumiere diff [OPTIONS] [REFERENCE]
 
 ### Options
 
-| Option                    | Description                                                                                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--pr <PR>`               | Review a GitHub pull request by number or URL (cannot be combined with `--detect-pr`)                                                                                |
-| `--detect-pr`             | Auto-detect the GitHub PR for the current branch                                                                                                                     |
-| `-f`, `--file <PATH>`     | Limit the diff to specific file paths (repeatable)                                                                                                                   |
-| `-w`, `--watch`           | Watch the repository and reload automatically on file or VCS changes                                                                                                 |
-| `-t`, `--theme <NAME>`    | Override the color theme (see [Configuration & Themes](configuration.md))                                                                                            |
-| `--stacked`               | Step through a commit range (`A..B`, `A...B`, `A..-`, or `A...-`) one commit at a time                                                                               |
-| `--focus <PATH>`          | Open with the specified file selected first                                                                                                                          |
-| `--origin <OWNER/REPO>`   | GitHub `owner/repo` override when `--pr` is given as a number                                                                                                        |
-| `--wrap`                  | Soft-wrap long diff lines instead of horizontal scrolling                                                                                                            |
-| `--view <hunks\|full>`    | Initial view mode (`hunks` by default, or `full` for whole files)                                                                                                    |
-| `--agent-host <HOST>`     | Terminal or multiplexer host for agent discovery (`auto`, `rex`, `herdr`, `herdr-core`, `hc`, `tmux`, `zellij`, `cmux`, `kitty`, `iterm2`, `none`) [default: `auto`] |
-| `--agent-target <TARGET>` | Specific target pane ID, terminal ID, or agent name to attach to                                                                                                     |
+| Option                          | Description                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--pr <PR>`                     | Review a GitHub pull request by number or URL (cannot be combined with `--detect-pr`)                                                           |
+| `--detect-pr`                   | Auto-detect the GitHub PR for the current branch                                                                                                |
+| `-f`, `--file <PATH>`           | Limit the diff to specific file paths (repeatable)                                                                                              |
+| `-w`, `--watch`                 | Watch the repository and reload automatically on file or VCS changes                                                                            |
+| `-t`, `--theme <NAME>`          | Override the color theme (see [Configuration & Themes](configuration.md))                                                                       |
+| `--stacked`                     | Step through a commit range (`A..B`, `A...B`, `A..-`, or `A...-`) one commit at a time                                                          |
+| `--focus <PATH>`                | Open with the specified file selected first                                                                                                     |
+| `--origin <OWNER/REPO>`         | GitHub `owner/repo` override when `--pr` is given as a number                                                                                   |
+| `--wrap`                        | Soft-wrap long diff lines instead of horizontal scrolling                                                                                       |
+| `--view <hunks\|full>`          | Initial view mode (`hunks` by default, or `full` for whole files)                                                                               |
+| `--agent-host <HOST>`           | Agent host mode (`auto`, `rex`, `herdr`, `herdr-core`, `hc`, `tmux`, `zellij`, `cmux`, `kitty`, `iterm2`, `headless`, `none`) [default: `auto`] |
+| `--agent-target <TARGET>`       | Specific pane ID, terminal ID, or headless session (`<harness>:<id\|new>`, such as `pi:new`, `codex:<thread-id>`, or `agy:new`) to attach to    |
+| `--headless-permissions <MODE>` | Tool permission policy for headless agent sessions (`auto` or `read-only`) [default: `auto`]                                                    |
 
 ---
 
