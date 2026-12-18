@@ -23,6 +23,10 @@ scroll_lines = 3
 max_inline_rows = 10
 max_anchor_preview_lines = 8
 
+[agent]
+headless_permissions = "auto"
+headless_agy = false
+
 [keys]
 compare = "C"
 next_file = ["}", "alt+down"]
@@ -31,16 +35,16 @@ prev_file = ["{", "alt+up"]
 
 Every section and field is optional. If `~/.config/lumiere/config.toml` does not exist, Lumiere starts with defaults.
 
-Lumiere validates `config.toml` strictly on startup and fails fast with an error if it encounters an unknown key, an invalid `theme` / `agent_host` / `diff.view` value, an out-of-range numeric setting, an invalid or conflicting keybinding, or a missing file passed to `--config`.
+Lumiere validates `config.toml` strictly on startup and fails fast with an error if it encounters an unknown key, an invalid `theme` / `agent_host` / `diff.view` / `agent.headless_permissions` value, an out-of-range numeric setting, an invalid or conflicting keybinding, or a missing file passed to `--config`.
 
 ### Top-level keys
 
-| Key          | Type                                                                                                                  | Default       | Description                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------- |
-| `theme`      | `string`                                                                                                              | auto-detected | Color theme name (see [Built-in themes](#built-in-themes))          |
-| `agent_host` | `"auto" \| "rex" \| "herdr" \| "herdr-core" \| "hc" \| "tmux" \| "zellij" \| "cmux" \| "kitty" \| "iterm2" \| "none"` | `"auto"`      | Terminal or multiplexer host used for live coding-agent integration |
-| `watch`      | `boolean`                                                                                                             | `false`       | Start with file watching enabled (`w` toggles inside the viewer)    |
-| `sidebar`    | `boolean`                                                                                                             | `true`        | Show the file tree sidebar on startup (`Tab` toggles inside viewer) |
+| Key          | Type                                                                                                                                | Default       | Description                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------- |
+| `theme`      | `string`                                                                                                                            | auto-detected | Color theme name (see [Built-in themes](#built-in-themes))                    |
+| `agent_host` | `"auto" \| "rex" \| "herdr" \| "herdr-core" \| "hc" \| "tmux" \| "zellij" \| "cmux" \| "kitty" \| "iterm2" \| "headless" \| "none"` | `"auto"`      | Terminal/multiplexer host or `"headless"`-only mode for coding-agent sessions |
+| `watch`      | `boolean`                                                                                                                           | `false`       | Start with file watching enabled (`w` toggles inside the viewer)              |
+| `sidebar`    | `boolean`                                                                                                                           | `true`        | Show the file tree sidebar on startup (`Tab` toggles inside viewer)           |
 
 ### `[diff]`
 
@@ -60,6 +64,13 @@ Lumiere validates `config.toml` strictly on startup and fails fast with an error
 | -------------------------- | ------------------ | ------- | ----------------------------------------------------------------------------------- |
 | `max_inline_rows`          | `integer` (`>= 3`) | `10`    | Maximum height (in terminal rows) of an inline thread box inside the diff           |
 | `max_anchor_preview_lines` | `integer` (`>= 0`) | `8`     | Maximum anchored code lines shown at the top of Thread View (`0` hides the preview) |
+
+### `[agent]`
+
+| Key                    | Type                    | Default  | Description                                                                                                              |
+| ---------------------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `headless_permissions` | `"auto" \| "read-only"` | `"auto"` | Tool permission policy for headless agent sessions (`"auto"` allows edits; `"read-only"` restricts to reading & replies) |
+| `headless_agy`         | `boolean`               | `false`  | Opt in to headless Antigravity (`agy acp`) sessions in the <kbd>A</kbd> `Sessions` tab (live `agy` panes always work)    |
 
 ### `[keys]`
 
@@ -87,7 +98,8 @@ Command-line flags always win over `config.toml`:
 - **Watch:** `--watch` flag or `watch = true` in config.
 - **Wrap:** `--wrap` flag or `diff.wrap = true` in config.
 - **View mode:** `--view` -> `diff.view` in config -> `"hunks"`.
-- **Agent host:** `--agent-host` -> `agent_host` in config -> automatic host detection -> `"none"`.
+- **Agent host:** `--agent-host` -> `agent_host` in config -> automatic multiplexer detection -> `"headless"` (headless session hosts only).
+- **Headless permissions:** `--headless-permissions` -> `agent.headless_permissions` in config -> `"auto"`.
 
 ## Built-in themes
 
@@ -107,11 +119,11 @@ Theme names are case-insensitive, and hyphens and underscores are interchangeabl
 
 ## Environment variables
 
-| Variable         | Effect                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `LUMIERE_THEME`  | Default theme when neither `--theme` nor `theme` in `config.toml` is set                          |
-| `EDITOR`         | External editor opened by <kbd>e</kbd>. Supports arguments such as `code --wait` (default: `vim`) |
-| `XDG_STATE_HOME` | Base directory for saved review files on Linux (default: `~/.local/state`)                        |
-| `LUMIERE_BIN`    | Override the `lumiere` binary path used by the `/lumiere` command in `pi`                         |
+| Variable         | Effect                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `LUMIERE_THEME`  | Default theme when neither `--theme` nor `theme` in `config.toml` is set                                |
+| `EDITOR`         | External editor opened by <kbd>e</kbd>. Supports arguments such as `code --wait` (default: `vim`)       |
+| `XDG_STATE_HOME` | Base directory for saved review files on Linux (default: `~/.local/state`)                              |
+| `LUMIERE_BIN`    | Override the `lumiere` binary path used by `/lumiere` in `pi` and propagated to headless agent sessions |
 
 Lumiere also reads standard terminal and multiplexer environment variables for automatic agent host detection. See [Threads, Storage & Agent Protocol](../architecture/threads-and-agents.md#host-auto-detection-and-environment-variables) for the full detection list and precedence order.

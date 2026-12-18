@@ -29,7 +29,7 @@ Inside the comment box:
 - **Drafts** show `· draft` inside the thread box, `draft` in the Threads inbox (<kbd>I</kbd>), and a count in the footer (`· 1 draft`). They are persisted on disk across restarts, stay private from your agent, and are never sent by <kbd>s</kbd> or prompted on <kbd>q</kbd>. Press <kbd>i</kbd> (or <kbd>Enter</kbd> on a draft-only thread) to resume a draft, <kbd>d</kbd> to discard it, <kbd>Enter</kbd> inside the box to send, or <kbd>Alt+Enter</kbd> / <kbd>Ctrl+S</kbd> to promote it to queued.
 - **Queued comments** show `· queued` inside the thread box and a total in the footer (`· 3 queued`). They stay private from your agent until you send them with <kbd>s</kbd>.
 - When no agent is attached, <kbd>Enter</kbd> queues the comment instead. Pressing <kbd>s</kbd> then asks whether to exit and print all queued comments to stdout in Markdown, which is useful for piping or running `/lumiere` without a split pane.
-- Pressing <kbd>q</kbd> while queued comments remain asks whether to send or export them, quit while keeping them saved for later, or cancel.
+- Pressing <kbd>q</kbd> while queued comments remain asks whether to send or export them, quit while keeping them saved for later, or cancel. When attached to a [headless session](coding-agents.md#headless-sessions), Lumiere omits "Send and exit" (since exiting stops the background session before it can answer) and also asks before quitting while a headless session is starting or replying.
 
 ## Reading long threads
 

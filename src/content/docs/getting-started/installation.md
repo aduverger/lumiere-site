@@ -16,7 +16,7 @@ You can pin a version or choose another install directory with environment varia
 
 ```bash
 curl -fsSL https://lumiere.computer/install.sh \
-  | LUMIERE_VERSION=v0.3.1 LUMIERE_INSTALL_DIR=/usr/local/bin sh
+  | LUMIERE_VERSION=v0.4.1 LUMIERE_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Homebrew (macOS and Linux)
@@ -92,11 +92,11 @@ Each tagged release publishes archives and SHA-256 checksums on [GitHub Releases
 
 Lumiere works standalone on local repositories. Installing any of the tools below unlocks extra features:
 
-| Tool                                                                                                                                                                                                                                                                                  | What it enables                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [GitHub CLI (`gh`)](https://cli.github.com/)                                                                                                                                                                                                                                          | Reviewing GitHub PRs with `--pr` or `--detect-pr`, and syncing GitHub's "Viewed" checkboxes |
-| A supported terminal or multiplexer ([Rex](https://rex.dev), [Herdr](https://herdr.dev), [tmux](https://github.com/tmux/tmux), [Zellij](https://zellij.dev), [cmux](https://github.com/manaflow-ai/cmux), [Kitty](https://sw.kovidgoyal.net/kitty/), or [iTerm2](https://iterm2.com)) | Automatic discovery and live two-way review threads with coding agents in sibling panes     |
-| [pi](https://github.com/earendil-works/pi)                                                                                                                                                                                                                                            | The `/lumiere` slash command inside pi                                                      |
+| Tool                                                                                                                                                                                                                                                                                  | What it enables                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [GitHub CLI (`gh`)](https://cli.github.com/)                                                                                                                                                                                                                                          | Reviewing GitHub PRs with `--pr` or `--detect-pr`, and syncing GitHub's "Viewed" checkboxes                                                                |
+| A supported terminal or multiplexer ([Rex](https://rex.dev), [Herdr](https://herdr.dev), [tmux](https://github.com/tmux/tmux), [Zellij](https://zellij.dev), [cmux](https://github.com/manaflow-ai/cmux), [Kitty](https://sw.kovidgoyal.net/kitty/), or [iTerm2](https://iterm2.com)) | Automatic discovery and live two-way review threads with coding agents in sibling panes                                                                    |
+| [pi](https://github.com/earendil-works/pi), [Claude Code](https://code.claude.com), [Codex](https://github.com/openai/codex), or [Antigravity](https://antigravity.google) (`agy`, opt-in)                                                                                            | Direct headless review sessions from any terminal via <kbd>A</kbd> (`Sessions` tab) without a multiplexer; `pi` also supports the `/lumiere` slash command |
 
 ## Installing the `pi` extension
 
