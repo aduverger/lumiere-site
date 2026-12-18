@@ -37,7 +37,7 @@ lumiere diff --detect-pr
    - Focus a hunk with <kbd>]</kbd> or <kbd>[</kbd>, select lines with <kbd>v</kbd>, or click and drag with the mouse.
    - Press <kbd>i</kbd> to open the comment box.
    - Press <kbd>Enter</kbd> to send immediately to the attached coding agent, or press <kbd>Alt+Enter</kbd> (<kbd>Ctrl+S</kbd>) to queue comments and send them together later.
-   - Press <kbd>A</kbd> at any time to switch between running **Live** agent panes and local headless **Sessions** (`pi`, `Codex`, or opt-in `Antigravity`).
+   - Press <kbd>A</kbd> at any time to switch between running **Live** agent panes and local headless **Sessions** (`pi`, `Claude Code`, `Codex`, or opt-in `Antigravity`).
 
 4. **Discuss live in the thread.**
    - When your agent answers with `lumiere thread reply`, the reply appears live inside Lumiere.

@@ -9,10 +9,10 @@ Outside both, Lumiere still works cleanly through stdout export or the `pi` exte
 
 ## Live panes vs. headless sessions
 
-| Mode         | When to use it                                                                                              | Startup behavior                                                                             | Supported hosts / harnesses                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Live**     | You already have a coding agent running beside Lumiere in a terminal or multiplexer                         | Auto-attaches to the most recently active live agent in your repo or workspace               | Rex, Herdr, tmux, Zellij, cmux, Kitty, iTerm2 (all recognized agents)                        |
-| **Sessions** | You are outside a supported multiplexer (or over plain SSH), or want to continue a past conversation inline | Never auto-spawns offline sessions; attach from <kbd>A</kbd> or pass `--agent-target` on CLI | **pi** (`pi --mode rpc`), **Codex** (`codex app-server`), opt-in **Antigravity** (`agy acp`) |
+| Mode         | When to use it                                                                                              | Startup behavior                                                                             | Supported hosts / harnesses                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Live**     | You already have a coding agent running beside Lumiere in a terminal or multiplexer                         | Auto-attaches to the most recently active live agent in your repo or workspace               | Rex, Herdr, tmux, Zellij, cmux, Kitty, iTerm2 (all recognized agents)                                                         |
+| **Sessions** | You are outside a supported multiplexer (or over plain SSH), or want to continue a past conversation inline | Never auto-spawns offline sessions; attach from <kbd>A</kbd> or pass `--agent-target` on CLI | **pi** (`pi --mode rpc`), **Claude Code** (`stream-json`), **Codex** (`codex app-server`), opt-in **Antigravity** (`agy acp`) |
 
 Both modes use the exact same inline review threads, queued batches, and live reply pickup.
 
@@ -40,7 +40,7 @@ Headless sessions let Lumiere talk directly to a coding agent's native protocol 
 
 Lumiere avoids colliding with your existing conversations, using the strategy that fits each harness:
 
-- **Smart fork-and-reuse (`pi`, opt-in `agy`, and `codex` in `read-only` or fallback mode):** Lumiere never modifies an existing session in place. When you attach to a prior conversation, Lumiere creates a Lumiere-owned review fork and tracks it in `headless-forks.json` inside Lumiere's state directory.
+- **Smart fork-and-reuse (`pi`, `claude`, opt-in `agy`, and `codex` in `read-only` or fallback mode):** Lumiere never modifies an existing session in place. When you attach to a prior conversation, Lumiere creates a Lumiere-owned review fork and tracks it in `headless-forks.json` inside Lumiere's state directory.
   - Re-attaching while the parent session is unchanged resumes that same review fork (`fork` badge) so your previous review context stays intact.
   - If you continue the parent session outside Lumiere, the picker marks it `updated` and creates a fresh fork from the latest parent state the next time you attach.
   - If you later open a Lumiere fork directly in your agent CLI, it surfaces as a standalone session row in the picker.
@@ -49,11 +49,12 @@ Lumiere avoids colliding with your existing conversations, using the strategy th
 
 ### Supported headless harnesses
 
-| Harness                     | Activation                                                         | Session discovery                                                                      | Attach model                                                                                       | CLI `--agent-target` examples    |
-| --------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- |
-| **pi** (`pi --mode rpc`)    | Auto-enabled when `pi` is on `PATH`                                | Scans `PI_CODING_AGENT_SESSION_DIR`, `PI_CODING_AGENT_DIR`, or `~/.pi/agent/sessions`  | Smart fork-and-reuse (`+ New pi session` resumes directly)                                         | `pi:new`, `pi:<session-id>`      |
-| **Codex** (`app-server`)    | Auto-enabled when `codex` is on `PATH`                             | Passively scans `$CODEX_HOME/sessions` (`~/.codex/sessions`) and `session_index.jsonl` | Shared local daemon in `auto` mode (no fork); isolated forked `--stdio` in `read-only` or fallback | `codex:new`, `codex:<thread-id>` |
-| **Antigravity** (`agy acp`) | Opt-in: set `headless_agy = true` under `[agent]` in `config.toml` | Paginated `session/list` via a warm `agy acp` subprocess                               | Smart fork-and-reuse (`+ New agy session` resumes directly)                                        | `agy:new`, `agy:<session-id>`    |
+| Harness                     | Activation                                                         | Session discovery                                                                              | Attach model                                                                                       | CLI `--agent-target` examples       |
+| --------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **pi** (`pi --mode rpc`)    | Auto-enabled when `pi` is on `PATH`                                | Scans `PI_CODING_AGENT_SESSION_DIR`, `PI_CODING_AGENT_DIR`, or `~/.pi/agent/sessions`          | Smart fork-and-reuse (`+ New pi session` resumes directly)                                         | `pi:new`, `pi:<session-id>`         |
+| **Claude Code** (`claude`)  | Auto-enabled when `claude` is on `PATH`                            | Passively scans `$CLAUDE_CONFIG_DIR/projects` (`~/.claude/projects`) and `sessions-index.json` | Smart fork-and-reuse (`--resume --fork-session`; `+ New claude session` resumes directly)          | `claude:new`, `claude:<session-id>` |
+| **Codex** (`app-server`)    | Auto-enabled when `codex` is on `PATH`                             | Passively scans `$CODEX_HOME/sessions` (`~/.codex/sessions`) and `session_index.jsonl`         | Shared local daemon in `auto` mode (no fork); isolated forked `--stdio` in `read-only` or fallback | `codex:new`, `codex:<thread-id>`    |
+| **Antigravity** (`agy acp`) | Opt-in: set `headless_agy = true` under `[agent]` in `config.toml` | Paginated `session/list` via a warm `agy acp` subprocess                                       | Smart fork-and-reuse (`+ New agy session` resumes directly)                                        | `agy:new`, `agy:<session-id>`       |
 
 > **Antigravity (`agy`) note:** Live multiplexer pane attachment for `agy` works out of the box without any config change. Only headless `agy acp` sessions require opting in with `headless_agy = true` under `[agent]` in `~/.config/lumiere/config.toml`.
 
@@ -72,9 +73,10 @@ lumiere diff --headless-permissions read-only --agent-target codex:new
 lumiere diff --agent-host headless
 ```
 
-- **`auto` (default):** Pairs with `--watch` so you can approve a fix in a review thread and watch the agent apply it. On Codex's shared daemon, Lumiere preserves the thread's existing sandbox and approval policy while ensuring Lumiere's state directory and review roots are writable in `workspace-write` mode. On Antigravity, `agy acp` runs with `--dangerously-skip-permissions`.
+- **`auto` (default):** Pairs with `--watch` so you can approve a fix in a review thread and watch the agent apply it. On Claude Code, runs with `--permission-mode bypassPermissions` while denying interactive prompts (`AskUserQuestion`, `ExitPlanMode`) so headless turns never stall. On Codex's shared daemon, Lumiere preserves the thread's existing sandbox and approval policy while ensuring Lumiere's state directory and review roots are writable in `workspace-write` mode. On Antigravity, `agy acp` runs with `--dangerously-skip-permissions`.
 - **`read-only` (opt-in):** Restricts the session to inspecting code and answering review threads, blocking file edits and arbitrary shell commands:
   - **pi:** Works out of the box without `@aduverger/pi-lumiere` and without exposing `bash`. Lumiere injects a local JS tool shim exposing `lumiere_reply` and `lumiere_thread_show` alongside `read`, `grep`, `find`, and `ls`.
+  - **Claude Code:** Runs in `default` permission mode with `--tools Read,Grep,Glob,Bash` and `--strict-mcp-config`, forcing every `Bash` call through Lumiere's approval handler (even if `~/.claude/settings.json` allows `Bash(*)`) and allowing only `Read`, `Grep`, `Glob`, and single-command `lumiere thread reply` / `lumiere thread show`.
   - **Codex:** Always uses an isolated forked `codex app-server --stdio` process with `sandbox: "read-only"` so read-only reviews never downgrade a live shared Codex thread, auto-approving only `lumiere thread reply` and `lumiere thread show`.
   - **Antigravity (`agy`):** Launches `agy acp --sandbox` in `default` mode, approving only read/search/think/fetch tools and `lumiere thread reply` / `lumiere thread show`.
 
@@ -135,7 +137,7 @@ Local macOS terminals such as iTerm2, cmux, and Kitty run on your laptop rather 
 
 When working on a remote machine, you have two options:
 
-- **Headless sessions directly over SSH:** If `pi`, `codex`, or opt-in `agy` is installed on the remote machine, open `lumiere diff`, press <kbd>A</kbd>, and attach from the `Sessions` tab without needing any multiplexer.
+- **Headless sessions directly over SSH:** If `pi`, `claude`, `codex`, or opt-in `agy` is installed on the remote machine, open `lumiere diff`, press <kbd>A</kbd>, and attach from the `Sessions` tab without needing any multiplexer.
 - **A multiplexer on the remote host (for live panes):**
   - **Best option in iTerm2:** Use iTerm2's built-in tmux integration (`tmux -CC`):
 

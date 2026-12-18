@@ -46,7 +46,7 @@ export function buildLlmsTxt(sections: readonly LlmsDocSection[]): string {
 		"",
 		`> ${HOME_DESCRIPTION}`,
 		"",
-		"Lumiere is a terminal diff viewer and live agent review client written in Rust. It works with Git, Jujutsu, commit stacks, GitHub pull requests, and multi-repository workspaces alongside coding agents in live terminal/multiplexer panes (pi, Claude Code, Codex, Grok, Antigravity, OpenCode, and Hermes) or direct headless sessions (pi, Codex, and opt-in Antigravity).",
+		"Lumiere is a terminal diff viewer and live agent review client written in Rust. It works with Git, Jujutsu, commit stacks, GitHub pull requests, and multi-repository workspaces alongside coding agents in live terminal/multiplexer panes (pi, Claude Code, Codex, Grok, Antigravity, OpenCode, and Hermes) or direct headless sessions (pi, Claude Code, Codex, and opt-in Antigravity).",
 		"",
 		`- Website: ${canonicalUrl("/")}`,
 		`- GitHub: ${REPO_URL}`,
