@@ -21,7 +21,7 @@ Both modes use the exact same inline review threads, queued batches, and live re
 Press <kbd>A</kbd> at any time to open the two-tab **Agents** picker (`Live` and `Sessions`). If a headless session is already attached, or if no live agents are running, the picker opens on `Sessions` automatically.
 
 - **Switch tabs:** Press <kbd>Tab</kbd> or <kbd>Shift+Tab</kbd> (on the `Live` tab you can also use <kbd>h</kbd>/<kbd>l</kbd>, arrow keys, or <kbd>1</kbd>/<kbd>2</kbd>).
-- **Filter sessions:** On the `Sessions` tab, start typing immediately to fuzzy-filter by harness, session title, path, or ID. Move with <kbd>Up</kbd>/<kbd>Down</kbd> or <kbd>Ctrl+J</kbd>/<kbd>Ctrl+K</kbd> (<kbd>Ctrl+N</kbd>/<kbd>Ctrl+P</kbd>), press <kbd>Enter</kbd> to attach, or select `none (detach)` to disconnect.
+- **Filter sessions:** On the `Sessions` tab, start typing immediately to fuzzy-filter by harness, session title, or ID. Move with <kbd>Up</kbd>/<kbd>Down</kbd> or <kbd>Ctrl+J</kbd>/<kbd>Ctrl+K</kbd> (<kbd>Ctrl+N</kbd>/<kbd>Ctrl+P</kbd>), press <kbd>Enter</kbd> to attach, or select `none (detach)` to disconnect.
 - **Read session badges:** Rows on the `Sessions` tab show relative recency (`just now`, `5m ago`, `2h ago`) alongside fork status when relevant:
   - `fork`: Lumiere already has a dedicated review fork for this session and will resume it cleanly.
   - `updated`: The parent session has new activity since Lumiere's last fork; attaching creates a fresh fork from the updated parent.
@@ -73,12 +73,12 @@ lumiere diff --headless-permissions read-only --agent-target codex:new
 lumiere diff --agent-host headless
 ```
 
-- **`auto` (default):** Pairs with `--watch` so you can approve a fix in a review thread and watch the agent apply it. On Claude Code, runs with `--permission-mode bypassPermissions` while denying interactive prompts (`AskUserQuestion`, `ExitPlanMode`) so headless turns never stall. On Codex's shared daemon, Lumiere preserves the thread's existing sandbox and approval policy while ensuring Lumiere's state directory and review roots are writable in `workspace-write` mode. On Antigravity, `agy acp` runs with `--dangerously-skip-permissions`.
+- **`auto` (default):** Pairs with `--watch` so you can approve a fix in a review thread and watch the agent apply it. On Claude Code, runs with `--permission-mode auto`, allowing escalated `lumiere thread reply` / `show` commands while denying interactive prompts (`AskUserQuestion`, `ExitPlanMode`) and other classifier-escalated actions so headless turns never stall. On Codex's shared daemon, Lumiere preserves the thread's existing sandbox and approval policy while ensuring Lumiere's state directory and review roots are writable in `workspace-write` mode. On Antigravity, runs `agy acp --sandbox --add-dir <state_dir>` in `auto` mode and rejects sandbox bypasses other than `lumiere thread reply` / `show`.
 - **`read-only` (opt-in):** Restricts the session to inspecting code and answering review threads, blocking file edits and arbitrary shell commands:
   - **pi:** Works out of the box without `@aduverger/pi-lumiere` and without exposing `bash`. Lumiere injects a local JS tool shim exposing `lumiere_reply` and `lumiere_thread_show` alongside `read`, `grep`, `find`, and `ls`.
   - **Claude Code:** Runs in `default` permission mode with `--tools Read,Grep,Glob,Bash` and `--strict-mcp-config`, forcing every `Bash` call through Lumiere's approval handler (even if `~/.claude/settings.json` allows `Bash(*)`) and allowing only `Read`, `Grep`, `Glob`, and single-command `lumiere thread reply` / `lumiere thread show`.
   - **Codex:** Always uses an isolated forked `codex app-server --stdio` process with `sandbox: "read-only"` so read-only reviews never downgrade a live shared Codex thread, auto-approving only `lumiere thread reply` and `lumiere thread show`.
-  - **Antigravity (`agy`):** Launches `agy acp --sandbox` in `default` mode, approving only read/search/think/fetch tools and `lumiere thread reply` / `lumiere thread show`.
+  - **Antigravity (`agy`):** Launches `agy acp` (without `--sandbox`) in `default` mode, approving only read/search/think/fetch tools and `lumiere thread reply` / `lumiere thread show`.
 
 ### Starting, sending, and quitting with a headless session
 
