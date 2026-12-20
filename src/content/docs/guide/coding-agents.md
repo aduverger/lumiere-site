@@ -30,7 +30,7 @@ Press <kbd>A</kbd> at any time to open the three-tab **Agents** picker (`Live`, 
 
 <figure class="screenshot-card">
   <img src="../assets/screenshots/agents.png" alt="Three-tab Agents picker listing live panes, headless sessions, and new session launchers" />
-  <figcaption>Press <kbd>A</kbd> to switch between running live panes, local headless sessions, or `+ New` session launchers.</figcaption>
+  <figcaption>Press <kbd>A</kbd> to switch between running live panes, local headless sessions, or <code>+ New</code> session launchers.</figcaption>
 </figure>
 
 ## Headless sessions
