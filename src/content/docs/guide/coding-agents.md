@@ -46,7 +46,7 @@ Lumiere avoids colliding with your existing conversations, using the strategy th
   - If you continue the parent session outside Lumiere, the picker marks it `updated` and creates a fresh fork from the latest parent state the next time you attach.
   - If you later open a Lumiere fork directly in your agent CLI, it surfaces as a standalone session row in the picker.
   - Choosing a harness from the `+ New` tab starts a fresh session owned by Lumiere and resumes it directly on subsequent attaches (unused sessions that never received a prompt are cleaned up on detach).
-  - For **Mistral Vibe**, sessions currently open in another Vibe window still appear in `Sessions`; attempting to fork an actively open session surfaces Vibe's lock error directly in the footer.
+  - For **Mistral Vibe**, sessions currently open in another Vibe window still appear in `Sessions`; attempting to fork an actively open session surfaces Vibe's lock error in a `Cannot attach agent` dialog.
 - **Live shared-daemon attach (`codex` in default `auto` mode on Unix):** Lumiere connects directly to Codex's local `app-server` daemon socket (`thread/resume`) without forking. Your review stays live-synced with any open Codex TUI, Desktop, or IDE window on the same thread, and Lumiere automatically queues comments if an external Codex turn is currently running.
 
 ### Supported headless harnesses
