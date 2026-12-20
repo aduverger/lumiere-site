@@ -28,7 +28,7 @@ Inside the comment box:
 - Clicking outside the comment box matches <kbd>Esc</kbd>: it saves non-empty new or draft text as a **draft** (deleting an emptied draft), and cancels without changing an already-queued comment.
 - **Drafts** show `· draft` inside the thread box, `draft` in the Threads inbox (<kbd>I</kbd>), and a count in the footer (`· 1 draft`). They are persisted on disk across restarts, stay private from your agent, and are never sent by <kbd>s</kbd> or prompted on <kbd>q</kbd>. Press <kbd>i</kbd> (or <kbd>Enter</kbd> on a draft-only thread) to resume a draft, <kbd>d</kbd> to discard it, <kbd>Enter</kbd> inside the box to send, or <kbd>Alt+Enter</kbd> / <kbd>Ctrl+S</kbd> to promote it to queued.
 - **Queued comments** show `· queued` inside the thread box and a total in the footer (`· 3 queued`). They stay private from your agent until you send them with <kbd>s</kbd>.
-- When no agent is attached, <kbd>Enter</kbd> queues the comment instead. Pressing <kbd>s</kbd> then asks whether to exit and print all queued comments to stdout in Markdown, which is useful for piping or running `/lumiere` without a split pane.
+- When no agent is attached, <kbd>Enter</kbd> queues the comment instead. Pressing <kbd>s</kbd> then asks whether to exit and print all queued comments to stdout in Markdown, which is useful for piping (`lumiere diff | pbcopy`).
 - Pressing <kbd>q</kbd> while queued comments remain asks whether to send or export them, quit while keeping them saved for later, or cancel. When attached to a [headless session](coding-agents.md#headless-sessions), Lumiere omits "Send and exit" (since exiting stops the background session before it can answer) and also asks before quitting while a headless session is starting or replying.
 
 ## Reading long threads
@@ -60,7 +60,7 @@ Inline thread boxes stay compact so the diff remains easy to scan:
 - Press <kbd>x</kbd> on a thread (in the diff view, the Thread View modal, or the Threads inbox) to **resolve** or **reopen** it. Resolved threads collapse to a single muted line (`✓ resolved · author: ...`). Replying to a resolved thread reopens it automatically.
 - Press <kbd>I</kbd> to open the **Threads inbox** for the current repository:
   - Updates live as agent replies arrive, ordered by latest activity with `Open`, `Unread`, and `Resolved` tabs (<kbd>Tab</kbd>/<kbd>Shift+Tab</kbd>, <kbd>h</kbd>/<kbd>l</kbd>, arrows, or <kbd>1</kbd>–<kbd>3</kbd>).
-  - Each thread card shows your opening question, a short file/line location, and the latest reply colored by agent harness (`pi`, `claude`, `agy`, `codex`, and so on).
+  - Each thread card shows your opening question, a short file/line location, and the latest reply colored by agent harness (`pi`, `claude`, `codex`, `opencode`, `vibe`, `agy`, and so on).
   - Agent replies start unread (`●` in the inbox, `· N unread` in the footer, and OSC 7501 program status updates on supporting multiplexers) and are marked read automatically when you open the thread in Thread View, reply, or resolve it. Press <kbd>m</kbd> in the inbox to toggle read/unread manually.
   - Press <kbd>Enter</kbd> to open the Thread View modal (closing it returns to the same tab), <kbd>g</kbd> to jump to the thread's lines in the diff, <kbd>x</kbd> to resolve or reopen, or <kbd>d</kbd> to delete.
 

@@ -17,7 +17,7 @@ Every normal-mode shortcut can be rebound or unbound under `[keys]` in `~/.confi
 | <kbd>r</kbd>                                                           | `refresh`                      | Refresh diff or reload PR                                              |
 | <kbd>C</kbd>                                                           | `compare`                      | Compare branches, ranges, or commits (`Branches` / `Commits`)          |
 | <kbd>R</kbd>                                                           | `switch_repo`                  | Switch repository (in a workspace folder)                              |
-| <kbd>A</kbd>                                                           | `choose_agent`                 | Open Agents picker (`Live` panes and `Sessions`, or detach)            |
+| <kbd>A</kbd>                                                           | `choose_agent`                 | Open Agents picker (`Live` panes, `Sessions`, and `+ New`, or detach)  |
 | <kbd>e</kbd>                                                           | `edit_file`                    | Open current file in `$EDITOR` (at the focused hunk line)              |
 | <kbd>o</kbd>                                                           | `open_in_browser`              | Open current file on GitHub (PR mode)                                  |
 | <kbd>Ctrl+H</kbd> / <kbd>Ctrl+L</kbd>                                  | `prev_commit` / `next_commit`  | Previous / next commit (stacked mode)                                  |
