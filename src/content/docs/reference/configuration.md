@@ -67,10 +67,10 @@ Lumiere validates `config.toml` strictly on startup and fails fast with an error
 
 ### `[agent]`
 
-| Key                    | Type                    | Default  | Description                                                                                                              |
-| ---------------------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `headless_permissions` | `"auto" \| "read-only"` | `"auto"` | Tool permission policy for headless agent sessions (`"auto"` allows edits; `"read-only"` restricts to reading & replies) |
-| `headless_agy`         | `boolean`               | `false`  | Opt in to headless Antigravity (`agy acp`) sessions in the <kbd>A</kbd> `Sessions` tab (live `agy` panes always work)    |
+| Key                    | Type                    | Default  | Description                                                                                                                      |
+| ---------------------- | ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `headless_permissions` | `"auto" \| "read-only"` | `"auto"` | Tool permission policy for headless agent sessions (`"auto"` allows edits; `"read-only"` restricts to reading & replies)         |
+| `headless_agy`         | `boolean`               | `false`  | Opt in to headless Antigravity (`agy acp`) sessions in the <kbd>A</kbd> `Sessions` / `+ New` tabs (live `agy` panes always work) |
 
 ### `[keys]`
 

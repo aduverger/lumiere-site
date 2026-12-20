@@ -456,9 +456,10 @@ const AGENT_NAMES = [
 	"pi",
 	"Claude Code",
 	"Codex",
+	"OpenCode",
+	"Mistral Vibe",
 	"Grok",
 	"Antigravity",
-	"OpenCode",
 	"Hermes",
 ] as const;
 
