@@ -13,13 +13,14 @@ This page explains how Lumiere turns raw file revisions into a syntax-highlighte
 
 For GitHub PRs (`diff::github`), Lumiere fetches metadata via parameterized GraphQL queries (`gh api graphql -f ... -F ...`) deserialized into typed `serde` structs. Base and head file contents are fetched by a bounded pool of 8 worker threads (`PR_FETCH_CONCURRENCY = 8`).
 
-## 2. Side-by-side pairing and word diff (`src/diff/algo.rs`)
+## 2. Side-by-side pairing, unified projection, and word diff (`src/diff/algo.rs`, `src/diff/rows.rs`)
 
-`compute_side_by_side` diffs `old_content` against `new_content` using `similar::TextDiff::from_lines`:
+`compute_side_by_side` diffs `old_content` against `new_content` using `similar::TextDiff` with `indent_heuristic` enabled:
 
 1. Consecutive `Delete` and `Insert` runs within a replace block are aligned using order-preserving similarity-based DP pairing (`find_best_line_pairs` with `MIN_PAIR_SIMILARITY = 0.40`, `MAX_PAIRING_OFFSET = 16`, up to `MAX_PAIRING_BLOCK = 128` lines), falling back to positional pairing (`push_positional_rows`) between matched pairs and for larger blocks. Unpaired leftovers become standalone `Delete` or `Insert` rows with diagonal stripe placeholders on the opposite side.
 2. Each `Modified` pair runs `TextDiff::configure().diff_unicode_words` to emit `InlineSegment { text, emphasized }` slices for intra-line word highlighting, suppressing word emphasis when less than 20% of non-whitespace content is unchanged.
 3. Tabs are expanded consistently according to `settings.tab_width` (default 4).
+4. **Zero-copy unified projection (`src/diff/rows.rs`):** Rather than duplicating diff computation or cloning `DiffLine` rows for unified view, `ComputedDiff` lazily builds a `UnifiedDiff` table of compact tagged `u32` indices (`UnifiedRow`) projecting paired rows into unified order (`DiffRows<'a>`). Canonical `viewed_hunks` fingerprints and single-sided `AnnotationTarget` anchors stay identical when switching layouts with `=`.
 
 ### Hunks-only folding
 
@@ -54,10 +55,10 @@ pub struct ComputedDiff {
 
 ### Syntax highlighting (`src/diff/highlight/`)
 
-Lumiere bundles 18 languages across 19 Tree-sitter grammar configurations (Rust, TypeScript, TSX, JavaScript/JSX, Python, Go, C, C++, C#, Java, Zig, Ruby, Elixir, Bash, JSON, TOML, HTML, CSS, and Markdown):
+Lumiere bundles 18 languages across 20 Tree-sitter grammar configurations (Rust, TypeScript, TSX, JavaScript/JSX, Python, Go, C, C++, C#, Java, Zig, Ruby, Elixir, Bash, JSON, TOML, HTML, CSS, and Markdown + inline Markdown):
 
 - **Lazy per-language initialization:** Each language's `HighlightConfiguration` compiles once on first use via `std::sync::OnceLock`, instead of compiling all grammars at startup.
-- **Whole-file `FileHighlighter`:** Files up to 1 MB (`WHOLE_FILE_PARSE_LIMIT = 1024 * 1024`) are highlighted once into per-line semantic `HighlightKind` token spans using a scope stack so nested captures (such as string interpolations) restore the enclosing scope on `HighlightEvent::HighlightEnd`. `ui::theme` resolves each `HighlightKind` to the active palette at render time.
+- **Whole-file `FileHighlighter`:** Files up to 1 MB (`WHOLE_FILE_PARSE_LIMIT = 1024 * 1024`) are highlighted once into per-line semantic `HighlightKind` token spans using a scope stack so nested captures (such as string interpolations, inline Markdown styles, and Tree-sitter fenced code block language injections) restore the enclosing scope on `HighlightEvent::HighlightEnd`. `ui::theme` resolves each `HighlightKind` to the active palette at render time.
 - **Large-file fallback:** Files over 1 MB skip whole-file parsing and highlight only the visible rows on demand using a thread-local `tree_sitter_highlight::Highlighter` (`THREAD_HIGHLIGHTER`), avoiding per-line parser allocations.
 
 ### Sticky scope headers (`src/diff/context.rs`)
@@ -67,9 +68,9 @@ Lumiere bundles 18 languages across 19 Tree-sitter grammar configurations (Rust,
 
 ## 5. Rendering pipeline (`src/ui/views/`)
 
-`render_diff(frame, &DiffRenderInput, &mut OverlayCache)` returns a `FrameHitMap` with unified layout geometry for mouse hit-testing (`diff_content_top_y`, `visual_rows`, `annotation_rects`, `editor_rect`):
+`render_diff(frame, &DiffRenderInput, &mut OverlayCache)` returns a `FrameHitMap` with unified layout geometry for mouse hit-testing (`diff_content_top_y`, `visual_rows`, `annotation_rects`, `editor_rect`, `footer_hits`):
 
-1. **Unified panel paths:** Added and deleted files share `render_single_panel`. Side-by-side Old and New panels share `render_panel_row`, using `DiffPaneGeometry` and `DiffViewport` for consistent wrapping and scroll offsets.
+1. **Split and unified views (`src/ui/views/diff/{mod, split, unified}.rs`):** `DiffPaneGeometry` (`viewport.rs`) resolves `auto` layout at 160 diff-pane columns (`split` vs. `unified`) and clamps draggable sidebar widths. `render_footer` (`footer.rs`) and modal views (`modal/`) record clickable footer badge and tab hit targets, while the event loop ignores `MouseEventKind::Moved` so hover never triggers redraws.
 2. **Single-pass line styling (`highlight_diff_line`):** Combines base syntax tokens, word-level diff emphasis (boosting luminance and saturation on low-contrast tokens), search match highlights, and blended mouse-selection tint in one UTF-8-safe pass.
-3. **Cached inline overlays (`overlays.rs`):** File-level threads reserve placeholder rows at the top. Line-range threads inject synchronized placeholder gaps into both panels after `end_line`, draw bordered Markdown thread boxes (cached in `OverlayCache` across frames) or the inline `AnnotationEditor` over those slots, and extend the shared center-border marker (`▎`) for New-panel threads.
-4. **Event-driven redraws:** The event loop tracks `app.dirty: bool` and only calls `terminal.draw` when input arrives, the terminal resizes, a file watcher fires, a review file changes on disk, an agent status changes, or a status notice expires.
+3. **Cached inline overlays (`overlays.rs`):** File-level threads reserve placeholder rows at the top. Line-range threads inject synchronized placeholder gaps into both panels (or full-width slots in unified view) after `end_line`, draw bordered Markdown thread boxes (cached in `OverlayCache` across frames) or the inline `AnnotationEditor` over those slots, and extend the shared focus marker (`▎`).
+4. **Synchronized, event-driven redraws:** The event loop tracks `app.dirty: bool`, only draws when state changes, and brackets every `terminal.draw` in DEC synchronized output (`BeginSynchronizedUpdate` / `EndSynchronizedUpdate`) to prevent mid-frame flicker. Bracketed paste is enabled and routed safely into active text inputs and modals.

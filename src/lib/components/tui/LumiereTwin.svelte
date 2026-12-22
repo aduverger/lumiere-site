@@ -19,6 +19,12 @@ let diffPaneRef = $state<ReturnType<typeof TwinDiffPane> | undefined>(undefined)
 let threadModalRef = $state<ReturnType<typeof TwinThreadModal> | undefined>(undefined);
 let isOnScreen = $state(false);
 let scrollRevision = $state(0);
+let sidebarWidth = $state(212);
+
+function resizeSidebar(nextWidth: number): void {
+	const maxWidth = shellEl ? Math.max(180, Math.floor(shellEl.clientWidth * 0.45)) : 360;
+	sidebarWidth = Math.max(150, Math.min(maxWidth, Math.round(nextWidth)));
+}
 
 const focusScrollTargetId = $derived.by<string | null>(() => {
 	if (twin.composer?.location === "inline") {
@@ -192,7 +198,7 @@ function handleMainKey(event: KeyboardEvent): boolean {
 			twin.toggleFullscreenNew();
 			return true;
 		case "=":
-			twin.resetFullscreen();
+			twin.toggleLayout();
 			return true;
 		case "[":
 			twin.stepFocus(-1);
@@ -301,12 +307,15 @@ const bridge: ActiveTuiBridge = {
 	get diffFullscreen() {
 		return twin.diffFullscreen;
 	},
+	get diffLayout() {
+		return twin.diffLayout;
+	},
 	handleKeydown,
 	toggleSidebar: () => runBridgeAction(() => twin.toggleSidebar()),
 	toggleViewMode: () => runBridgeAction(() => twin.toggleViewMode()),
 	toggleFullscreenOld: () => runBridgeAction(() => twin.toggleFullscreenOld()),
 	toggleFullscreenNew: () => runBridgeAction(() => twin.toggleFullscreenNew()),
-	resetFullscreen: () => runBridgeAction(() => twin.resetFullscreen()),
+	toggleLayout: () => runBridgeAction(() => twin.toggleLayout()),
 	focusPane: (pane) => runBridgeAction(() => twin.focusPane(pane)),
 	stepFocus: (delta) =>
 		runBridgeAction(() => {
@@ -397,6 +406,7 @@ $effect(() => {
 					currentFileIndex={twin.currentFileIndex}
 					selectedIndex={twin.clampedSidebarSelectedIndex}
 					focused={twin.activePane === "files"}
+					width={sidebarWidth}
 					totalAdded={twin.totalAdded}
 					totalRemoved={twin.totalRemoved}
 					onFocusPane={() => twin.focusPane("files")}
@@ -407,6 +417,7 @@ $effect(() => {
 					}}
 					onToggleDir={(dir) => twin.toggleDirectory(dir)}
 					onToggleViewed={(path) => twin.toggleViewed(path)}
+					onResizeWidth={resizeSidebar}
 				/>
 			{/if}
 
@@ -421,6 +432,7 @@ $effect(() => {
 					focused={twin.activePane === "diff"}
 					sidebarVisible={twin.showSidebar}
 					diffFullscreen={twin.diffFullscreen}
+					diffLayout={twin.diffLayout}
 					focusedHunkIndex={twin.focusedHunkIndex}
 					highlightedThreadId={twin.highlightedThreadId}
 					{focusScrollTargetId}
@@ -445,6 +457,7 @@ $effect(() => {
 				unreadCount={twin.unreadCount}
 				focusLabel={twin.footerFocusLabel}
 				statusNotice={twin.statusNotice}
+				onOpenThreads={(tab) => twin.openThreadsModal(tab)}
 			/>
 		{/if}
 
