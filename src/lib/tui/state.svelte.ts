@@ -561,6 +561,10 @@ export class TwinController {
 		this.statusNotice = this.viewMode === "hunks" ? "hunks only" : "full file";
 	}
 
+	private layoutNotice(): string {
+		return this.diffLayout === "unified" ? "unified view" : "split view";
+	}
+
 	toggleFullscreenOld(): void {
 		if (this.currentFile?.isNewFile) {
 			return;
@@ -569,12 +573,7 @@ export class TwinController {
 		if (this.diffFullscreen === "old" && this.composer?.location === "inline") {
 			this.composer = null;
 		}
-		this.statusNotice =
-			this.diffFullscreen === "old"
-				? "old only"
-				: this.diffLayout === "unified"
-					? "unified view"
-					: "split view";
+		this.statusNotice = this.diffFullscreen === "old" ? "old only" : this.layoutNotice();
 	}
 
 	toggleFullscreenNew(): void {
@@ -582,12 +581,7 @@ export class TwinController {
 			return;
 		}
 		this.diffFullscreen = this.diffFullscreen === "new" ? "none" : "new";
-		this.statusNotice =
-			this.diffFullscreen === "new"
-				? "new only"
-				: this.diffLayout === "unified"
-					? "unified view"
-					: "split view";
+		this.statusNotice = this.diffFullscreen === "new" ? "new only" : this.layoutNotice();
 	}
 
 	toggleLayout(): void {
@@ -599,7 +593,7 @@ export class TwinController {
 		} else {
 			this.diffLayout = this.diffLayout === "split" ? "unified" : "split";
 		}
-		this.statusNotice = this.diffLayout === "unified" ? "unified view" : "split view";
+		this.statusNotice = this.layoutNotice();
 	}
 
 	resetViewModeToHunks(): void {

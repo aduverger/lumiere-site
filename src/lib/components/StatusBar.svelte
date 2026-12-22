@@ -27,6 +27,16 @@ const {
 }: Props = $props();
 
 const hasPageNav = $derived(Boolean(onPrevPage || onNextPage));
+
+function layoutToggleLabel(tui: ActiveTuiBridge): string {
+	if (tui.diffFullscreen !== "none") {
+		return "Exit panel fullscreen";
+	}
+	if (tui.diffLayout === "unified") {
+		return "Switch to split view";
+	}
+	return "Switch to unified view";
+}
 </script>
 
 <footer class="statusbar" aria-label="Status bar">
@@ -155,11 +165,7 @@ const hasPageNav = $derived(Boolean(onPrevPage || onNextPage));
 						type="button"
 						class="hint-key"
 						class:is-active={activeTui.diffFullscreen === "none" && activeTui.diffLayout === "unified"}
-						aria-label={activeTui.diffFullscreen !== "none"
-							? "Exit panel fullscreen"
-							: activeTui.diffLayout === "unified"
-								? "Switch to split view"
-								: "Switch to unified view"}
+						aria-label={layoutToggleLabel(activeTui)}
 						onclick={activeTui.toggleLayout}
 					>
 						<Kbd>=</Kbd>

@@ -34,11 +34,17 @@ const {
 }: Props = $props();
 
 let isResizing = $state(false);
+let cleanupResize: (() => void) | null = null;
+
+$effect(() => () => {
+	cleanupResize?.();
+});
 
 function startResize(event: PointerEvent): void {
 	if (event.button !== 0) {
 		return;
 	}
+	cleanupResize?.();
 	event.preventDefault();
 	event.stopPropagation();
 	const startX = event.clientX;
@@ -53,8 +59,12 @@ function startResize(event: PointerEvent): void {
 		window.removeEventListener("pointermove", handleMove);
 		window.removeEventListener("pointerup", stop);
 		window.removeEventListener("pointercancel", stop);
+		if (cleanupResize === stop) {
+			cleanupResize = null;
+		}
 	};
 
+	cleanupResize = stop;
 	window.addEventListener("pointermove", handleMove);
 	window.addEventListener("pointerup", stop);
 	window.addEventListener("pointercancel", stop);

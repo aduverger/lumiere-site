@@ -123,7 +123,8 @@ function scrollTargetIntoContainer(startRowId: string, endRowId: string | null):
 
 	let blockBottom = offsetTop + targetRect.height;
 	if (endRowId) {
-		const endRow = scrollEl.querySelector<HTMLElement>(`[data-row-id="${endRowId}"]`);
+		const endMatches = scrollEl.querySelectorAll<HTMLElement>(`[data-row-id="${endRowId}"]`);
+		const endRow = endMatches[endMatches.length - 1];
 		if (endRow) {
 			const endRect = endRow.getBoundingClientRect();
 			blockBottom = Math.max(blockBottom, endRect.bottom - containerRect.top + scrollEl.scrollTop);
@@ -287,6 +288,37 @@ function isHunkFocusedRow(rowId: string): boolean {
 }
 </script>
 
+{#snippet singleThreadSlot(
+	rowId: string,
+	rowThreads: readonly TwinThread[],
+	showComposer: boolean,
+)}
+	{#if rowThreads.length > 0 || showComposer}
+		{@const hasFocusedThread =
+			showComposer || rowThreads.some((thread) => thread.id === highlightedThreadId)}
+		{@const hasOpenThread = showComposer || rowThreads.some((thread) => !thread.resolved)}
+		<div
+			class="single-thread-slot"
+			class:is-focused-rail={hasFocusedThread}
+			class:is-annotated-rail={!hasFocusedThread && hasOpenThread}
+			data-thread-after={rowId}
+		>
+			{#each rowThreads as thread (thread.id)}
+				<TwinThreadOverlay
+					{thread}
+					focused={highlightedThreadId === thread.id}
+					onOpenModal={onOpenThreadModal}
+				/>
+			{/each}
+			{#if showComposer}
+				<div class="inline-composer-wrap">
+					<TwinInlineComposer onSubmit={onSubmitComment} onCancel={onCancelComposer} />
+				</div>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="diff-pane"
@@ -324,32 +356,7 @@ function isHunkFocusedRow(rowId: string): boolean {
 							</span>
 						</div>
 
-						{#if rowThreads.length > 0 || showComposer}
-							{@const hasFocusedThread =
-								showComposer ||
-								rowThreads.some((thread) => thread.id === highlightedThreadId)}
-							{@const hasOpenThread =
-								showComposer || rowThreads.some((thread) => !thread.resolved)}
-							<div
-								class="single-thread-slot"
-								class:is-focused-rail={hasFocusedThread}
-								class:is-annotated-rail={!hasFocusedThread && hasOpenThread}
-								data-thread-after={row.id}
-							>
-								{#each rowThreads as thread (thread.id)}
-									<TwinThreadOverlay
-										{thread}
-										focused={highlightedThreadId === thread.id}
-										onOpenModal={onOpenThreadModal}
-									/>
-								{/each}
-								{#if showComposer}
-									<div class="inline-composer-wrap">
-										<TwinInlineComposer onSubmit={onSubmitComment} onCancel={onCancelComposer} />
-									</div>
-								{/if}
-							</div>
-						{/if}
+						{@render singleThreadSlot(row.id, rowThreads, showComposer)}
 					{/if}
 				{/each}
 			</div>
@@ -408,32 +415,7 @@ function isHunkFocusedRow(rowId: string): boolean {
 							</span>
 						</div>
 
-						{#if rowThreads.length > 0 || showComposer}
-							{@const hasFocusedThread =
-								showComposer ||
-								rowThreads.some((thread) => thread.id === highlightedThreadId)}
-							{@const hasOpenThread =
-								showComposer || rowThreads.some((thread) => !thread.resolved)}
-							<div
-								class="single-thread-slot"
-								class:is-focused-rail={hasFocusedThread}
-								class:is-annotated-rail={!hasFocusedThread && hasOpenThread}
-								data-thread-after={entry.rowId}
-							>
-								{#each rowThreads as thread (thread.id)}
-									<TwinThreadOverlay
-										{thread}
-										focused={highlightedThreadId === thread.id}
-										onOpenModal={onOpenThreadModal}
-									/>
-								{/each}
-								{#if showComposer}
-									<div class="inline-composer-wrap">
-										<TwinInlineComposer onSubmit={onSubmitComment} onCancel={onCancelComposer} />
-									</div>
-								{/if}
-							</div>
-						{/if}
+						{@render singleThreadSlot(entry.rowId, rowThreads, showComposer)}
 					{/if}
 				{/each}
 			</div>
