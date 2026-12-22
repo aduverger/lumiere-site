@@ -154,9 +154,13 @@ const hasPageNav = $derived(Boolean(onPrevPage || onNextPage));
 					<button
 						type="button"
 						class="hint-key"
-						class:is-active={activeTui.diffFullscreen === "none"}
-						aria-label="Show side-by-side panels"
-						onclick={activeTui.resetFullscreen}
+						class:is-active={activeTui.diffFullscreen === "none" && activeTui.diffLayout === "unified"}
+						aria-label={activeTui.diffFullscreen !== "none"
+							? "Exit panel fullscreen"
+							: activeTui.diffLayout === "unified"
+								? "Switch to split view"
+								: "Switch to unified view"}
+						onclick={activeTui.toggleLayout}
 					>
 						<Kbd>=</Kbd>
 					</button>

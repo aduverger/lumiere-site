@@ -14,6 +14,7 @@ import {
 export type TwinViewMode = "hunks" | "full";
 export type TwinPane = "files" | "diff";
 export type DiffFullscreen = "none" | "old" | "new";
+export type DiffLayout = "split" | "unified";
 export type ThreadsTab = "open" | "unread" | "resolved";
 
 const THREADS_TABS: readonly ThreadsTab[] = ["open", "unread", "resolved"];
@@ -226,6 +227,7 @@ export class TwinController {
 	showSidebar = $state(true);
 	viewMode = $state<TwinViewMode>("hunks");
 	diffFullscreen = $state<DiffFullscreen>("none");
+	diffLayout = $state<DiffLayout>("split");
 	viewedPaths = new SvelteSet<string>(initialViewedPaths());
 	collapsedDirs = new SvelteSet<string>();
 	sidebarSelectedIndex = $state(1);
@@ -567,7 +569,12 @@ export class TwinController {
 		if (this.diffFullscreen === "old" && this.composer?.location === "inline") {
 			this.composer = null;
 		}
-		this.statusNotice = this.diffFullscreen === "old" ? "old only" : "side-by-side";
+		this.statusNotice =
+			this.diffFullscreen === "old"
+				? "old only"
+				: this.diffLayout === "unified"
+					? "unified view"
+					: "split view";
 	}
 
 	toggleFullscreenNew(): void {
@@ -575,12 +582,24 @@ export class TwinController {
 			return;
 		}
 		this.diffFullscreen = this.diffFullscreen === "new" ? "none" : "new";
-		this.statusNotice = this.diffFullscreen === "new" ? "new only" : "side-by-side";
+		this.statusNotice =
+			this.diffFullscreen === "new"
+				? "new only"
+				: this.diffLayout === "unified"
+					? "unified view"
+					: "split view";
 	}
 
-	resetFullscreen(): void {
-		this.diffFullscreen = "none";
-		this.statusNotice = "side-by-side";
+	toggleLayout(): void {
+		if (this.currentFile?.isNewFile) {
+			return;
+		}
+		if (this.diffFullscreen !== "none") {
+			this.diffFullscreen = "none";
+		} else {
+			this.diffLayout = this.diffLayout === "split" ? "unified" : "split";
+		}
+		this.statusNotice = this.diffLayout === "unified" ? "unified view" : "split view";
 	}
 
 	resetViewModeToHunks(): void {
@@ -590,6 +609,10 @@ export class TwinController {
 		}
 		if (this.diffFullscreen !== "none") {
 			this.diffFullscreen = "none";
+			this.statusNotice = null;
+		}
+		if (this.diffLayout !== "split") {
+			this.diffLayout = "split";
 			this.statusNotice = null;
 		}
 	}
@@ -827,7 +850,7 @@ export class TwinController {
 		}
 	}
 
-	openThreadsModal(): void {
+	openThreadsModal(initialTab: ThreadsTab = "open"): void {
 		if (this.threads.length === 0) {
 			this.statusNotice = "no threads";
 			return;
@@ -835,6 +858,8 @@ export class TwinController {
 		this.composer = null;
 		this.openModalThreadId = null;
 		this.returnToThreadsList = false;
+		this.threadsTab = initialTab;
+		this.threadsModalSelectedIndex = 0;
 		this.threadsModalOpen = true;
 		this.threadsModalSelectedIndex = Math.min(
 			this.threadsModalSelectedIndex,

@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { DiffRow, TwinFile, TwinThread } from "#lib/tui/fixtures.ts";
-import type { DiffFullscreen, TwinComposer } from "#lib/tui/state.svelte.ts";
+import type { CodeSpan, DiffCodeRow, DiffRow, TwinFile, TwinThread } from "#lib/tui/fixtures.ts";
+import type { DiffFullscreen, DiffLayout, TwinComposer } from "#lib/tui/state.svelte.ts";
 import TwinCodeSpans from "./TwinCodeSpans.svelte";
 import TwinInlineComposer from "./TwinInlineComposer.svelte";
 import TwinThreadOverlay from "./TwinThreadOverlay.svelte";
@@ -14,6 +14,7 @@ interface Props {
 	focused: boolean;
 	sidebarVisible: boolean;
 	diffFullscreen: DiffFullscreen;
+	diffLayout: DiffLayout;
 	focusedHunkIndex: number | null;
 	highlightedThreadId: string | null;
 	focusScrollTargetId: string | null;
@@ -36,6 +37,7 @@ const {
 	focused,
 	sidebarVisible,
 	diffFullscreen,
+	diffLayout,
 	focusedHunkIndex,
 	highlightedThreadId,
 	focusScrollTargetId,
@@ -180,6 +182,104 @@ function isComposerAfterRow(rowId: string): boolean {
 
 const isOldOnly = $derived(!file.isNewFile && diffFullscreen === "old");
 const isNewOnly = $derived(!file.isNewFile && diffFullscreen === "new");
+const isUnified = $derived(
+	!file.isNewFile && diffFullscreen === "none" && diffLayout === "unified",
+);
+
+type UnifiedEntry =
+	| { readonly kind: "fold"; readonly id: string; readonly hiddenCount: number }
+	| {
+			readonly kind: "line";
+			readonly key: string;
+			readonly rowId: string;
+			readonly lineKind: "equal" | "deleted" | "added";
+			readonly oldNum?: number;
+			readonly newNum?: number;
+			readonly spans: readonly CodeSpan[];
+			readonly wordHighlight: "added" | "deleted" | null;
+			readonly showThreadsAfter: boolean;
+	  };
+
+function pushUnifiedHunk(out: UnifiedEntry[], run: readonly DiffCodeRow[]): void {
+	for (const item of run) {
+		if (!item.old) {
+			continue;
+		}
+		out.push({
+			kind: "line",
+			key: `${item.id}:del`,
+			rowId: item.id,
+			lineKind: "deleted",
+			oldNum: item.old.number,
+			spans: item.old.spans,
+			wordHighlight: item.change === "modified" ? "deleted" : null,
+			showThreadsAfter: !item.new,
+		});
+	}
+	for (const item of run) {
+		if (!item.new) {
+			continue;
+		}
+		out.push({
+			kind: "line",
+			key: `${item.id}:add`,
+			rowId: item.id,
+			lineKind: "added",
+			newNum: item.new.number,
+			spans: item.new.spans,
+			wordHighlight: item.change === "modified" ? "added" : null,
+			showThreadsAfter: true,
+		});
+	}
+}
+
+function projectUnifiedEntries(diffRows: readonly DiffRow[]): readonly UnifiedEntry[] {
+	const out: UnifiedEntry[] = [];
+	let i = 0;
+	while (i < diffRows.length) {
+		const row = diffRows[i];
+		if (!row) {
+			i += 1;
+			continue;
+		}
+		if (row.kind === "fold") {
+			out.push({ kind: "fold", id: row.id, hiddenCount: row.hiddenCount });
+			i += 1;
+			continue;
+		}
+		if (row.change === "equal") {
+			out.push({
+				kind: "line",
+				key: `${row.id}:eq`,
+				rowId: row.id,
+				lineKind: "equal",
+				oldNum: row.old?.number,
+				newNum: row.new?.number,
+				spans: row.new?.spans ?? row.old?.spans ?? [],
+				wordHighlight: null,
+				showThreadsAfter: true,
+			});
+			i += 1;
+			continue;
+		}
+
+		const run: DiffCodeRow[] = [];
+		while (i < diffRows.length) {
+			const next = diffRows[i];
+			if (next?.kind !== "code" || next.change === "equal") {
+				break;
+			}
+			run.push(next);
+			i += 1;
+		}
+		pushUnifiedHunk(out, run);
+	}
+	return out;
+}
+
+const unifiedEntries = $derived<readonly UnifiedEntry[]>(
+	isUnified ? projectUnifiedEntries(rows) : [],
+);
 
 function isHunkFocusedRow(rowId: string): boolean {
 	const hunkIdx = rowHunkIndexById.get(rowId);
@@ -191,6 +291,7 @@ function isHunkFocusedRow(rowId: string): boolean {
 <div
 	class="diff-pane"
 	class:is-single={file.isNewFile}
+	class:is-unified={isUnified}
 	class:is-old-only={isOldOnly}
 	class:is-new-only={isNewOnly}
 	class:is-focused={focused}
@@ -234,6 +335,90 @@ function isHunkFocusedRow(rowId: string): boolean {
 								class:is-focused-rail={hasFocusedThread}
 								class:is-annotated-rail={!hasFocusedThread && hasOpenThread}
 								data-thread-after={row.id}
+							>
+								{#each rowThreads as thread (thread.id)}
+									<TwinThreadOverlay
+										{thread}
+										focused={highlightedThreadId === thread.id}
+										onOpenModal={onOpenThreadModal}
+									/>
+								{/each}
+								{#if showComposer}
+									<div class="inline-composer-wrap">
+										<TwinInlineComposer onSubmit={onSubmitComment} onCancel={onCancelComposer} />
+									</div>
+								{/if}
+							</div>
+						{/if}
+					{/if}
+				{/each}
+			</div>
+		</div>
+	{:else if isUnified}
+		<div class="pane-title-left" class:is-focused={focused}>[2] Diff</div>
+		<div bind:this={scrollEl} class="rows-scroll" class:is-scrollable={isScrollable}>
+			<div bind:this={rowsEl} class="rows">
+				{#each unifiedEntries as entry (entry.kind === "fold" ? entry.id : entry.key)}
+					{#if entry.kind === "fold"}
+						<button
+							type="button"
+							class="fold-row is-unified-fold"
+							tabindex="-1"
+							onclick={onToggleViewMode}
+							aria-label={`Unfold ${entry.hiddenCount} unchanged lines`}
+						>
+							<span class="fold-unified">·· {entry.hiddenCount} unchanged lines</span>
+						</button>
+					{:else}
+						{@const hunkFocused = isHunkFocusedRow(entry.rowId)}
+						{@const annotated = annotatedRowIds.has(entry.rowId)}
+						{@const rowThreads = entry.showThreadsAfter ? threadsAfterRow(entry.rowId) : []}
+						{@const showComposer = entry.showThreadsAfter && isComposerAfterRow(entry.rowId)}
+						<div
+							class="unified-line"
+							class:is-deleted={entry.lineKind === "deleted"}
+							class:is-added={entry.lineKind === "added"}
+							class:is-focused-rail={hunkFocused}
+							class:is-annotated-rail={!hunkFocused && annotated}
+							data-row-id={entry.rowId}
+						>
+							<span
+								class="u-gutter"
+								class:is-deleted={entry.lineKind === "deleted"}
+								class:is-added={entry.lineKind === "added"}
+							>
+								<span class="u-num">{entry.oldNum ?? ""}</span>
+								<span class="u-num">{entry.newNum ?? ""}</span>
+								<span class="u-sign">
+									{#if entry.lineKind === "deleted"}
+										-
+									{:else if entry.lineKind === "added"}
+										+
+									{:else}
+										&nbsp;
+									{/if}
+								</span>
+							</span>
+							<span class="code">
+								{#if entry.spans.length > 0}
+									<TwinCodeSpans spans={entry.spans} wordHighlight={entry.wordHighlight} />
+								{:else}
+									&nbsp;
+								{/if}
+							</span>
+						</div>
+
+						{#if rowThreads.length > 0 || showComposer}
+							{@const hasFocusedThread =
+								showComposer ||
+								rowThreads.some((thread) => thread.id === highlightedThreadId)}
+							{@const hasOpenThread =
+								showComposer || rowThreads.some((thread) => !thread.resolved)}
+							<div
+								class="single-thread-slot"
+								class:is-focused-rail={hasFocusedThread}
+								class:is-annotated-rail={!hasFocusedThread && hasOpenThread}
+								data-thread-after={entry.rowId}
 							>
 								{#each rowThreads as thread (thread.id)}
 									<TwinThreadOverlay
@@ -540,7 +725,8 @@ function isHunkFocusedRow(rowId: string): boolean {
 	.new-cell,
 	.thread-slot,
 	.single-row,
-	.single-thread-slot {
+	.single-thread-slot,
+	.unified-line {
 		position: relative;
 	}
 
@@ -569,7 +755,8 @@ function isHunkFocusedRow(rowId: string): boolean {
 	}
 
 	.single-row.is-focused-rail::before,
-	.single-thread-slot.is-focused-rail::before {
+	.single-thread-slot.is-focused-rail::before,
+	.unified-line.is-focused-rail::before {
 		content: "";
 		position: absolute;
 		left: 0;
@@ -581,7 +768,8 @@ function isHunkFocusedRow(rowId: string): boolean {
 	}
 
 	.single-row.is-annotated-rail::before,
-	.single-thread-slot.is-annotated-rail::before {
+	.single-thread-slot.is-annotated-rail::before,
+	.unified-line.is-annotated-rail::before {
 		content: "";
 		position: absolute;
 		left: 0;
@@ -592,18 +780,58 @@ function isHunkFocusedRow(rowId: string): boolean {
 		z-index: 1;
 	}
 
-	.cell.is-deleted {
+	.cell.is-deleted,
+	.unified-line.is-deleted {
 		background: var(--diff-deleted-bg);
 	}
 
-	.cell.is-added {
+	.cell.is-added,
+	.unified-line.is-added {
 		background: var(--diff-added-bg);
 	}
 
-	.single-row {
+	.single-row,
+	.unified-line {
 		display: flex;
 		align-items: stretch;
 		min-width: 0;
+	}
+
+	.u-gutter {
+		display: inline-grid;
+		grid-template-columns: 2.35rem 2.35rem 1.05rem;
+		gap: 0.25rem;
+		flex-shrink: 0;
+		padding: 0 0.3rem 0 0.45rem;
+		color: var(--line-number);
+		user-select: none;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.u-gutter.is-deleted {
+		background: var(--diff-deleted-gutter-bg);
+		color: var(--diff-deleted-gutter-fg);
+	}
+
+	.u-gutter.is-added {
+		background: var(--diff-added-gutter-bg);
+		color: var(--diff-added-gutter-fg);
+	}
+
+	.u-num {
+		text-align: right;
+	}
+
+	.u-sign {
+		text-align: center;
+	}
+
+	.fold-row.is-unified-fold {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fold-unified {
+		padding: 0.1rem 0.55rem 0.1rem 6.35rem;
 	}
 
 	.gutter {
