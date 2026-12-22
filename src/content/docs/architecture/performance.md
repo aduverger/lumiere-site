@@ -31,33 +31,33 @@ python3 benches/tui/bench.py compare baseline candidate
 > [!TIP]
 > For side-by-side benchmark numbers comparing **Lumiere** against **codiff**, **revdiff**, **plannotator-tui**, **diffnav**, **hunk**, and **lumen**, see [Comparison: Performance comparison](../comparison.md#performance-comparison).
 
-Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `lumiere 0.3.1`:
+Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `lumiere 0.4.8`:
 
 | Metric                                   |                  Median |
 | ---------------------------------------- | ----------------------: |
-| Start (`small` repo, 3 files)            |             **20.3 ms** |
-| Peak memory (`small` repo)               |             **20.4 MB** |
-| Start (`small` repo, `--watch`)          |             **16.7 ms** |
-| File change to screen (`--watch`)        |                504.2 ms |
+| Start (`small` repo, 3 files)            |             **16.8 ms** |
+| Peak memory (`small` repo)               |             **19.5 MB** |
+| Start (`small` repo, `--watch`)          |             **17.0 ms** |
+| File change to screen (`--watch`)        |            **203.7 ms** |
 | Idle CPU (`--watch`, over 4 s)           |                **0.0%** |
-| Start (`many` repo, 300 files)           |             **19.6 ms** |
-| First key answered (`many`)              |              **9.8 ms** |
-| Next file (`many`)                       |              **5.4 ms** |
-| Sidebar toggle (`many`, 300 files)       |              **1.4 ms** |
-| Start (`many` repo, `--watch`)           |             **24.2 ms** |
-| Start (`large` repo, 360k lines)         |             **23.2 ms** |
-| Open the 360k-line file (`5.3 MiB`)      |            **135.5 ms** |
-| Toggle full-file view (`z`, `5.3 MiB`)   |             **93.3 ms** |
-| Peak memory (`large` repo)               |                165.7 MB |
-| Start (`large` repo, `--watch`)          |             **24.8 ms** |
-| Start (`ignored` repo, 8k `.venv` dirs)  |             **30.8 ms** |
-| Start (`ignored` repo, `--watch`)        |             **33.4 ms** |
-| Scroll step, median / p95 (6k-line file) | **1.1 ms** / **1.5 ms** |
-| Scroll output (PTY bytes/frame)          |              **7.9 KB** |
-| Terminal resize (`140×40 ↔ 100×30`)      |              **0.8 ms** |
+| Start (`many` repo, 300 files)           |             **20.9 ms** |
+| First key answered (`many`)              |              **4.3 ms** |
+| Next file (`many`)                       |              **4.2 ms** |
+| Sidebar toggle (`many`, 300 files)       |              **1.1 ms** |
+| Start (`many` repo, `--watch`)           |             **23.0 ms** |
+| Start (`large` repo, 360k lines)         |             **16.3 ms** |
+| Open the 360k-line file (`5.3 MiB`)      |            **131.2 ms** |
+| Toggle full-file view (`z`, `5.3 MiB`)   |             **89.3 ms** |
+| Peak memory (`large` repo)               |                161.8 MB |
+| Start (`large` repo, `--watch`)          |             **18.6 ms** |
+| Start (`ignored` repo, 8k `.venv` dirs)  |             **15.3 ms** |
+| Start (`ignored` repo, `--watch`)        |             **17.1 ms** |
+| Scroll step, median / p95 (6k-line file) | **0.8 ms** / **1.3 ms** |
+| Scroll output (PTY bytes/frame)          |              **5.1 KB** |
+| Terminal resize (`140×40 ↔ 100×30`)      |              **0.9 ms** |
 
 > [!NOTE]
-> `File change to screen (--watch)` is bounded below by the 500 ms `GATHERING_TIME` debounce window in `diff::watcher` so atomic editor save-and-rename sequences settle into one reload.
+> `File change to screen (--watch)` is bounded below by the 150 ms `QUIET_TIME` trailing quiet debounce in `diff::watcher` (capped at 1000 ms via `MAX_GATHERING_TIME` for continuous writes) so atomic editor save-and-rename sequences settle into one reload.
 
 ## Key optimizations
 
@@ -73,17 +73,19 @@ Median of 5 runs on Linux (`aarch64`, 2 vCPU, 140x40 PTY, warm page cache) for `
 
 Both `diff::highlight::config` and `diff::context` compile Tree-sitter `HighlightConfiguration` and scope `Query` objects lazily per language via `OnceLock`, avoiding upfront compilation of unused grammars.
 
-### 4. Cached `ComputedDiff`, overlays, and branch name
+### 4. Byte-bounded LRU file cache, overlays, and branch name
 
-`session::RepoSession` caches the active file's `ComputedDiff` (paired side-by-side rows, hunk indices, `LineStats`, and `max_old_width` / `max_new_width`) and the repository's current branch name, while `ui::views::OverlayCache` caches rendered inline Markdown thread rows across frames. Per-frame rendering, footer statistics, and horizontal scroll clamping stay O(1) instead of rescanning lines, re-parsing Markdown, or invoking VCS lookups on every draw.
+`session::RepoSession` holds per-file derived state in `session::FileCache` (a 4 MiB byte-bounded LRU cache, `DEFAULT_CACHE_BUDGET_BYTES`) storing `ComputedDiff` (paired side-by-side rows, lazy unified projection, hunk indices, `LineStats`, and `max_old_width` / `max_new_width`), compact byte-range `FileHighlighter`s, and Tree-sitter ASTs, keeping the active file resident even when it exceeds the budget and evicting older entries as you switch files. `RepoSession` also caches the repository's current branch name, while `ui::views::OverlayCache` caches rendered inline Markdown thread rows across frames. Per-frame rendering, footer statistics, and horizontal scroll clamping stay O(1) instead of rescanning lines, re-parsing Markdown, or invoking VCS lookups on every draw.
 
 ### 5. Lazy per-file blob loading, background stats, and batched reads
 
 On Git repositories, startup reads only changed file paths and statuses (`A`/`M`/`D`) from tree deltas or `libgit2` status, then loads blob contents on demand as files are opened (or on `Ctrl+F` global search and in one batch for files with persisted threads or viewed marks). Repo-wide `+added -removed` totals compute asynchronously on a background thread using `libgit2`'s C `Diff::stats()`, guarded by a generation counter against stale reloads. When multiple files are loaded together, `VcsBackend::get_files_content_at_ref` resolves the revision tree once per batch.
 
-### 6. Large-file threshold (>1 MB) and low-allocation hot paths
+### 6. Large-file threshold (>1 MB), long-line guards, and low-allocation hot paths
 
 - Files over 1 MB skip full-file Tree-sitter parsing and scope extraction (`diff::highlight::too_large_to_parse`), falling back to single-line highlighting of visible rows only while showing a `large file: colours are approximate` notice.
+- `diff::algo` guards word-level diffing and line-similarity pairing at 8 KiB (`MAX_INLINE_DIFF_BYTES = 8_192`), skipping intra-line diffs on huge minified lines without truncating them.
+- `FileHighlighter` stores compact byte-range spans (`ByteSpan` + `line_offsets: Vec<u32>`) borrowing directly from source text instead of allocating per-token strings.
 - `diff::context::line_at_byte` scans bytes directly to the target line in O(line length) instead of collecting every line of a file into a `Vec<&str>`.
 - `ui::views::sidebar` checks directory path prefixes without heap-allocating `format!("{dir}/")` strings on every render pass.
 - `ui::input` coalesces consecutive buffered mouse wheel events before scrolling and redrawing once.

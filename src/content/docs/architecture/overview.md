@@ -55,8 +55,8 @@ Turns VCS revisions (or GitHub PRs via `diff::github`) into `FileDiff` values an
 - `FileDiff` holds old and new text, `FileStatus`, and binary detection.
 - `ComputedDiff` caches side-by-side paired `DiffLine` rows, a lazy zero-copy unified row projection (`diff::rows`), hunk start offsets, `LineStats` (`+added`/`-removed`), maximum line widths, and thread-pinned ranges so rendering and scrolling stay O(1) even on 360k-line files.
 - `diff::algo` handles side-by-side pairing, `similar` indent heuristic and word-level emphasis, hunk boundary detection, content-based `HunkFingerprint` matching, and hunks-only folding.
-- `diff::highlight` and `diff::context` provide lazy per-language Tree-sitter syntax highlighting (including inline Markdown styling and fenced code block injections, emitting semantic `HighlightKind` tokens mapped by `ui::theme`) and enclosing scope headers.
-- `diff::watcher` debounces filesystem and VCS events, skipping gitignored directories on Linux.
+- `diff::highlight` and `diff::context` provide lazy per-language Tree-sitter syntax highlighting (matching both extensions and exact filenames, storing compact byte-range spans with inline Markdown styling and fenced code block injections, emitting semantic `HighlightKind` tokens mapped by `ui::theme`) and enclosing scope headers.
+- `diff::watcher` debounces filesystem and VCS events with a trailing quiet window (`150 ms` quiet, `1000 ms` max wait cap), skipping gitignored directories on Linux.
 
 ### 3. `review`: Threads, persistence, and agent bridge (`src/review/`)
 
@@ -75,7 +75,7 @@ Owns all review state independent of the terminal UI:
 
 ### 5. `session`: Headless review session (`src/session/`)
 
-Encapsulates per-repository (`RepoSession`) and multi-repository (`WorkspaceSession`) review state, including `ReviewSource` (local VCS query or GitHub PR), `StackedState`, diff/highlighter/AST caches, reload lifecycle, threads, viewed marks, and search state. `session` has zero dependency on terminal or TUI crates, allowing non-TUI frontends or tests to drive review sessions in-process.
+Encapsulates per-repository (`RepoSession`) and multi-repository (`WorkspaceSession`) review state, including `ReviewSource` (local VCS query or GitHub PR), `StackedState`, a 4 MiB byte-bounded LRU `FileCache` (computed diffs, highlighters, and Tree-sitter ASTs), reload lifecycle, threads, viewed marks, and search state. `session` has zero dependency on terminal or TUI crates, allowing non-TUI frontends or tests to drive review sessions in-process.
 
 ### 6. `ui`: Model-Update-View Ratatui frontend (`src/ui/`)
 
