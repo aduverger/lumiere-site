@@ -103,7 +103,7 @@ Every mutation goes through `ReviewStore::update`:
 
 ### Live TUI pickup without filesystem watches
 
-On each event-loop tick, `AppState::reload_review_if_changed()` compares `StoreStamp` (`(modified_time, len)` from a single `stat()` call) against the last loaded stamp. Whenever `lumiere thread reply`, `lumiere review clear`, or another Lumiere window updates the review, the stamp changes, Lumiere reloads `threads` and `viewed` state (preserving GitHub-synced `viewed_files` in PR mode), updates OSC 7501 program status when unread agent replies arrive (`ui/program_status.rs`), and marks the frame `dirty`. This works even when `--watch` is off.
+On each event-loop tick, `AppState::reload_review_if_changed()` compares `StoreStamp` (`(modified_time, len)` from a single `stat()` call) against the last loaded stamp. Whenever `lumiere thread reply`, `lumiere review clear`, or another Lumiere window updates the review, the stamp changes, Lumiere reloads `threads` and `viewed` state (preserving GitHub-synced `viewed_files` in PR mode), updates scoped OSC 7501 program status (`id=lumiere`) when unread agent replies arrive (`ui/program_status.rs`), and marks the frame `dirty`. This works even when `--watch` is off.
 
 ## Agent host architecture (`src/review/agent/`)
 

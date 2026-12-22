@@ -1,6 +1,6 @@
 # Quick Start
 
-Run `lumiere diff` from anywhere inside a Git or Jujutsu repository, or from a folder that contains several repositories.
+Run `lumiere diff` inside any Git or Jujutsu repository, or from a folder containing several repositories.
 
 ## Everyday commands
 
@@ -25,26 +25,25 @@ lumiere diff --detect-pr
 ## Your first review in 60 seconds
 
 1. **Move through files and changes.**
-   - Press <kbd>{</kbd> / <kbd>}</kbd> to switch files, or press <kbd>Ctrl+P</kbd> to open the fuzzy file picker.
-   - Press <kbd>]</kbd> and <kbd>[</kbd> to jump between hunks and threads. Press <kbd>m</kbd> to mark the focused hunk as reviewed and move to the next one.
-   - Press <kbd>z</kbd> at any time to switch between **hunks-only** view and the **full file**.
+   - Press <kbd>{</kbd> / <kbd>}</kbd> to switch files, or <kbd>Ctrl+P</kbd> for the fuzzy file picker.
+   - Press <kbd>]</kbd> and <kbd>[</kbd> to jump between hunks and threads. Press <kbd>m</kbd> to mark a hunk reviewed and move on.
+   - Press <kbd>z</kbd> to switch between **hunks-only** and **full-file** view, and <kbd>=</kbd> to toggle **split** and **unified** layouts.
 
 2. **Search the diff.**
-   - Press <kbd>/</kbd> to search the current file. Use <kbd>n</kbd> and <kbd>N</kbd> to move between matches.
+   - Press <kbd>/</kbd> to search the current file (<kbd>n</kbd> / <kbd>N</kbd> step matches).
    - Press <kbd>Ctrl+F</kbd> to fuzzy-search across every changed file with a live preview.
 
 3. **Leave a comment.**
    - Focus a hunk with <kbd>]</kbd> or <kbd>[</kbd>, select lines with <kbd>v</kbd>, or click and drag with the mouse.
    - Press <kbd>i</kbd> to open the comment box.
-   - Press <kbd>Enter</kbd> to send immediately to the attached coding agent, or press <kbd>Alt+Enter</kbd> (<kbd>Ctrl+S</kbd>) to queue comments and send them together later.
-   - Press <kbd>A</kbd> at any time to switch between running **Live** agent panes, existing headless **Sessions**, or **+ New** headless sessions (`pi`, `Claude Code`, `Codex`, `OpenCode`, `Mistral Vibe`, or opt-in `Antigravity`).
+   - Press <kbd>Enter</kbd> to send right away to the attached agent, or <kbd>Alt+Enter</kbd> (<kbd>Ctrl+S</kbd>) to queue comments and send them together with <kbd>s</kbd>.
+   - Press <kbd>A</kbd> to switch agents or attach a headless session.
 
 4. **Discuss live in the thread.**
-   - When your agent answers with `lumiere thread reply`, the reply appears live inside Lumiere.
-   - Press <kbd>Enter</kbd> on any thread to open the full scrollable thread view (<kbd>[</kbd>/<kbd>]</kbd> switches threads), or press <kbd>I</kbd> to open the tabbed **Threads inbox** (`Open` / `Unread` / `Resolved`).
-   - Press <kbd>x</kbd> to resolve a thread when you are done with it.
+   - Agent replies appear live inside the diff.
+   - Press <kbd>Enter</kbd> (or click a thread) to open the scrollable Thread View, or press <kbd>I</kbd> (or click the footer unread badge) to open the **Threads inbox**.
+   - Press <kbd>x</kbd> to resolve a thread.
 
-5. **Mark files viewed and wrap up.**
-   - Press <kbd>Space</kbd> in the diff view to mark the current file as viewed and jump to the next unviewed file.
-   - Press <kbd>s</kbd> to send all queued comments as one message, or to print them to stdout when no agent is attached.
-   - Press <kbd>q</kbd> to quit, or <kbd>?</kbd> at any time to open the shortcut sheet.
+5. **Wrap up.**
+   - Press <kbd>Space</kbd> to mark the current file viewed and jump to the next unviewed file.
+   - Press <kbd>q</kbd> to quit, or <kbd>?</kbd> for the full shortcut sheet.

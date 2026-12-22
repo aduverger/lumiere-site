@@ -20,10 +20,9 @@ lumiere diff origin/main...- --watch
 
 ## Switching repositories
 
-- Press <kbd>R</kbd> to open the **Repositories** picker. It marks the current repository, shows thread counts for each opened repository, and flags any repository that could not be opened.
-- The footer prefixes the current branch or reference with the repository name (`api · origin/main...-`).
-- Switching repositories keeps each repository's threads, viewed files, viewed hunks, collapsed folders, and scroll position intact.
-- Watch mode (<kbd>w</kbd>) tracks the repository currently on screen. Returning to another repository while watch mode is on, or after its checked-out branch changed, reloads the diff and switches to the new branch's review.
+- Press <kbd>R</kbd> (or click the repository name in the footer) to open the **Repositories** picker, which marks the current repository, shows thread counts, and flags any repository that could not be opened.
+- The footer prefixes the branch or reference with the repository name (`api · origin/main...-`).
+- Switching repositories preserves each repo's threads, viewed marks, collapsed folders, and scroll position. Watch mode (<kbd>w</kbd>) tracks whichever repository is on screen.
 
 ## Threads and coding agents across a workspace
 

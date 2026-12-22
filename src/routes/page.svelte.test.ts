@@ -204,13 +204,41 @@ describe("Lumiere app shell and homepage", () => {
 		await userEvent.keyboard("{Enter}");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
 
-		// Toggle Old-only (0), New-only (-), and back to side-by-side (=).
+		// Toggle Old-only (0), New-only (-), exit fullscreen (=), and toggle unified/split (=).
 		await userEvent.keyboard("0");
 		await expect.element(twin.getByText("old only")).toBeVisible();
 		await userEvent.keyboard("-");
 		await expect.element(twin.getByText("[2] New", { exact: true })).toBeVisible();
 		await userEvent.keyboard("=");
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+		await userEvent.keyboard("=");
+		await expect.element(twin.getByText("unified view")).toBeVisible();
+		await expect.element(twin.getByText("[2] Diff", { exact: true })).toBeVisible();
+		const hunkLines = Array.from(
+			twin
+				.element()
+				.querySelectorAll<HTMLElement>(
+					'.unified-line[data-row-id="cart-58"], .unified-line[data-row-id="cart-59"]',
+				),
+		).map((el) => el.textContent.replace(/\s+/g, " ").trim());
+		expect(hunkLines).toEqual([
+			'53 - return { amount: 490, currency: "EUR" };',
+			"58 + const free = this.subtotal().amount >= 5000;",
+			'59 + return { amount: free ? 0 : 490, currency: "EUR" };',
+		]);
+		await userEvent.keyboard("=");
+		await expect.element(twin.getByText("split view")).toBeVisible();
+		await expect.element(twin.getByText("[2] Old")).toBeVisible();
+
+		// Clicking the unread badge in the footer opens the Threads modal directly on the Unread tab.
+		await twin.getByRole("button", { name: "Open 1 unread thread" }).click();
+		const footerThreadsDialog = page.getByRole("dialog", { name: "Threads" });
+		await expect.element(footerThreadsDialog).toBeVisible();
+		await expect
+			.element(footerThreadsDialog.getByRole("tab", { name: "Unread (1)" }))
+			.toHaveAttribute("aria-selected", "true");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
 		// Clicking a StatusBar TUI hint blurs itself so Enter on a threadless hunk does not re-trigger it.
 		await userEvent.keyboard("]");

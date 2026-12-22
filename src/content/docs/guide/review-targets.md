@@ -18,27 +18,24 @@
 
 ## Switching targets live (`C`)
 
-Press <kbd>C</kbd> inside any local review (including an empty working-tree diff) to open the **Compare** modal without restarting Lumiere:
+Press <kbd>C</kbd> (or click the branch/ref badge in the footer) inside any local review to open the **Compare** modal without restarting:
 
-- **`Branches` tab:** Pick `Working tree`, the detected default base branch (`origin/main`, `main`, etc.), or any other local/remote branch or Jujutsu bookmark (comparing `<branch>...-`). You can also type any custom ref or range (such as `main..HEAD`, `HEAD~3..HEAD`, or a commit SHA) and press <kbd>Enter</kbd>.
-- **`Commits` tab:** When reviewing a range, browse every commit in the range (plus a trailing `workdir` step for uncommitted changes on `-` ranges). Select a commit to enter stacked commit mode, or select `All changes` to return to the combined diff.
-- In multi-repository workspaces, each repository keeps its own active compare target when switching with <kbd>R</kbd>.
-- Live target switching is disabled in GitHub PR mode.
+- **`Branches` tab:** Pick `Working tree`, the default base branch, any branch or Jujutsu bookmark (`<branch>...-`), or type a custom ref/range (`main..HEAD`, `HEAD~3..HEAD`, or a commit SHA).
+- **`Commits` tab:** When reviewing a range, pick any commit to enter stacked mode, or `All changes` to return to the combined diff.
+- In multi-repo workspaces, each repository remembers its own compare target. Disabled in GitHub PR mode.
 
 ## Watch mode (`--watch` / `-w`)
 
-Pass `--watch` on the command line, or press <kbd>w</kbd> inside Lumiere, to reload automatically as files change or when you commit or switch branches:
+Pass `--watch` on the CLI, or press <kbd>w</kbd> inside Lumiere, to reload automatically on file edits, commits, rebases, and branch switches:
 
 ```bash
 lumiere diff origin/main...- --watch
 ```
 
-- Rapid saves or formatter runs are grouped briefly into a single reload.
-- Watch mode also tracks Git refs (commits, amends, rebases, and branch switches) and omits files whose content reverts to zero diff.
-- When a viewed file changes on disk, Lumiere unmarks the file checkbox so you notice the edit. Untouched hunks inside that file stay dimmed even if lines shift.
-- Switching branches while watch mode is on reloads the diff and switches to the new branch's saved review without touching the previous branch's threads or viewed marks.
-- On Linux, watch mode skips gitignored folders such as `node_modules/`, `.venv/`, and `target/` and filters out read-only access events so idle CPU stays at 0%.
-- Watch mode is not available in GitHub PR mode.
+- Rapid saves are debounced into one reload, and files that revert to zero diff disappear automatically.
+- Editing a viewed file unmarks its file checkbox while untouched hunks stay dimmed.
+- Switching branches switches to the new branch's saved review without touching the previous one.
+- On Linux, watch mode skips gitignored folders (`node_modules/`, `.venv/`, `target/`) so idle CPU stays at 0%. Not available in GitHub PR mode.
 
 ## Stacked commit review (`--stacked`)
 
