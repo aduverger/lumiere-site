@@ -66,24 +66,48 @@ describe("TwinController state machine", () => {
 		}
 	});
 
-	it("toggles old-only (0), new-only (-), and side-by-side (=) diff panels", () => {
+	it("toggles old-only (0), new-only (-), and split/unified (=) diff views", () => {
 		const twin = new TwinController();
 		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.diffLayout).toBe("split");
 
 		twin.toggleFullscreenOld();
 		expect(twin.diffFullscreen).toBe("old");
+		expect(twin.statusNotice).toBe("old only");
 		twin.toggleFullscreenOld();
 		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.statusNotice).toBe("split view");
 
 		twin.toggleFullscreenNew();
 		expect(twin.diffFullscreen).toBe("new");
-		twin.resetFullscreen();
+		twin.toggleLayout();
 		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.diffLayout).toBe("split");
+		expect(twin.statusNotice).toBe("split view");
 
-		// New files ignore old/new fullscreen toggles.
+		// Pressing = with no fullscreen active toggles between split and unified.
+		twin.toggleLayout();
+		expect(twin.diffLayout).toBe("unified");
+		expect(twin.statusNotice).toBe("unified view");
+
+		// Exiting fullscreen returns to the active unified layout before toggling back to split.
+		twin.toggleFullscreenOld();
+		expect(twin.diffFullscreen).toBe("old");
+		twin.toggleLayout();
+		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.diffLayout).toBe("unified");
+		expect(twin.statusNotice).toBe("unified view");
+
+		twin.toggleLayout();
+		expect(twin.diffLayout).toBe("split");
+		expect(twin.statusNotice).toBe("split view");
+
+		// New files ignore old/new fullscreen and layout toggles.
 		twin.selectFile(1);
 		twin.toggleFullscreenOld();
 		expect(twin.diffFullscreen).toBe("none");
+		twin.toggleLayout();
+		expect(twin.diffLayout).toBe("split");
 	});
 
 	it("steps across hunks with [ / ] and toggles hunks-only vs full-file rows", () => {
@@ -110,10 +134,12 @@ describe("TwinController state machine", () => {
 		expect(twin.visibleRows.some((row) => row.kind === "fold")).toBe(false);
 		expect(twin.visibleRows.some((row) => row.kind === "code" && row.fullOnly)).toBe(true);
 
+		twin.toggleLayout();
 		twin.toggleFullscreenOld();
 		twin.resetViewModeToHunks();
 		expect(twin.viewMode).toBe("hunks");
 		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.diffLayout).toBe("split");
 		expect(twin.statusNotice).toBeNull();
 	});
 

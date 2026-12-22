@@ -1,4 +1,6 @@
 <script lang="ts">
+import type { ThreadsTab } from "#lib/tui/state.svelte.ts";
+
 interface Props {
 	filename: string;
 	viewed: boolean;
@@ -7,6 +9,7 @@ interface Props {
 	unreadCount?: number;
 	focusLabel: string;
 	statusNotice: string | null;
+	onOpenThreads?: (tab?: ThreadsTab) => void;
 }
 
 const {
@@ -17,6 +20,7 @@ const {
 	unreadCount = 0,
 	focusLabel,
 	statusNotice,
+	onOpenThreads,
 }: Props = $props();
 </script>
 
@@ -31,7 +35,16 @@ const {
 		<span class="stat-del">-{removed}</span>
 		<span class="agent">· pi idle</span>
 		{#if unreadCount > 0}
-			<span class="unread">· {unreadCount} unread</span>
+			<span class="unread-sep" aria-hidden="true">·</span>
+			<button
+				type="button"
+				class="unread"
+				tabindex="-1"
+				aria-label={`Open ${unreadCount} unread thread${unreadCount === 1 ? "" : "s"}`}
+				onclick={() => onOpenThreads?.("unread")}
+			>
+				{unreadCount} unread
+			</button>
 		{/if}
 	</div>
 	<div class="right">
@@ -85,8 +98,22 @@ const {
 	}
 
 	.notice,
-	.unread {
+	.unread,
+	.unread-sep {
 		color: var(--accent);
+	}
+
+	.unread {
+		appearance: none;
+		border: 0;
+		padding: 0;
+		background: transparent;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.unread:hover {
+		text-decoration: underline;
 	}
 
 	.focus {

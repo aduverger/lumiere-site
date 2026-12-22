@@ -7,12 +7,14 @@ interface Props {
 	currentFileIndex: number;
 	selectedIndex: number;
 	focused: boolean;
+	width: number;
 	totalAdded: number;
 	totalRemoved: number;
 	onFocusPane: () => void;
 	onSelectFile: (index: number) => void;
 	onToggleDir: (dir: string) => void;
 	onToggleViewed: (path: string) => void;
+	onResizeWidth: (width: number) => void;
 }
 
 const {
@@ -21,19 +23,60 @@ const {
 	currentFileIndex,
 	selectedIndex,
 	focused,
+	width,
 	totalAdded,
 	totalRemoved,
 	onFocusPane,
 	onSelectFile,
 	onToggleDir,
 	onToggleViewed,
+	onResizeWidth,
 }: Props = $props();
+
+let isResizing = $state(false);
+let cleanupResize: (() => void) | null = null;
+
+$effect(() => () => {
+	cleanupResize?.();
+});
+
+function startResize(event: PointerEvent): void {
+	if (event.button !== 0) {
+		return;
+	}
+	cleanupResize?.();
+	event.preventDefault();
+	event.stopPropagation();
+	const startX = event.clientX;
+	const startWidth = width;
+	isResizing = true;
+
+	const handleMove = (moveEvent: PointerEvent): void => {
+		onResizeWidth(startWidth + (moveEvent.clientX - startX));
+	};
+	const stop = (): void => {
+		isResizing = false;
+		window.removeEventListener("pointermove", handleMove);
+		window.removeEventListener("pointerup", stop);
+		window.removeEventListener("pointercancel", stop);
+		if (cleanupResize === stop) {
+			cleanupResize = null;
+		}
+	};
+
+	cleanupResize = stop;
+	window.addEventListener("pointermove", handleMove);
+	window.addEventListener("pointerup", stop);
+	window.addEventListener("pointercancel", stop);
+}
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside
 	class="sidebar"
 	class:is-focused={focused}
+	class:is-resizing={isResizing}
+	style={`--sidebar-width: ${width}px`}
 	aria-label="Changed files"
 	onmousedown={onFocusPane}
 >
@@ -109,12 +152,20 @@ const {
 			{/if}
 		{/each}
 	</div>
+
+	<div
+		class="resize-handle"
+		role="separator"
+		aria-orientation="vertical"
+		aria-label="Resize file sidebar"
+		onpointerdown={startResize}
+	></div>
 </aside>
 
 <style>
 	.sidebar {
 		position: relative;
-		width: 212px;
+		width: var(--sidebar-width, 212px);
 		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
@@ -306,7 +357,25 @@ const {
 		white-space: nowrap;
 	}
 
+	.resize-handle {
+		position: absolute;
+		top: 0;
+		right: -3px;
+		bottom: 0;
+		width: 6px;
+		cursor: col-resize;
+		z-index: 3;
+	}
+
+	.sidebar.is-resizing .resize-handle,
+	.resize-handle:hover {
+		background: color-mix(in srgb, var(--accent) 35%, transparent);
+	}
+
 	@media (max-width: 820px) {
+		.resize-handle {
+			display: none;
+		}
 		.sidebar {
 			width: 100%;
 			max-height: 148px;

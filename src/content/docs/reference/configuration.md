@@ -12,6 +12,7 @@ sidebar = true
 
 [diff]
 view = "hunks"
+layout = "auto"
 wrap = false
 tab_width = 4
 hunk_context = 3
@@ -35,7 +36,7 @@ prev_file = ["{", "alt+up"]
 
 Every section and field is optional. If `~/.config/lumiere/config.toml` does not exist, Lumiere starts with defaults.
 
-Lumiere validates `config.toml` strictly on startup and fails fast with an error if it encounters an unknown key, an invalid `theme` / `agent_host` / `diff.view` / `agent.headless_permissions` value, an out-of-range numeric setting, an invalid or conflicting keybinding, or a missing file passed to `--config`.
+Lumiere validates `config.toml` strictly on startup and fails fast on unknown keys, invalid enum values (`theme`, `agent_host`, `diff.view`, `diff.layout`, `agent.headless_permissions`), out-of-range numbers, conflicting keybindings, or a missing `--config` file.
 
 ### Top-level keys
 
@@ -48,15 +49,16 @@ Lumiere validates `config.toml` strictly on startup and fails fast with an error
 
 ### `[diff]`
 
-| Key                        | Type                | Default   | Description                                                                |
-| -------------------------- | ------------------- | --------- | -------------------------------------------------------------------------- |
-| `view`                     | `"hunks" \| "full"` | `"hunks"` | Default diff view mode (`z` toggles inside the viewer)                     |
-| `wrap`                     | `boolean`           | `false`   | Soft-wrap long diff lines instead of horizontal scrolling                  |
-| `tab_width`                | `integer` (`>= 1`)  | `4`       | Spaces per tab character                                                   |
-| `hunk_context`             | `integer` (`>= 0`)  | `3`       | Unchanged lines kept around each hunk in `hunks` view                      |
-| `sticky_context`           | `boolean`           | `true`    | Pin enclosing function/type scope headers at the top of the diff pane      |
-| `sticky_context_max_lines` | `integer` (`>= 0`)  | `5`       | Maximum number of sticky scope header lines                                |
-| `scroll_lines`             | `integer` (`>= 1`)  | `3`       | Lines scrolled per mouse wheel tick in the diff pane and Thread View modal |
+| Key                        | Type                             | Default   | Description                                                                        |
+| -------------------------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `view`                     | `"hunks" \| "full"`              | `"hunks"` | Default diff view mode (`z` toggles inside the viewer)                             |
+| `layout`                   | `"auto" \| "split" \| "unified"` | `"auto"`  | Diff layout: `auto` switches at 160 diff-pane cols (`=` toggles inside the viewer) |
+| `wrap`                     | `boolean`                        | `false`   | Soft-wrap long diff lines instead of horizontal scrolling                          |
+| `tab_width`                | `integer` (`>= 1`)               | `4`       | Spaces per tab character                                                           |
+| `hunk_context`             | `integer` (`>= 0`)               | `3`       | Unchanged lines kept around each hunk in `hunks` view                              |
+| `sticky_context`           | `boolean`                        | `true`    | Pin enclosing function/type scope headers at the top of the diff pane              |
+| `sticky_context_max_lines` | `integer` (`>= 0`)               | `5`       | Maximum number of sticky scope header lines                                        |
+| `scroll_lines`             | `integer` (`>= 1`)               | `3`       | Lines scrolled per mouse wheel tick in the diff pane and Thread View modal         |
 
 ### `[annotations]`
 
@@ -98,6 +100,7 @@ Command-line flags always win over `config.toml`:
 - **Watch:** `--watch` flag or `watch = true` in config.
 - **Wrap:** `--wrap` flag or `diff.wrap = true` in config.
 - **View mode:** `--view` -> `diff.view` in config -> `"hunks"`.
+- **Layout:** `--layout` -> `diff.layout` in config -> `"auto"`.
 - **Agent host:** `--agent-host` -> `agent_host` in config -> automatic multiplexer detection -> `"headless"` (headless session hosts only).
 - **Headless permissions:** `--headless-permissions` -> `agent.headless_permissions` in config -> `"auto"`.
 

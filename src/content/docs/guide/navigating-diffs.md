@@ -1,15 +1,15 @@
 # Navigating Diffs
 
-Lumiere splits the screen into a collapsible file tree on the left (`[1] Files`), a side-by-side diff view on the right (`[2] Old` and `New`), and a status bar along the bottom.
+Lumiere splits the screen into a collapsible file tree on the left (`[1] Files`), the diff pane on the right, and an interactive status bar along the bottom.
 
-## Hunks-only and full-file views
+## Split, unified, and hunks-only views
 
-By default, Lumiere opens in **hunks-only** view. Each changed block appears with three lines of context above and below, and unchanged sections collapse into a compact separator row (`⋯ 63 unchanged lines`).
+By default, Lumiere opens in **hunks-only** view with three lines of context around each change and collapses unchanged stretches (`⋯ 63 unchanged lines`).
 
-- Press <kbd>z</kbd> at any time to switch between **hunks-only** and **full-file** view. Lumiere keeps your focused hunk (or top visible line) anchored in place so you do not lose your spot.
-- Lines attached to a [review thread](review-threads.md) are never folded away, even if they sit far from a change.
-- Newly added and deleted files automatically switch to a single-panel layout (`[2] New File` or `[2] Deleted File`).
-- To start in full-file view by default, pass `--view full` or set `view = "full"` under `[diff]` in your [config file](../reference/configuration.md).
+- **Hunks vs. full file:** Press <kbd>z</kbd> to toggle between hunks-only and full-file view without losing your scroll position. Lines with [review threads](review-threads.md) are never folded away.
+- **Split vs. unified:** By default (`--layout auto`), Lumiere uses **side-by-side** split view when the diff pane is at least 160 columns wide and switches to **unified** view (`[2] Diff`) on narrower terminals. Press <kbd>=</kbd> to toggle between split and unified at any time, or pass `--layout split` / `--layout unified` (or set `layout` under `[diff]` in [config](../reference/configuration.md)).
+- **Single-panel focus:** Press <kbd>0</kbd> for Old only, <kbd>-</kbd> for New only, and <kbd>=</kbd> to return to your active layout. Newly added and deleted files automatically render in a single panel.
+- **Line wrapping:** Pass `--wrap` (or set `wrap = true` in config) to wrap long lines instead of scrolling horizontally with <kbd>h</kbd> and <kbd>l</kbd>.
 
 <div class="screenshot-grid">
   <figure class="screenshot-card">
@@ -22,48 +22,34 @@ By default, Lumiere opens in **hunks-only** view. Each changed block appears wit
   </figure>
 </div>
 
-## Layout and line wrapping
-
-- Press <kbd>Tab</kbd> to show or hide the file sidebar.
-- Press <kbd>1</kbd> to focus the sidebar and <kbd>2</kbd> to focus the diff view.
-- Press <kbd>0</kbd> to show only the **Old** panel, <kbd>-</kbd> to show only the **New** panel, and <kbd>=</kbd> to return to side-by-side view.
-- Pass `--wrap` (or set `wrap = true` under `[diff]` in config) to wrap long lines cleanly with matching indentation instead of scrolling horizontally with <kbd>h</kbd> and <kbd>l</kbd>.
-
 ## Moving through files and hunks
 
-- **Switch files:** Press <kbd>{</kbd> / <kbd>}</kbd>.
-- **Fuzzy file picker:** Press <kbd>Ctrl+P</kbd> to filter changed files by path.
-- **Jump between hunks:** Press <kbd>]</kbd> for the next hunk and <kbd>[</kbd> for the previous hunk. A vertical bar (`▎`) highlights the focused hunk.
-- **Track what you have reviewed:**
-  - Press <kbd>m</kbd> in the diff view to mark the focused hunk as viewed and move to the next hunk. Viewed hunks dim their highlight tint while keeping their gutter color.
-  - Press <kbd>Space</kbd> in the diff view to mark the current file as viewed (`✓`) and jump to the next unviewed file.
-  - In the sidebar, <kbd>Space</kbd> toggles viewed status on a file or on every file in a folder. <kbd>Enter</kbd> opens a file or collapses a folder.
-  - Press <kbd>u</kbd> from any panel to filter the file tree to unviewed files only (the sidebar header shows a compact remaining count). Fully viewed folders hide automatically, and next/previous file navigation (<kbd>{</kbd> / <kbd>}</kbd>) skips viewed files while the filter is active.
-  - Viewed progress is saved per branch or PR across restarts. Editing a viewed file unmarks the file checkbox so you see the update, while untouched hunks stay dimmed. Run `lumiere review clear` to reset viewed marks and threads for the current branch.
+- **Sidebar & panes:** Press <kbd>Tab</kbd> to toggle the sidebar, <kbd>1</kbd> / <kbd>2</kbd> to switch panes, or drag the sidebar border with the mouse to resize it.
+- **Switch files:** Press <kbd>{</kbd> / <kbd>}</kbd>, or <kbd>Ctrl+P</kbd> for the fuzzy file picker.
+- **Jump between hunks:** Press <kbd>]</kbd> and <kbd>[</kbd> to step across hunks and threads (highlighted by a vertical `▎` bar).
+- **Track reviewed progress:**
+  - <kbd>m</kbd> marks the focused hunk viewed (dimming its highlight) and advances to the next hunk.
+  - <kbd>Space</kbd> marks the current file viewed (`✓`) and jumps to the next unviewed file (or toggles a file/folder in the sidebar).
+  - <kbd>u</kbd> filters the file tree and <kbd>{</kbd> / <kbd>}</kbd> navigation to unviewed files only.
+  - Viewed state is saved per branch or PR. Editing a file unmarks its file checkbox while untouched hunks stay dimmed.
 
-## Sticky scope headers
+## Syntax highlighting and sticky scopes
 
-As you scroll inside a function, class, impl block, or method in supported languages (Rust, TypeScript, TSX, JavaScript, JSX, Python, Go, and C#), Lumiere pins the enclosing headers at the top of each panel (`12 ~ fn render_diff(...)`).
+Lumiere highlights 18 languages with Tree-sitter, including inline Markdown styling and syntax-highlighted fenced code blocks inside Markdown files.
 
-> **Large files (over 1 MB):** To stay responsive on generated or minified files, Lumiere skips sticky headers and highlights only visible lines on demand. The footer notes `large file: colours are approximate`.
+As you scroll inside a function, class, or impl block in Rust, TypeScript/JavaScript, Python, Go, or C#, Lumiere pins the enclosing scope headers at the top of the diff pane (`12 ~ fn render_diff(...)`).
+
+> **Large files (over 1 MB):** Lumiere skips sticky headers and highlights only visible rows on demand (`large file: colours are approximate`).
 
 ## Searching the diff
 
-| Mode                    | Shortcut          | What it searches                    | How to navigate                                                                            |
-| ----------------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| **In-file search**      | <kbd>/</kbd>      | Visible lines in the current file   | <kbd>Enter</kbd> confirms, <kbd>n</kbd> / <kbd>N</kbd> step matches, <kbd>Esc</kbd> clears |
-| **Global fuzzy search** | <kbd>Ctrl+F</kbd> | Every line across all changed files | Split list and live syntax-highlighted preview                                             |
+| Mode                    | Shortcut          | Scope                         | Navigation                                                                                 |
+| ----------------------- | ----------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| **In-file search**      | <kbd>/</kbd>      | Visible lines in current file | <kbd>Enter</kbd> confirms, <kbd>n</kbd> / <kbd>N</kbd> step matches, <kbd>Esc</kbd> clears |
+| **Global fuzzy search** | <kbd>Ctrl+F</kbd> | Every line in changed files   | Fuzzy list + live preview; <kbd>Enter</kbd> jumps (expanding hunks-only if needed)         |
 
-In **Global fuzzy search**:
+## Selecting lines, mouse actions, and `$EDITOR`
 
-- Type to filter across file paths, line numbers, and code.
-- Move with <kbd>Down</kbd> / <kbd>Up</kbd>, <kbd>Ctrl+N</kbd> / <kbd>Ctrl+P</kbd>, <kbd>PageUp</kbd> / <kbd>PageDown</kbd>, or the mouse wheel. Hold <kbd>Shift</kbd> while scrolling to pan horizontally.
-- Press <kbd>Enter</kbd> to jump straight to that file and line. If the match was folded in hunks-only view, Lumiere switches to full-file view automatically so the line is visible.
-
-## Selecting lines, copying, and your editor
-
-- **Select lines with the keyboard:** Press <kbd>v</kbd> (or <kbd>V</kbd>) in the diff view to place a movable 1-line cursor (<kbd>j</kbd>/<kbd>k</kbd>, arrows, <kbd>Ctrl+D</kbd>/<kbd>U</kbd>, <kbd>gg</kbd>/<kbd>G</kbd>). Press <kbd>v</kbd> again (or <kbd>J</kbd>/<kbd>K</kbd>, <kbd>Shift+Down</kbd>/<kbd>Up</kbd>) to lock the anchor and extend a multi-line range, and press <kbd>Tab</kbd> (or <kbd>h</kbd>/<kbd>l</kbd>) to switch between Old and New panels.
-- **Select characters with the mouse:** Click and drag inside the code area of either panel.
-- **Select whole lines with the mouse:** Click and drag inside the line-number gutter.
-- **Copy or comment on a selection:** Select lines or text to see the actions in the status bar (`i comment · y copy · esc clear`). Press <kbd>y</kbd> to copy the selected text, or the current filename when nothing is selected.
-- **Open in `$EDITOR`:** Press <kbd>e</kbd> to open the current file in `$EDITOR` (default `vim`), jumping to the focused hunk's line number. `$EDITOR` supports arguments such as `code --wait`.
+- **Keyboard selection:** Press <kbd>v</kbd> (or <kbd>V</kbd>) for a 1-line cursor, press <kbd>v</kbd> again (or <kbd>J</kbd>/<kbd>K</kbd>) to extend a range, and press <kbd>Tab</kbd> to switch sides in split view. Press <kbd>i</kbd> to comment on the selection or <kbd>Esc</kbd> to clear it.
+- **Mouse support:** Click and drag inside the code or line-number gutter to select lines, click inline threads to open them, click modal tabs to switch tabs, drag the sidebar divider to resize, and click status bar items (repo, branch/ref, agent, queued/draft/unread counts, `? help`) to open their pickers directly.
+- **Open in `$EDITOR`:** Press <kbd>e</kbd> to open the current file in `$EDITOR` (default `vim`, supports flags like `code --wait`) at the focused hunk's line.

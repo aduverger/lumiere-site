@@ -53,9 +53,9 @@ Defines the `VcsBackend` trait and `CommitReference` parser, abstracting Git (`l
 Turns VCS revisions (or GitHub PRs via `diff::github`) into `FileDiff` values and `ComputedDiff` views without depending on any UI types:
 
 - `FileDiff` holds old and new text, `FileStatus`, and binary detection.
-- `ComputedDiff` caches side-by-side paired `DiffLine` rows, hunk start offsets, `LineStats` (`+added`/`-removed`), maximum line widths, and thread-pinned ranges so rendering and scrolling stay O(1) even on 360k-line files.
-- `diff::algo` handles side-by-side pairing, word-level emphasis via `similar`, hunk boundary detection, content-based `HunkFingerprint` matching, and hunks-only folding.
-- `diff::highlight` and `diff::context` provide lazy per-language Tree-sitter syntax highlighting (emitting semantic `HighlightKind` tokens mapped to colors by `ui::theme`) and enclosing scope headers.
+- `ComputedDiff` caches side-by-side paired `DiffLine` rows, a lazy zero-copy unified row projection (`diff::rows`), hunk start offsets, `LineStats` (`+added`/`-removed`), maximum line widths, and thread-pinned ranges so rendering and scrolling stay O(1) even on 360k-line files.
+- `diff::algo` handles side-by-side pairing, `similar` indent heuristic and word-level emphasis, hunk boundary detection, content-based `HunkFingerprint` matching, and hunks-only folding.
+- `diff::highlight` and `diff::context` provide lazy per-language Tree-sitter syntax highlighting (including inline Markdown styling and fenced code block injections, emitting semantic `HighlightKind` tokens mapped by `ui::theme`) and enclosing scope headers.
 - `diff::watcher` debounces filesystem and VCS events, skipping gitignored directories on Linux.
 
 ### 3. `review`: Threads, persistence, and agent bridge (`src/review/`)
@@ -81,14 +81,14 @@ Encapsulates per-repository (`RepoSession`) and multi-repository (`WorkspaceSess
 
 Separates terminal lifecycle, application state, input transitions, and stateless rendering:
 
-- **`ui/mod.rs`:** `TerminalGuard` (RAII `Drop` plus panic hook that restores raw mode, alternate screen, mouse capture, OSC 7501 status, and kitty keyboard enhancement flags on exit or unwind), `App` runtime container, non-blocking `AgentWorker` polling, and event-driven `dirty` redraw loop.
-- **`ui/state/`:** `AppState` wraps `RepoSession` with UI-only state (focused hunk/thread, sidebar cursor preserved across reloads, collapsed directories, selection, and `LineSelectMode`) split across `mod`, `sidebar`, and `diff`.
-- **`ui/input/`:** Pure keyboard and mouse handlers split across `mod`, `modals`, and `review`, returning `LoopAction` (`Continue`, `Quit`, `OpenExternalEditor`), decoupled from terminal I/O so full user flows can be tested headlessly.
-- **`ui/views/`:** Stateless Ratatui rendering modules (`diff`, `diff_lines`, `overlays`, `sidebar`, `footer`, `header`, `viewport`, `modal/{mod, agent, compare, thread, threads_list, global_search}`) with zero render interior mutability, explicit inputs (`DiffRenderInput` + `OverlayCache` -> `FrameHitMap`), typed `Modal`/`ModalContent`, and shared UTF-8 text helpers in `ui/text.rs`.
+- **`ui/mod.rs`:** `TerminalGuard` (RAII `Drop` plus panic hook restoring raw mode, alternate screen, mouse capture, bracketed paste, OSC 7501 `id=lumiere` status, and kitty keyboard flags), `App` runtime container, non-blocking `AgentWorker` polling, and event-driven `dirty` redraws bracketed in DEC synchronized output.
+- **`ui/state/`:** `AppState` wraps `RepoSession` with UI-only state (focused hunk/thread, active split/unified layout, sidebar cursor and width, collapsed directories, selection, and `LineSelectMode`) split across `mod`, `sidebar`, and `diff`.
+- **`ui/input/`:** Pure keyboard, paste, and mouse handlers split across `mod`, `modals`, and `review`, returning `LoopAction` (`Continue`, `Quit`, `OpenExternalEditor`), decoupled from terminal I/O so full user flows can be tested headlessly.
+- **`ui/views/`:** Stateless Ratatui rendering modules (`diff/{mod, split, unified}`, `diff_lines`, `overlays`, `sidebar`, `footer`, `header`, `viewport`, `modal/{mod, agent, compare, thread, threads_list, global_search}`) with zero render interior mutability, explicit inputs (`DiffRenderInput` + `OverlayCache` -> `FrameHitMap`), typed `Modal`/`ModalContent`, and shared UTF-8 text helpers in `ui/text.rs`.
 
 ## Design invariants
 
-- **Enforced module DAG and crate containment (`tests/architecture.rs`):** Integration tests verify the top-level module DAG, intra-UI boundaries, crate containment (`ratatui`/`crossterm`/`arboard` only in `ui`, `git2`/`jj-lib` only in `vcs`), and visibility hygiene.
+- **Enforced module DAG and crate containment (`tests/architecture.rs`):** Integration tests verify the top-level module DAG, intra-UI boundaries, crate containment (`ratatui`/`crossterm` only in `ui`, `git2`/`jj-lib` only in `vcs`), and visibility hygiene.
 - **Zero `unsafe` code:** Enforced crate-wide via `[lints.rust] unsafe_code = "deny"`.
 - **Zero `process::exit` in library code:** All failures bubble up as `LumiereError` to `src/main.rs`.
 - **UTF-8 safety everywhere:** Every text truncation, path abbreviation, search scan, selection slice, and span split operates on char or grapheme boundaries, never raw byte slicing.
