@@ -18,7 +18,7 @@
 
 ## Switching targets live (`C`)
 
-Press <kbd>C</kbd> (or click the branch/ref badge in the footer) inside any local review to open the **Compare** modal without restarting:
+Press <kbd>C</kbd> (or click the branch/ref badge in the footer) inside any local review to open the **Compare** modal without restarting (switch tabs with <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>Left</kbd> / <kbd>Right</kbd>, or by clicking a tab):
 
 - **`Branches` tab:** Pick `Working tree`, the default base branch, any branch or Jujutsu bookmark (`<branch>...-`), or type a custom ref/range (`main..HEAD`, `HEAD~3..HEAD`, or a commit SHA).
 - **`Commits` tab:** When reviewing a range, pick any commit to enter stacked mode, or `All changes` to return to the combined diff.

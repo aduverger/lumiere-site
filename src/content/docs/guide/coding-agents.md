@@ -15,7 +15,7 @@ Press <kbd>A</kbd> (or click the agent name in the footer) to open the **Agents*
 - **`Sessions`:** Past local conversations for installed headless harnesses. Type to fuzzy-filter by harness, title, or ID. Badges show whether Lumiere has an existing review `fork` to resume or if the parent session was `updated` since the last fork.
 - **`+ New`:** Start a fresh headless session for any installed harness (`+ pi`, `+ claude`, `+ codex`, `+ opencode`, `+ vibe`, or opt-in `+ agy`).
 
-Switch tabs with <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> or by clicking a tab, press <kbd>Enter</kbd> to attach, or pick `none (detach)` to disconnect. Headless sessions attach in the background (`· <agent> starting`) so you can keep reading the diff right away.
+Switch tabs with <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>Left</kbd> / <kbd>Right</kbd>, or by clicking a tab, press <kbd>Enter</kbd> to attach, or pick `none (detach)` to disconnect. Headless sessions attach in the background (`· <agent> starting`) so you can keep reading the diff right away.
 
 <figure class="screenshot-card">
   <img src="../assets/screenshots/agents.png" alt="Three-tab Agents picker listing live panes, headless sessions, and new session launchers" />

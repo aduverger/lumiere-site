@@ -35,7 +35,7 @@ By default, Lumiere opens in **hunks-only** view with three lines of context aro
 
 ## Syntax highlighting and sticky scopes
 
-Lumiere highlights 18 languages with Tree-sitter, including inline Markdown styling and syntax-highlighted fenced code blocks inside Markdown files.
+Lumiere highlights 18 languages with Tree-sitter (matching both file extensions and common dotfiles/lockfiles like `Cargo.lock`, `Gemfile`, `.zshrc`, and `.eslintrc`), including inline Markdown styling and syntax-highlighted fenced code blocks inside Markdown files.
 
 As you scroll inside a function, class, or impl block in Rust, TypeScript/JavaScript, Python, Go, or C#, Lumiere pins the enclosing scope headers at the top of the diff pane (`12 ~ fn render_diff(...)`).
 
