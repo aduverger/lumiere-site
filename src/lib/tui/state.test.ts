@@ -134,10 +134,12 @@ describe("TwinController state machine", () => {
 		expect(twin.visibleRows.some((row) => row.kind === "fold")).toBe(false);
 		expect(twin.visibleRows.some((row) => row.kind === "code" && row.fullOnly)).toBe(true);
 
+		twin.toggleLayout();
 		twin.toggleFullscreenOld();
 		twin.resetViewModeToHunks();
 		expect(twin.viewMode).toBe("hunks");
 		expect(twin.diffFullscreen).toBe("none");
+		expect(twin.diffLayout).toBe("split");
 		expect(twin.statusNotice).toBeNull();
 	});
 

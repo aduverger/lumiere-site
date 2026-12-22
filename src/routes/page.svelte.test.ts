@@ -214,6 +214,18 @@ describe("Lumiere app shell and homepage", () => {
 		await userEvent.keyboard("=");
 		await expect.element(twin.getByText("unified view")).toBeVisible();
 		await expect.element(twin.getByText("[2] Diff", { exact: true })).toBeVisible();
+		const hunkLines = Array.from(
+			twin
+				.element()
+				.querySelectorAll<HTMLElement>(
+					'.unified-line[data-row-id="cart-58"], .unified-line[data-row-id="cart-59"]',
+				),
+		).map((el) => el.textContent.replace(/\s+/g, " ").trim());
+		expect(hunkLines).toEqual([
+			'53 - return { amount: 490, currency: "EUR" };',
+			"58 + const free = this.subtotal().amount >= 5000;",
+			'59 + return { amount: free ? 0 : 490, currency: "EUR" };',
+		]);
 		await userEvent.keyboard("=");
 		await expect.element(twin.getByText("split view")).toBeVisible();
 		await expect.element(twin.getByText("[2] Old")).toBeVisible();
