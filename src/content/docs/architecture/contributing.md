@@ -57,7 +57,8 @@ Merging changes to `main` in `aduverger/lumiere-site` automatically builds and d
 
 ## Continuous integration and releases
 
-- **`.github/workflows/ci.yml`** runs `cargo fmt --check`, `cargo clippy -- -D warnings` (default and `--no-default-features`), `cargo test` on both `ubuntu-latest` and `macos-latest`, an MSRV check on Rust `1.97.1`, a Nix flake build check, and builds/tests `@aduverger/pi-lumiere` in `pi-extension/`.
+- **`.github/workflows/ci.yml`** runs `cargo fmt --check`, `cargo clippy -- -D warnings` (default and `--no-default-features`), `cargo test` on both `ubuntu-latest` and `macos-latest`, an MSRV check on Rust `1.97.1`, and builds/tests `@aduverger/pi-lumiere` in `pi-extension/`.
+- **`.github/workflows/nix.yml`** runs Nix flake checks (debug builds by default and full release builds when packaging files change).
 - **`.github/workflows/bench.yml`** runs end-to-end PTY benchmarks and Valgrind/Callgrind instruction-count microbenchmarks on pull requests.
 - **`.github/workflows/dependency-review.yml`** runs GitHub Dependency Review on pull requests and fails on moderate or higher advisories.
 - **`.github/workflows/security-audit.yml`** runs a daily RustSec audit (`cargo-audit`) across `Cargo.lock` and opens issues on new advisories.
