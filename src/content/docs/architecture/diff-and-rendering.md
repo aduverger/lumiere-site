@@ -11,7 +11,7 @@ This page explains how Lumiere turns raw file revisions into a syntax-highlighte
 - `Range { from, to }` (`from -> to`, with `A...B` resolved to `merge-base(A, B) -> B`)
 - `RangeToWorkingTree { from }` (`from -> disk`, with `A...-` resolved to `merge-base(A, parent) -> disk`)
 
-For GitHub PRs (`diff::github`), Lumiere fetches metadata via parameterized GraphQL queries (`gh api graphql -f ... -F ...`) deserialized into typed `serde` structs. Base and head file contents are fetched by a bounded pool of 8 worker threads (`PR_FETCH_CONCURRENCY = 8`).
+For GitHub PRs (`diff::github`), Lumiere fetches PR metadata (`baseRefOid`, `headRefOid`, branch refs, and owners) via parameterized GraphQL queries (`gh api graphql -f ... -F ...`) deserialized into typed `serde` structs, ensures both commits exist in the local Git object database via `ensure_pr_commits_local` (`git fetch --no-tags --refmap= --quiet` without writing persistent refs, skipping the network when already local), and then loads `base_oid...head_oid` through the unified local VCS pipeline (lazy per-file blob loading, background stats, `--stacked`, and the Compare modal). Viewed-file mutations sync back via GraphQL in batches of up to 50 aliases (`VIEWED_MUTATION_BATCH_SIZE = 50`).
 
 ## 2. Side-by-side pairing, unified projection, and word diff (`src/diff/algo.rs`, `src/diff/rows.rs`)
 

@@ -62,10 +62,10 @@ Lumiere validates `config.toml` strictly on startup and fails fast on unknown ke
 
 ### `[annotations]`
 
-| Key                        | Type               | Default | Description                                                                         |
-| -------------------------- | ------------------ | ------- | ----------------------------------------------------------------------------------- |
-| `max_inline_rows`          | `integer` (`>= 3`) | `10`    | Maximum height (in terminal rows) of an inline thread box inside the diff           |
-| `max_anchor_preview_lines` | `integer` (`>= 0`) | `8`     | Maximum anchored code lines shown at the top of Thread View (`0` hides the preview) |
+| Key                        | Type               | Default | Description                                                                                                                       |
+| -------------------------- | ------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `max_inline_rows`          | `integer` (`>= 3`) | `10`    | Maximum height (in terminal rows) of an inline thread box inside the diff                                                         |
+| `max_anchor_preview_lines` | `integer` (`>= 0`) | `8`     | Maximum anchored code lines shown at the top of Thread View (`0` hides the preview; press `z` in Thread View to toggle all lines) |
 
 ### `[agent]`
 

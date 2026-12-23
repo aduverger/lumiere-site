@@ -84,17 +84,29 @@ Local macOS terminals (iTerm2, cmux, Kitty) cannot be inspected from a remote SS
 - **Use headless sessions directly** via <kbd>A</kbd> (`Sessions` / `+ New`) with no multiplexer required, or
 - **Run a multiplexer on the remote host** (`tmux`, `zellij`, `herdr`, `rex`, or iTerm2's `ssh -t your-host 'tmux -CC new -A -s dev'`).
 
-## How agents reply (`lumiere thread`)
+## Agent CLI and built-in skill
 
-When you send a comment, Lumiere passes the thread ID, file location, anchored code, and reply command to the agent, asking it to answer in the thread before editing code. Agents use:
+Install the built-in `lumiere` skill into detected coding agents (Claude Code, Codex, OpenCode, Pi, Antigravity, and Mistral Vibe) so agents can inspect, create, reply to, resolve, and reopen threads without running `--help`:
 
 ```bash
-lumiere thread list [--awaiting] [--all] [--json] [--repo PATH]
-lumiere thread show <thread-id> [--json] [--repo PATH]
-lumiere thread reply <thread-id> --body "Agreed, I can extract that helper." [--json]
+lumiere skill setup                         # install/update for all detected agents
+lumiere skill setup --agent claude --project # install into the current project only
+lumiere skill remove                        # remove installed Lumiere skills
+lumiere skill show                          # print the embedded SKILL.md
 ```
 
-Unsent drafts and queued comments stay hidden from these commands, and resolved threads reject replies until reopened.
+When you send a comment, Lumiere passes the thread ID, file location, anchored code, diff context (`Diff: ...` when reviewing a non-working-tree target such as a PR, commit range, or stacked commit), and reply command to the agent, asking it to answer in the thread before editing code. Agents use:
+
+```bash
+lumiere thread list [--target TARGET | --all] [--awaiting] [--json] [--repo PATH]
+lumiere thread show <thread-id> [--json] [--repo PATH]
+lumiere thread new [REFERENCE | --pr N|URL [--origin REPO]] --file PATH [--line N[-M]] [--side new|old] (--body TEXT | --stdin) [--author NAME] [--json] [--repo PATH]
+lumiere thread reply <thread-id> (--body TEXT | --stdin) [--author NAME] [--json] [--repo PATH]
+lumiere thread resolve <thread-id>... [--json] [--repo PATH]
+lumiere thread reopen <thread-id>... [--json] [--repo PATH]
+```
+
+Unsent drafts and queued comments stay hidden from these commands, resolved threads reject replies until reopened, and agent-created threads (`lumiere thread new`) appear unread in Lumiere without marking themselves `--awaiting` until you reply.
 
 ## Sandbox permissions
 
