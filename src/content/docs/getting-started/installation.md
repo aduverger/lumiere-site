@@ -16,7 +16,7 @@ You can pin a version or choose another install directory with environment varia
 
 ```bash
 curl -fsSL https://lumiere.computer/install.sh \
-  | LUMIERE_VERSION=v0.4.8 LUMIERE_INSTALL_DIR=/usr/local/bin sh
+  | LUMIERE_VERSION=v0.4.10 LUMIERE_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Homebrew (macOS and Linux)
@@ -116,3 +116,13 @@ pi install .
 ```
 
 See [Coding Agents & Multiplexers](../guide/coding-agents.md) to learn how `/lumiere` opens split panes, formats transcript replies, or runs in place.
+
+## Installing the built-in agent skill
+
+Install the built-in `lumiere` skill into detected coding agents (Claude Code, Codex, OpenCode, Pi, Antigravity, and Mistral Vibe) so agents can inspect, create, reply to, resolve, and reopen review threads directly:
+
+```bash
+lumiere skill setup
+```
+
+See [Agent CLI & built-in skill](../guide/coding-agents.md#agent-cli-and-built-in-skill) or [CLI Reference: `lumiere skill`](../reference/cli.md#lumiere-skill) for per-agent and `--project` options.

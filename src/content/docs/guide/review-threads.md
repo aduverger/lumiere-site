@@ -35,7 +35,7 @@ Inline thread boxes stay compact and fold long replies into `⋯ N earlier comme
 
 Press <kbd>Enter</kbd> on a thread (or click it) to open **Thread View**:
 
-- Displays anchored code at the top and renders full Markdown replies (including syntax-highlighted code blocks).
+- Displays anchored code at the top and renders full Markdown replies (including syntax-highlighted code blocks). When a long anchor is truncated (`⋯ N more anchored lines (z)`), press <kbd>z</kbd> to expand all anchored lines and press <kbd>z</kbd> again to collapse back to your previous scroll position.
 - Press <kbd>[</kbd> / <kbd>]</kbd> to step between threads, or press <kbd>i</kbd> / <kbd>Enter</kbd> to reply with the history visible above.
 
 <div class="screenshot-grid">
@@ -67,7 +67,7 @@ Lumiere stores threads and viewed marks outside your repository so `git status` 
 
 - **Per branch or PR:** Each branch, PR, or commit target keeps its own review, shared across linked `git worktree` checkouts and Jujutsu workspaces.
 - **Tracks edits:** When the diff reloads, threads follow moved lines automatically and mark themselves `outdated` if the anchored code disappears.
-- **Live updates:** Replies from `lumiere thread reply` appear immediately even when watch mode is off.
+- **Live updates:** Replies, new agent-initiated threads, and resolve/reopen changes from `lumiere thread` commands appear immediately even when watch mode is off.
 - **CLI cleanup:** Run `lumiere review list` to inspect stored reviews and `lumiere review clear` (`--target` or `--all`) to reset them.
 
 For storage layout and JSON schema, see [Threads, Storage & Agent Protocol](../architecture/threads-and-agents.md).

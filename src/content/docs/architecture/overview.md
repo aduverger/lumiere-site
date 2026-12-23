@@ -1,6 +1,6 @@
 # Architecture & Core Primitives
 
-Lumiere is built as a library crate (`src/lib.rs`) with a thin CLI entrypoint (`src/main.rs`). The codebase is organized around **six core modules** with an acyclic dependency graph enforced in CI by `tests/architecture.rs`.
+Lumiere is built as a library crate (`src/lib.rs`) with a thin CLI entrypoint (`src/main.rs`). The codebase is organized around **seven core modules** with an acyclic dependency graph enforced in CI by `tests/architecture.rs`.
 
 ## Module layout
 
@@ -8,40 +8,36 @@ Lumiere is built as a library crate (`src/lib.rs`) with a thin CLI entrypoint (`
                        ┌─────────────────────┐
                        │   main.rs / lib.rs  │   CLI dispatch & error boundary
                        │  cli.rs · config.rs │   CoreConfig (UI-agnostic TOML)
-                       └──────────┬──────────┘
-                                  │
-                                  ▼
-                       ┌─────────────────────┐
-                       │         ui/         │   Model-Update-View Ratatui TUI
-                       │  App · State · View │   TerminalGuard · Input · Modals
-                       └──────────┬──────────┘
-                                  │
-                                  ▼
-                       ┌─────────────────────┐
-                       │      session/       │   Headless RepoSession &
-                       │  Repo · Workspace   │   WorkspaceSession (no TUI)
-                       └──┬───────┬───────┬──┘
-                          │       │       │
-            ┌─────────────┘       │       └─────────────┐
-            ▼                     ▼                     ▼
-  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
-  │     search/      │  │     review/      │  │      diff/       │
-  │ SearchState      │  │ Thread · Store   │  │ FileDiff         │
-  │ GlobalSearchIdx  │  │ AgentLink/Worker │  │ ComputedDiff     │
-  └────────┬─────────┘  │ Workspace · CLI  │  │ Highlight · PR   │
-           │            └────────┬─────────┘  │ Context · Watch  │
-           └──────────────┐      │            └────────┬─────────┘
-                          ▼      ▼                     │
-                       ┌─────────────────────┐         │
-                       │        diff/        │◄────────┘
-                       └──────────┬──────────┘
-                                  │
-                                  ▼
-                       ┌─────────────────────┐
-                       │        vcs/         │   GitBackend (libgit2)
-                       │  VcsBackend trait   │   JjBackend (jj-lib)
-                       │  CommitReference    │   Repository detection
-                       └─────────────────────┘
+                       └────┬───────────┬────┘
+                            │           │
+                            ▼           ▼
+          ┌─────────────────────┐   ┌───────────────┐
+          │         ui/         │   │    skill/     │   Built-in SKILL.md
+          │  App · State · View │   │ setup · show  │   Agent installer
+          └──────────┬──────────┘   └───────┬───────┘
+                     │                      │
+                     ▼                      │
+          ┌─────────────────────┐           │
+          │      session/       │   Headless RepoSession &
+          │  Repo · Workspace   │   WorkspaceSession (no TUI)
+          └──┬───────┬───────┬──┘           │
+             │       │       │              │
+   ┌─────────┘       │       └───────┐      │
+   ▼                 ▼               ▼      ▼
+┌────────────────┐ ┌────────────────┐ ┌──────────────────┐
+│    search/     │ │     diff/      │ │     review/      │
+│ SearchState    │ │ FileDiff       │ │ Thread · Store   │
+│ GlobalSearchIdx│ │ ComputedDiff   │ │ AgentLink/Worker │
+└───────┬────────┘ │ Highlight · PR │ │ Workspace · CLI  │
+        │          │ Context · Watch│ └────────┬─────────┘
+        └─────────►└───────┬────────┘◄─────────┘
+                           │
+                           ▼
+                ┌─────────────────────┐
+                │        vcs/         │   GitBackend (libgit2)
+                │  VcsBackend trait   │   JjBackend (jj-lib)
+                │  CommitReference    │   Repository detection
+                └─────────────────────┘
 ```
 
 ### 1. `vcs`: Version control layer (`src/vcs/`)
@@ -64,20 +60,24 @@ Owns all review state independent of the terminal UI:
 
 - `Thread`, `Comment`, `Author`, and `AnnotationTarget` model line-range and file-level discussions plus context-aware anchor re-matching.
 - `ReviewStore` reads and writes versioned per-target `Review` JSON files (`threads` and `viewed` state) safely across concurrent processes (`lumiere diff`, `lumiere thread reply`, and `lumiere review clear`) using OS advisory file locks and atomic temp-file renames.
-- `review::cli` implements `lumiere thread {list, show, reply}` and `lumiere review {list, clear}` directly on top of `ReviewStore` and `Workspace`.
+- `review::cli` implements `lumiere thread {list, show, new, reply, resolve, reopen}` and `lumiere review {list, clear}` directly on top of `ReviewStore`, `diff`, and `Workspace`.
 - `review::agent` defines the `AgentHost` trait (`AgentTarget`, `AgentTargetKind`, `AgentStatus`, `AgentState`, `AgentError`, `attach_agent`/`detach_agent`/`detach_active`), `CompositeHost` routing across live multiplexers and `HeadlessHarness` / `HeadlessSession` slots (`headless.rs`), `AgentHostKind` resolution, `AgentLink`, non-blocking `AgentWorker`, `ForkLedger` (`headless-forks.json` + advisory locks), shared CLI/session/process helpers, adapters for all eight live multiplexer hosts (`rex`, `herdr`, `herdr_core`, `tmux`, `zellij`, `cmux`, `kitty`, `iterm2`), and headless session hosts (`pi_rpc`, `claude_stream`, `codex_app_server` + `codex_ws`, and shared ACP v1 host `acp` driving `opencode`, `vibe`, and opt-in `agy`).
 - `review::workspace` discovers sibling repositories under a workspace directory without importing any UI types.
 
-### 4. `search`: In-file and global fuzzy search (`src/search/`)
+### 4. `skill`: Built-in agent skill installer (`src/skill/`)
+
+Embeds `src/skill/SKILL.md` and implements `lumiere skill {setup, remove, show}` with automatic detection for Claude Code, Codex, OpenCode, Pi, Antigravity, and Mistral Vibe across global and `--project` skill directories.
+
+### 5. `search`: In-file and global fuzzy search (`src/search/`)
 
 - `SearchState` performs case-insensitive, UTF-8-safe match scanning over visible diff rows (`LineSearchMatches`), with an ASCII fast path and full Unicode char-boundary mapping for expanding case folds.
 - `GlobalSearchIndex` indexes every non-blank line across all diff files with `nucleo-matcher` independently of the UI. `ui::views::modal::GlobalSearchModalState` builds modal navigation and lazy syntax-highlighted previews on top of it.
 
-### 5. `session`: Headless review session (`src/session/`)
+### 6. `session`: Headless review session (`src/session/`)
 
 Encapsulates per-repository (`RepoSession`) and multi-repository (`WorkspaceSession`) review state, including `ReviewSource` (local VCS query or GitHub PR), `StackedState`, a 4 MiB byte-bounded LRU `FileCache` (computed diffs, highlighters, and Tree-sitter ASTs), reload lifecycle, threads, viewed marks, and search state. `session` has zero dependency on terminal or TUI crates, allowing non-TUI frontends or tests to drive review sessions in-process.
 
-### 6. `ui`: Model-Update-View Ratatui frontend (`src/ui/`)
+### 7. `ui`: Model-Update-View Ratatui frontend (`src/ui/`)
 
 Separates terminal lifecycle, application state, input transitions, and stateless rendering:
 

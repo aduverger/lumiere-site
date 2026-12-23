@@ -18,11 +18,11 @@
 
 ## Switching targets live (`C`)
 
-Press <kbd>C</kbd> (or click the branch/ref badge in the footer) inside any local review to open the **Compare** modal without restarting (switch tabs with <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>Left</kbd> / <kbd>Right</kbd>, or by clicking a tab):
+Press <kbd>C</kbd> (or click the branch/ref badge in the footer) inside any local or GitHub PR review to open the **Compare** modal without restarting (switch tabs with <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>Left</kbd> / <kbd>Right</kbd>, or by clicking a tab):
 
-- **`Branches` tab:** Pick `Working tree`, the default base branch, any branch or Jujutsu bookmark (`<branch>...-`), or type a custom ref/range (`main..HEAD`, `HEAD~3..HEAD`, or a commit SHA).
-- **`Commits` tab:** When reviewing a range, pick any commit to enter stacked mode, or `All changes` to return to the combined diff.
-- In multi-repo workspaces, each repository remembers its own compare target. Disabled in GitHub PR mode.
+- **`Branches` tab:** Pick `Working tree`, the default base branch, any branch or Jujutsu bookmark (`<branch>...-`), or type a custom ref/range (`main..HEAD`, `HEAD~3..HEAD`, or a commit SHA). When reviewing a PR, the active PR stays listed at the top so you can switch back or compare local branches.
+- **`Commits` tab:** When reviewing a range or GitHub PR, pick any commit to enter stacked mode, or `All changes` to return to the combined diff.
+- In multi-repo workspaces, each repository remembers its own compare target.
 
 ## Watch mode (`--watch` / `-w`)
 
@@ -39,12 +39,13 @@ lumiere diff origin/main...- --watch
 
 ## Stacked commit review (`--stacked`)
 
-Step through a multi-commit branch one commit at a time, either from the CLI with `--stacked` or live inside the viewer via <kbd>C</kbd> → **Commits**:
+Step through a multi-commit branch or GitHub pull request one commit at a time, either from the CLI with `--stacked` or live inside the viewer via <kbd>C</kbd> → **Commits**:
 
 ```bash
 lumiere diff main..feature --stacked
 lumiere diff main...feature --stacked
 lumiere diff origin/main...- --stacked
+lumiere diff --pr 123 --stacked
 ```
 
 - A header bar shows the VCS (`git` or `jj`), commit position (`1/6`), commit ID (plus short change ID in Jujutsu), and commit summary. On `-` ranges with uncommitted edits, a trailing `working tree` step is included.
@@ -57,7 +58,7 @@ lumiere diff origin/main...- --stacked
 Review a GitHub PR without checking out its branch locally. This requires an authenticated [GitHub CLI (`gh`)](https://cli.github.com/).
 
 ```bash
-# By PR number (uses the origin remote, or pass --origin owner/repo)
+# By PR number (uses the origin remote, or pass --origin owner/repo or workspace repo name)
 lumiere diff --pr 123
 lumiere diff 123
 
@@ -67,10 +68,15 @@ lumiere diff https://github.com/owner/repo/pull/123
 
 # Auto-detect the PR for the current branch
 lumiere diff --detect-pr
+
+# Step through PR commits one at a time
+lumiere diff --pr 123 --stacked
 ```
 
+- Lumiere fetches the PR's base and head commits into the local Git object database (`git fetch` without creating local branches or refs, skipping the network when commits are already local) and runs the PR through the same local VCS diff pipeline.
 - Fork PRs work even if the fork repository has already been deleted.
-- Marking a file viewed with <kbd>Space</kbd> syncs both ways with GitHub's "Viewed" checkboxes. Your threads and viewed hunks are saved locally under that PR.
+- PRs support `--stacked`, live <kbd>C</kbd> (`Branches` / `Commits`) switching, and multi-repo workspaces (pass a PR URL or `--origin <repo>` to match a workspace repository).
+- Marking a file or folder viewed with <kbd>Space</kbd> syncs both ways with GitHub's "Viewed" checkboxes in batches (skipped while stepping through individual commits in stacked PR mode). Your threads and viewed hunks are saved locally under that PR.
 - Press <kbd>o</kbd> to open the current file on GitHub in your browser.
 
 ## Filtering and focusing files
